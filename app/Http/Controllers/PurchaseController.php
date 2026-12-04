@@ -1,0 +1,284 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Http\Requests\StorePurchaseRequest;
+use App\Http\Requests\UpdatePurchaseRequest;
+use App\Models\CashAccount;
+use App\Models\Party;
+use App\Models\Product;
+use App\Models\Purchase;
+use App\Models\PurchasePayment;
+use App\Services\PurchaseCalculator;
+use App\Services\PurchaseStockService;
+use Illuminate\Contracts\View\View;
+use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+
+class PurchaseController extends Controller
+{
+    use AuthorizesRequests;
+
+    public function __construct(
+        private readonly PurchaseCalculator $calculator,
+        private readonly PurchaseStockService $stock,
+    ) {
+    }
+
+    public function index(Request $request): View
+    {
+        $this->authorize('viewAny', Purchase::class);
+
+        $search = trim((string) $request->input('search', ''));
+        $from = $request->date('from')?->format('Y-m-d');
+        $to = $request->date('to')?->format('Y-m-d');
+        $paymentStatus = $request->input('payment_status');
+        $status = $request->input('status');
+
+        $purchases = Purchase::query()
+            ->with('party')
+            ->search($search)
+            ->betweenDates($from, $to)
+            ->ofPaymentStatus($paymentStatus)
+            ->ofStatus($status)
+            ->latest('purchase_date')
+            ->latest('id')
+            ->paginate((int) config('purchases.per_page', 15))
+            ->withQueryString();
+
+        return view('purchases.index', [
+            'purchases' => $purchases,
+            'search' => $search,
+            'from' => $from,
+            'to' => $to,
+            'paymentStatus' => $paymentStatus,
+            'status' => $status,
+            'hasFilters' => $search !== '' || $from || $to || $paymentStatus || $status,
+        ]);
+    }
+
+    public function create(): View
+    {
+        $this->authorize('create', Purchase::class);
+
+        return view('purchases.create', [
+            'purchase' => new Purchase([
+                'purchase_date' => now()->toDateString(),
+                'invoice_number' => Purchase::generateInvoiceNumber(),
+                'discount_type' => Purchase::DISCOUNT_FIXED,
+                'discount_value' => 0,
+                'paid_amount' => 0,
+                'status' => Purchase::STATUS_CONFIRMED,
+            ]),
+            'parties' => $this->suppliers(),
+            'products' => $this->products(),
+            'items' => collect(),
+        ]);
+    }
+
+    public function store(StorePurchaseRequest $request): RedirectResponse
+    {
+        $this->authorize('create', Purchase::class);
+
+        $validated = $request->validated();
+        $calculated = $this->calculator->calculate(
+            $validated['items'],
+            $validated['discount_type'],
+            $validated['discount_value'] ?? 0,
+            $validated['paid_amount'] ?? 0
+        );
+        $userId = $request->user()?->id;
+
+        $purchase = DB::transaction(function () use ($validated, $calculated, $userId) {
+            $purchase = Purchase::create([
+                'invoice_number' => Purchase::generateInvoiceNumber(),
+                'party_id' => $validated['party_id'],
+                'purchase_date' => $validated['purchase_date'],
+                'subtotal' => $calculated['subtotal'],
+                'discount_type' => $calculated['discount_type'],
+                'discount_value' => $calculated['discount_value'],
+                'discount_amount' => $calculated['discount_amount'],
+                'grand_total' => $calculated['grand_total'],
+                'paid_amount' => $calculated['paid_amount'],
+                'due_amount' => $calculated['due_amount'],
+                'payment_status' => $calculated['payment_status'],
+                'notes' => $validated['notes'] ?? null,
+                'status' => Purchase::STATUS_CONFIRMED,
+            ]);
+
+            foreach ($calculated['items'] as $item) {
+                $purchase->items()->create($item);
+            }
+
+            $this->recordPayment($purchase, (float) $calculated['paid_amount'], $validated['purchase_date'], 'cash', 'Payment recorded with purchase invoice');
+
+            // Stock is increased only for this confirmed purchase, with one
+            // movement per item through the Step 3 stock system.
+            $this->stock->apply($purchase->load('items'), $userId);
+
+            return $purchase;
+        });
+
+        return redirect()->route('purchases.show', $purchase)
+            ->with('success', 'Purchase '.$purchase->invoice_number.' was recorded successfully.');
+    }
+
+    public function show(Purchase $purchase): View
+    {
+        $this->authorize('view', $purchase);
+
+        return view('purchases.show', [
+            'purchase' => $purchase->load(['party', 'items.product.unit', 'payments']),
+        ]);
+    }
+
+    public function edit(Purchase $purchase): View|RedirectResponse
+    {
+        $this->authorize('update', $purchase);
+
+        if ($purchase->isCancelled()) {
+            return redirect()->route('purchases.show', $purchase)
+                ->with('error', 'A cancelled purchase cannot be edited.');
+        }
+
+        return view('purchases.edit', [
+            'purchase' => $purchase->load('items.product.unit'),
+            'parties' => $this->suppliers(),
+            'products' => $this->products(),
+            'items' => $purchase->items,
+        ]);
+    }
+
+    public function update(UpdatePurchaseRequest $request, Purchase $purchase): RedirectResponse
+    {
+        $this->authorize('update', $purchase);
+
+        if ($purchase->isCancelled()) {
+            return redirect()->route('purchases.show', $purchase)
+                ->with('error', 'A cancelled purchase cannot be edited.');
+        }
+
+        $validated = $request->validated();
+        $calculated = $this->calculator->calculate(
+            $validated['items'],
+            $validated['discount_type'],
+            $validated['discount_value'] ?? 0,
+            $validated['paid_amount'] ?? 0
+        );
+        $userId = $request->user()?->id;
+        $oldPaid = (float) $purchase->paid_amount;
+
+        DB::transaction(function () use ($purchase, $validated, $calculated, $userId, $oldPaid) {
+            $newItems = collect($calculated['items']);
+            $oldItems = $purchase->items;
+
+            // Audit fix: credit the replacement lines before removing the old
+            // ones. This is algebraically the same as reverse-then-apply but
+            // never drives stock negative when a later sale consumed part of
+            // the original purchase. Both real movements are still recorded.
+            $this->stock->assertEditWillNotGoNegative($purchase, $newItems);
+
+            $purchase->items()->delete();
+
+            foreach ($calculated['items'] as $item) {
+                $purchase->items()->create($item);
+            }
+
+            $this->stock->apply($purchase->load('items'), $userId);
+            $this->stock->reverseItems($oldItems, $purchase->invoice_number, $userId);
+
+            $purchase->update([
+                'party_id' => $validated['party_id'],
+                'purchase_date' => $validated['purchase_date'],
+                'subtotal' => $calculated['subtotal'],
+                'discount_type' => $calculated['discount_type'],
+                'discount_value' => $calculated['discount_value'],
+                'discount_amount' => $calculated['discount_amount'],
+                'grand_total' => $calculated['grand_total'],
+                'paid_amount' => $calculated['paid_amount'],
+                'due_amount' => $calculated['due_amount'],
+                'payment_status' => $calculated['payment_status'],
+                'notes' => $validated['notes'] ?? null,
+            ]);
+
+            if (abs((float) $calculated['paid_amount'] - $oldPaid) > 0.001) {
+                $this->recordPayment(
+                    $purchase,
+                    (float) $calculated['paid_amount'] - $oldPaid,
+                    now()->toDateString(),
+                    'adjustment',
+                    'Payment adjusted while editing invoice '.$purchase->invoice_number
+                );
+            }
+
+        });
+
+        return redirect()->route('purchases.show', $purchase)
+            ->with('success', 'Purchase '.$purchase->invoice_number.' was updated and stock was adjusted.');
+    }
+
+    public function cancel(Request $request, Purchase $purchase): RedirectResponse
+    {
+        $this->authorize('cancel', $purchase);
+
+        if ($purchase->isCancelled()) {
+            return redirect()->route('purchases.show', $purchase)
+                ->with('error', 'This purchase is already cancelled.');
+        }
+
+        DB::transaction(function () use ($purchase, $request) {
+            $this->stock->reverse($purchase, $request->user()?->id);
+            $purchase->update(['status' => Purchase::STATUS_CANCELLED]);
+        });
+
+        return redirect()->route('purchases.show', $purchase)
+            ->with('success', 'Purchase '.$purchase->invoice_number.' was cancelled and its stock effect was reversed.');
+    }
+
+    public function print(Purchase $purchase): View
+    {
+        $this->authorize('view', $purchase);
+
+        return view('purchases.print', [
+            'purchase' => $purchase->load(['party', 'items.product.unit']),
+        ]);
+    }
+
+    private function recordPayment(Purchase $purchase, float $amount, string $date, string $method, string $note): void
+    {
+        if (abs($amount) < 0.001) {
+            return;
+        }
+
+        PurchasePayment::create([
+            'purchase_id' => $purchase->id,
+            'party_id' => $purchase->party_id,
+            'amount' => round($amount, 2),
+            'payment_date' => $date,
+            'method' => $method,
+            // Invoice-level payments without an explicit account are cash.
+            'account_id' => CashAccount::query()->where('account_name', 'Cash')->value('id'),
+            'notes' => $note,
+        ]);
+    }
+
+    private function suppliers()
+    {
+        return Party::query()
+            ->whereIn('party_type', [Party::TYPE_SUPPLIER, Party::TYPE_BOTH])
+            ->where('status', Party::STATUS_ACTIVE)
+            ->orderBy('party_name')
+            ->get(['id', 'party_name', 'party_code']);
+    }
+
+    private function products()
+    {
+        return Product::query()
+            ->where('status', Product::STATUS_ACTIVE)
+            ->with('unit')
+            ->orderBy('product_name')
+            ->get(['id', 'product_name', 'sku', 'barcode', 'purchase_price', 'unit_id']);
+    }
+}

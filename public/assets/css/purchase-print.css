@@ -1,0 +1,281 @@
+/* ==========================================================================
+   TradeAxis BMS — Printable A4 Purchase Invoice
+   ========================================================================== */
+
+@page {
+    size: A4 portrait;
+    margin: 14mm;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    font-family: 'Inter', Arial, sans-serif;
+    font-size: 11px;
+    color: #0f172a;
+    background-color: #e2e8f0;
+}
+
+.invoice-sheet {
+    width: 210mm;
+    min-height: 297mm;
+    margin: 12px auto;
+    padding: 16mm 14mm;
+    background-color: #fff;
+    box-shadow: 0 10px 30px rgba(15, 23, 42, 0.12);
+}
+
+.invoice-header {
+    display: flex;
+    justify-content: space-between;
+    gap: 20px;
+    padding-bottom: 14px;
+    border-bottom: 2px solid #2563eb;
+}
+
+.invoice-brand {
+    display: flex;
+    gap: 12px;
+    align-items: flex-start;
+}
+
+.invoice-brand-mark {
+    width: 46px;
+    height: 46px;
+    border-radius: 10px;
+    background: linear-gradient(135deg, #2563eb, #1d4ed8);
+    color: #fff;
+    font-weight: 800;
+    font-size: 18px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.invoice-brand h1 {
+    margin: 0;
+    font-size: 20px;
+    letter-spacing: -0.02em;
+}
+
+.invoice-brand p {
+    margin: 2px 0 0;
+    color: #64748b;
+}
+
+.invoice-company-placeholder {
+    font-size: 9px;
+    font-style: italic;
+}
+
+.invoice-title-block {
+    text-align: right;
+}
+
+.invoice-title-block h2 {
+    margin: 0 0 6px;
+    font-size: 16px;
+    color: #2563eb;
+}
+
+.invoice-title-block p {
+    margin: 2px 0;
+    color: #475569;
+}
+
+.invoice-party {
+    display: flex;
+    justify-content: space-between;
+    gap: 24px;
+    margin: 18px 0;
+    padding: 12px 14px;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    background-color: #f8fafc;
+}
+
+.invoice-party h3 {
+    margin: 0 0 6px;
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: #64748b;
+}
+
+.invoice-party p {
+    margin: 2px 0;
+}
+
+.invoice-amounts {
+    min-width: 180px;
+}
+
+.invoice-amounts p {
+    display: flex;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 4px 0;
+    border-bottom: 1px solid #e2e8f0;
+}
+
+.invoice-amounts p:last-child {
+    border-bottom: 0;
+}
+
+.invoice-items {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.invoice-items th {
+    padding: 8px 6px;
+    background-color: #eff6ff;
+    color: #1e40af;
+    font-size: 9px;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    text-align: left;
+    border-bottom: 1px solid #bfdbfe;
+}
+
+.invoice-items td {
+    padding: 8px 6px;
+    border-bottom: 1px solid #e2e8f0;
+}
+
+.invoice-items .num {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+}
+
+.invoice-totals {
+    width: 260px;
+    margin: 16px 0 0 auto;
+}
+
+.invoice-totals > div {
+    display: flex;
+    justify-content: space-between;
+    gap: 18px;
+    padding: 6px 0;
+    border-bottom: 1px solid #e2e8f0;
+    font-variant-numeric: tabular-nums;
+}
+
+.invoice-grand {
+    font-size: 13px;
+    font-weight: 700;
+    color: #2563eb;
+}
+
+.invoice-notes {
+    margin-top: 18px;
+    padding: 10px 12px;
+    border: 1px dashed #cbd5e1;
+    border-radius: 6px;
+}
+
+.invoice-notes h3 {
+    margin: 0 0 4px;
+    font-size: 10px;
+    text-transform: uppercase;
+    color: #64748b;
+}
+
+.invoice-notes p {
+    margin: 0;
+    white-space: pre-line;
+}
+
+.invoice-footer {
+    margin-top: 42px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 40px;
+}
+
+.invoice-footer > div {
+    font-size: 10px;
+    color: #64748b;
+}
+
+.invoice-signature {
+    display: block;
+    margin-top: 28px;
+    border-top: 1px solid #94a3b8;
+    padding-top: 4px;
+}
+
+.invoice-footnote {
+    grid-column: 1 / -1;
+    margin-top: 18px;
+    text-align: center;
+    font-size: 9px;
+    color: #94a3b8;
+}
+
+.invoice-actions {
+    display: flex;
+    justify-content: center;
+    gap: 10px;
+    padding: 16px;
+}
+
+.invoice-actions button,
+.invoice-actions a {
+    padding: 9px 16px;
+    border: 1px solid #2563eb;
+    border-radius: 6px;
+    background: #2563eb;
+    color: #fff;
+    font-size: 13px;
+    font-weight: 600;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+.invoice-actions a {
+    background: #fff;
+    color: #2563eb;
+}
+
+@media print {
+    body {
+        background: #fff;
+    }
+
+    .invoice-sheet {
+        width: auto;
+        min-height: 0;
+        margin: 0;
+        padding: 0;
+        box-shadow: none;
+    }
+
+    .no-print {
+        display: none !important;
+    }
+}
+
+@media screen and (max-width: 767px) {
+    .invoice-sheet {
+        width: 100%;
+        padding: 16px;
+    }
+
+    .invoice-header,
+    .invoice-party {
+        flex-direction: column;
+    }
+
+    .invoice-amounts {
+        width: 100%;
+    }
+
+    .invoice-totals {
+        width: 100%;
+    }
+}

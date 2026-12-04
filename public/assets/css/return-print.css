@@ -1,0 +1,12 @@
+/* Return voucher tweaks on top of the existing A4 invoice stylesheet. */
+.invoice-title-block h2 { color: #1d4ed8; }
+
+.invoice-items th:nth-child(4),
+.invoice-items td:nth-child(4) { text-align: left; }
+
+.invoice-totals div { font-size: 11px; }
+
+@media print {
+    .invoice-sheet { margin: 0; box-shadow: none; padding: 0; }
+    .no-print { display: none !important; }
+}

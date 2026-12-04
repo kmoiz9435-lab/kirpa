@@ -1,0 +1,137 @@
+/* ==========================================================================
+   TradeAxis BMS — Refined shell presentation
+   Applied after admin.css so the sidebar/topbar stay consistent on every page.
+   ========================================================================== */
+
+body.admin-body {
+    background-color: #f5f7fb;
+    background-image: radial-gradient(1200px 400px at 80% -10%, rgba(37, 99, 235, 0.055), transparent 65%);
+    overflow-x: hidden;
+}
+
+.app-main, .content-container { min-width: 0; max-width: 100%; }
+
+.app-sidebar {
+    width: 268px;
+    background: linear-gradient(178deg, #0b1324 0%, #111c33 58%, #0f172a 100%);
+    border-right: 1px solid rgba(148, 163, 184, 0.1);
+}
+
+.sidebar-header {
+    height: 68px;
+    padding: 0 18px;
+    border-bottom-color: rgba(148, 163, 184, 0.1);
+}
+
+.brand-link { gap: 12px; }
+.brand-mark {
+    width: 40px;
+    height: 40px;
+    border-radius: 11px;
+    background: linear-gradient(140deg, #3b82f6 0%, #1d4ed8 100%);
+    box-shadow: 0 8px 18px -6px rgba(37, 99, 235, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+}
+.brand-mark svg { width: 21px; height: 21px; }
+.brand-name { font-size: 1.06rem; letter-spacing: -0.015em; }
+.brand-tagline { font-size: 0.66rem; letter-spacing: 0.06em; text-transform: uppercase; color: #7f93b3; }
+
+.sidebar-nav { padding: 18px 12px; scrollbar-color: rgba(148, 163, 184, 0.3) transparent; }
+.nav-section + .nav-section { margin-top: 22px; }
+.nav-section-title {
+    padding: 0 12px 8px;
+    font-size: 0.64rem;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    color: #7085a7;
+}
+.nav-list { gap: 3px; }
+.nav-link {
+    padding: 10px 12px;
+    border-radius: 10px;
+    font-size: 0.86rem;
+    font-weight: 550;
+    gap: 12px;
+    transition: background-color 0.18s ease, color 0.18s ease, transform 0.18s ease, box-shadow 0.18s ease;
+}
+.nav-link:hover {
+    background-color: rgba(148, 163, 184, 0.1);
+    color: #fff;
+    transform: translateX(2px);
+}
+.nav-link.is-active {
+    background: linear-gradient(95deg, #2563eb 0%, #1d4ed8 100%);
+    color: #fff;
+    box-shadow: 0 10px 22px -12px rgba(37, 99, 235, 0.85);
+}
+.nav-icon { width: 21px; height: 21px; }
+.nav-icon svg { width: 19px; height: 19px; }
+.nav-badge { background-color: rgba(148, 163, 184, 0.16); font-size: 0.66rem; }
+
+.sidebar-footer { padding: 12px; border-top-color: rgba(148, 163, 184, 0.1); }
+.sidebar-env-card {
+    padding: 11px 12px;
+    border: 1px solid rgba(148, 163, 184, 0.12);
+    border-radius: 11px;
+    background-color: rgba(148, 163, 184, 0.06);
+}
+.env-title { font-size: 0.79rem; }
+.env-subtitle { font-size: 0.66rem; letter-spacing: 0.04em; text-transform: uppercase; }
+.env-indicator { background-color: #22c55e; box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.16); }
+
+.app-topbar {
+    height: 68px;
+    padding: 0 26px;
+    background-color: rgba(255, 255, 255, 0.94);
+    backdrop-filter: blur(10px);
+    border-bottom: 1px solid #e6ebf2;
+    box-shadow: 0 4px 18px -14px rgba(15, 23, 42, 0.35);
+}
+.icon-btn { width: 40px; height: 40px; border-radius: 10px; }
+.topbar-title { font-size: 0.96rem; font-weight: 700; letter-spacing: -0.01em; }
+.topbar-subtitle { font-size: 0.82rem; }
+.topbar-search { width: 250px; }
+.search-input { height: 38px; border-radius: 10px; padding-left: 36px; background-color: #f8fafc; }
+.profile-btn { height: 40px; border-radius: 999px; padding: 4px 11px 4px 5px; box-shadow: 0 2px 8px rgba(15, 23, 42, 0.05); }
+.profile-avatar {
+    width: 30px; height: 30px; border-radius: 50%;
+    background: linear-gradient(140deg, #3b82f6, #1d4ed8); color: #fff;
+}
+
+.app-content { padding: 26px; }
+.content-container { max-width: 1520px; }
+.app-footer { padding: 14px 26px; background-color: transparent; border-top-color: #e6ebf2; }
+
+.page-header { margin-bottom: 20px; }
+.page-title { font-size: 1.62rem; letter-spacing: -0.03em; }
+.page-subtitle { font-size: 0.87rem; }
+
+.card {
+    border-color: #e6ebf2;
+    border-radius: 15px;
+    box-shadow: 0 10px 26px -20px rgba(15, 23, 42, 0.4);
+}
+.card-header { padding: 17px 20px; }
+.card-title { font-size: 1rem; letter-spacing: -0.01em; }
+.card-subtitle { font-size: 0.8rem; }
+
+@media (min-width: 1024px) {
+    .app-shell.is-collapsed .app-sidebar { width: 78px; }
+    .app-shell.is-collapsed .brand-mark { width: 38px; height: 38px; }
+}
+
+@media (max-width: 1023px) {
+    .app-sidebar { width: 282px; }
+    .app-topbar { padding: 0 18px; }
+    .app-content { padding: 18px; }
+}
+
+@media (max-width: 767px) {
+    .app-topbar { padding: 0 14px; }
+    .app-content { padding: 14px; }
+    .topbar-search { width: 190px; }
+}
+
+@media (max-width: 575px) {
+    .topbar-search { display: none; }
+    .page-title { font-size: 1.4rem; }
+}

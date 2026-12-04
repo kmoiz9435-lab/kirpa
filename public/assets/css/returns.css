@@ -1,0 +1,160 @@
+@import url('sales.css');
+
+/* ==========================================================================
+   TradeAxis — Sales / Purchase Returns
+   Reuses the sales stylesheet for cards, tables, forms and badges.
+   ========================================================================== */
+
+.return-card .return-filters {
+    display: flex;
+    align-items: flex-end;
+    flex-wrap: wrap;
+    gap: 12px;
+    padding: 14px 20px;
+    border-bottom: 1px solid var(--border-color);
+    background-color: var(--bg-subtle);
+}
+
+.return-party {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: 12px 20px;
+    background-color: var(--color-primary-soft);
+    border-bottom: 1px solid #dbeafe;
+}
+
+.return-party-totals {
+    margin-bottom: 12px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--border-color);
+}
+
+.return-party-totals p {
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+    margin: 4px 0;
+    font-size: 0.8rem;
+    color: var(--text-secondary);
+}
+
+.return-party-totals strong {
+    color: var(--text-primary);
+    font-variant-numeric: tabular-nums;
+}
+
+.return-help {
+    margin-top: 14px;
+    padding: 10px 12px;
+    border-left: 3px solid var(--color-primary);
+    border-radius: 4px;
+    background-color: var(--bg-subtle);
+    color: var(--text-secondary);
+    font-size: 0.76rem;
+    line-height: 1.55;
+}
+
+.return-help p + p { margin-top: 6px; }
+
+.return-journal-list {
+    list-style: none;
+    margin: 12px 0 0;
+    padding: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.return-line .js-line-qty {
+    width: 110px;
+    height: 36px;
+    padding: 0 8px;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-sm);
+    font-size: 0.82rem;
+}
+
+.return-line .js-line-condition {
+    width: 105px;
+    height: 36px;
+    padding: 0 6px;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-sm);
+    font-size: 0.8rem;
+}
+
+.return-pagination {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 6px;
+    padding: 16px;
+}
+
+.page-btn {
+    min-width: 34px;
+    padding: 6px 11px;
+    border: 1px solid var(--border-color);
+    border-radius: 6px;
+    background-color: var(--bg-surface);
+    color: var(--text-secondary);
+    font-size: 0.8rem;
+    text-decoration: none;
+}
+
+.page-btn.is-current {
+    background-color: var(--color-primary);
+    border-color: var(--color-primary);
+    color: #fff;
+}
+
+.page-btn.is-disabled { opacity: 0.5; pointer-events: none; }
+.page-ellipsis { padding: 0 4px; color: var(--text-muted); }
+
+.modal-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 1000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    background-color: rgba(15, 23, 42, 0.55);
+}
+
+.modal-backdrop[hidden] { display: none; }
+
+.modal-card {
+    width: min(420px, 100%);
+    padding: 22px;
+    border-radius: 12px;
+    background-color: var(--bg-surface);
+    box-shadow: 0 24px 60px -20px rgba(15, 23, 42, 0.5);
+}
+
+.modal-card p { margin: 8px 0 0; }
+
+.modal-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+    margin-top: 20px;
+}
+
+@media (max-width: 991px) {
+    .return-line .js-line-qty,
+    .return-line .js-line-condition { width: 100%; }
+}
+
+@media (max-width: 767px) {
+    .return-filters { padding: 12px; }
+    .return-card .table-responsive { overflow-x: auto; }
+}
+
+@media (max-width: 575px) {
+    .modal-card { padding: 16px; }
+    .modal-actions { flex-direction: column-reverse; }
+    .modal-actions .btn { width: 100%; }
+}

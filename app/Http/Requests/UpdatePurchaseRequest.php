@@ -1,0 +1,62 @@
+<?php
+
+namespace App\Http\Requests;
+
+use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\Validator;
+
+class UpdatePurchaseRequest extends FormRequest
+{
+    public function authorize(): bool
+    {
+        return true;
+    }
+
+    public function rules(): array
+    {
+        return [
+            'party_id' => [
+                'required', 'integer',
+                Rule::exists('parties', 'id')->where(function ($query) {
+                    $query->whereIn('party_type', ['supplier', 'both'])
+                        ->where('status', 'active');
+                }),
+            ],
+            'purchase_date' => ['required', 'date', 'date_format:Y-m-d'],
+            'discount_type' => ['required', Rule::in(['fixed', 'percent'])],
+            'discount_value' => ['nullable', 'numeric', 'min:0', 'max:9999999999.99'],
+            'paid_amount' => ['nullable', 'numeric', 'min:0', 'max:9999999999.99'],
+            'notes' => ['nullable', 'string', 'max:1000'],
+            'items' => ['required', 'array', 'min:1', 'max:50'],
+            'items.*.product_id' => [
+                'required', 'integer',
+                Rule::exists('products', 'id')->where('status', 'active'),
+            ],
+            'items.*.quantity' => ['required', 'numeric', 'min:0.001', 'max:999999'],
+            'items.*.purchase_price' => ['required', 'numeric', 'min:0', 'max:99999999.99'],
+            'items.*.discount' => ['nullable', 'numeric', 'min:0', 'max:99999999.99'],
+        ];
+    }
+
+    public function after(): array
+    {
+        return [function (Validator $validator) {
+            $ids = collect($this->input('items', []))->pluck('product_id')->filter();
+
+            if ($ids->count() !== $ids->unique()->count()) {
+                $validator->errors()->add('items', 'The same product cannot be added twice to one purchase.');
+            }
+        }];
+    }
+
+    public function messages(): array
+    {
+        return [
+            'party_id.exists' => 'Select an active supplier or a both-type party.',
+            'items.min' => 'Add at least one product to the purchase.',
+            'items.*.quantity.min' => 'Quantity must be greater than zero.',
+            'items.*.purchase_price.min' => 'Purchase price cannot be negative.',
+        ];
+    }
+}

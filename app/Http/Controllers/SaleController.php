@@ -1,0 +1,280 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Http\Requests\StoreSaleRequest;
+use App\Http\Requests\UpdateSaleRequest;
+use App\Models\CashAccount;
+use App\Models\Party;
+use App\Models\Product;
+use App\Models\Sale;
+use App\Models\SalePayment;
+use App\Services\SaleCalculator;
+use App\Services\SaleStockService;
+use Illuminate\Contracts\View\View;
+use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+
+class SaleController extends Controller
+{
+    use AuthorizesRequests;
+
+    public function __construct(
+        private readonly SaleCalculator $calculator,
+        private readonly SaleStockService $stock,
+    ) {
+    }
+
+    public function index(Request $request): View
+    {
+        $this->authorize('viewAny', Sale::class);
+
+        $search = trim((string) $request->input('search', ''));
+        $from = $request->date('from')?->format('Y-m-d');
+        $to = $request->date('to')?->format('Y-m-d');
+        $paymentStatus = $request->input('payment_status');
+        $status = $request->input('status');
+
+        $sales = Sale::query()
+            ->with('party')
+            ->search($search)
+            ->betweenDates($from, $to)
+            ->ofPaymentStatus($paymentStatus)
+            ->ofStatus($status)
+            ->latest('sale_date')
+            ->latest('id')
+            ->paginate((int) config('sales.per_page', 15))
+            ->withQueryString();
+
+        return view('sales.index', [
+            'sales' => $sales,
+            'search' => $search,
+            'from' => $from,
+            'to' => $to,
+            'paymentStatus' => $paymentStatus,
+            'status' => $status,
+            'hasFilters' => $search !== '' || $from || $to || $paymentStatus || $status,
+        ]);
+    }
+
+    public function create(): View
+    {
+        $this->authorize('create', Sale::class);
+
+        return view('sales.create', [
+            'sale' => new Sale([
+                'sale_date' => now()->toDateString(),
+                'invoice_number' => Sale::generateInvoiceNumber(),
+                'discount_type' => Sale::DISCOUNT_FIXED,
+                'discount_value' => 0,
+                'paid_amount' => 0,
+                'status' => Sale::STATUS_CONFIRMED,
+            ]),
+            'parties' => $this->customers(),
+            'products' => $this->products(),
+            'items' => collect(),
+        ]);
+    }
+
+    public function store(StoreSaleRequest $request): RedirectResponse
+    {
+        $this->authorize('create', Sale::class);
+
+        $validated = $request->validated();
+        $calculated = $this->calculator->calculate(
+            $validated['items'],
+            $validated['discount_type'],
+            $validated['discount_value'] ?? 0,
+            $validated['paid_amount'] ?? 0
+        );
+        $userId = $request->user()?->id;
+
+        $sale = DB::transaction(function () use ($validated, $calculated, $userId) {
+            $this->stock->assertStockAvailable(collect($calculated['items']));
+
+            $sale = Sale::create([
+                'invoice_number' => Sale::generateInvoiceNumber(),
+                'party_id' => $validated['party_id'],
+                'sale_date' => $validated['sale_date'],
+                'subtotal' => $calculated['subtotal'],
+                'discount_type' => $calculated['discount_type'],
+                'discount_value' => $calculated['discount_value'],
+                'discount_amount' => $calculated['discount_amount'],
+                'grand_total' => $calculated['grand_total'],
+                'paid_amount' => $calculated['paid_amount'],
+                'due_amount' => $calculated['due_amount'],
+                'payment_status' => $calculated['payment_status'],
+                'status' => Sale::STATUS_CONFIRMED,
+                'notes' => $validated['notes'] ?? null,
+            ]);
+
+            foreach ($calculated['items'] as $item) {
+                $sale->items()->create($item);
+            }
+
+            $this->recordPayment($sale, (float) $calculated['paid_amount'], $validated['sale_date'], 'cash', 'Payment recorded with sale invoice');
+
+            // Confirmed sale decreases stock using the existing ledger.
+            $this->stock->apply($sale->load('items'), $userId);
+
+            return $sale;
+        });
+
+        return redirect()->route('sales.show', $sale)
+            ->with('success', 'Sale '.$sale->invoice_number.' was recorded successfully.');
+    }
+
+    public function show(Sale $sale): View
+    {
+        $this->authorize('view', $sale);
+
+        return view('sales.show', [
+            'sale' => $sale->load(['party', 'items.product.unit', 'payments']),
+        ]);
+    }
+
+    public function edit(Sale $sale): View|RedirectResponse
+    {
+        $this->authorize('update', $sale);
+
+        if ($sale->isCancelled()) {
+            return redirect()->route('sales.show', $sale)
+                ->with('error', 'A cancelled sale cannot be edited.');
+        }
+
+        return view('sales.edit', [
+            'sale' => $sale->load('items.product.unit'),
+            'parties' => $this->customers(),
+            'products' => $this->products(),
+            'items' => $sale->items,
+        ]);
+    }
+
+    public function update(UpdateSaleRequest $request, Sale $sale): RedirectResponse
+    {
+        $this->authorize('update', $sale);
+
+        if ($sale->isCancelled()) {
+            return redirect()->route('sales.show', $sale)
+                ->with('error', 'A cancelled sale cannot be edited.');
+        }
+
+        $validated = $request->validated();
+        $calculated = $this->calculator->calculate(
+            $validated['items'],
+            $validated['discount_type'],
+            $validated['discount_value'] ?? 0,
+            $validated['paid_amount'] ?? 0
+        );
+        $userId = $request->user()?->id;
+        $oldPaid = (float) $sale->paid_amount;
+
+        DB::transaction(function () use ($sale, $validated, $calculated, $userId, $oldPaid) {
+            $newItems = collect($calculated['items']);
+
+            // Reverse the old sale first, then validate and apply the new one.
+            $this->stock->assertEditWillNotGoNegative($sale, $newItems);
+            $this->stock->reverse($sale, $userId);
+
+            $sale->items()->delete();
+
+            foreach ($calculated['items'] as $item) {
+                $sale->items()->create($item);
+            }
+
+            $sale->update([
+                'party_id' => $validated['party_id'],
+                'sale_date' => $validated['sale_date'],
+                'subtotal' => $calculated['subtotal'],
+                'discount_type' => $calculated['discount_type'],
+                'discount_value' => $calculated['discount_value'],
+                'discount_amount' => $calculated['discount_amount'],
+                'grand_total' => $calculated['grand_total'],
+                'paid_amount' => $calculated['paid_amount'],
+                'due_amount' => $calculated['due_amount'],
+                'payment_status' => $calculated['payment_status'],
+                'notes' => $validated['notes'] ?? null,
+            ]);
+
+            if (abs((float) $calculated['paid_amount'] - $oldPaid) > 0.001) {
+                $this->recordPayment(
+                    $sale,
+                    (float) $calculated['paid_amount'] - $oldPaid,
+                    now()->toDateString(),
+                    'adjustment',
+                    'Payment adjusted while editing invoice '.$sale->invoice_number
+                );
+            }
+
+            $this->stock->apply($sale->load('items'), $userId);
+        });
+
+        return redirect()->route('sales.show', $sale)
+            ->with('success', 'Sale '.$sale->invoice_number.' was updated and stock was adjusted.');
+    }
+
+    public function cancel(Request $request, Sale $sale): RedirectResponse
+    {
+        $this->authorize('cancel', $sale);
+
+        if ($sale->isCancelled()) {
+            return redirect()->route('sales.show', $sale)
+                ->with('error', 'This sale is already cancelled.');
+        }
+
+        DB::transaction(function () use ($sale, $request) {
+            $this->stock->reverse($sale, $request->user()?->id);
+            $sale->update(['status' => Sale::STATUS_CANCELLED]);
+        });
+
+        return redirect()->route('sales.show', $sale)
+            ->with('success', 'Sale '.$sale->invoice_number.' was cancelled and its stock effect was reversed.');
+    }
+
+    public function print(Sale $sale): View
+    {
+        $this->authorize('view', $sale);
+
+        return view('sales.print', [
+            'sale' => $sale->load(['party', 'items.product.unit']),
+        ]);
+    }
+
+    private function recordPayment(Sale $sale, float $amount, string $date, string $method, string $note): void
+    {
+        if (abs($amount) < 0.001) {
+            return;
+        }
+
+        SalePayment::create([
+            'sale_id' => $sale->id,
+            'party_id' => $sale->party_id,
+            'amount' => round($amount, 2),
+            'payment_date' => $date,
+            'method' => $method,
+            // Invoice-level payments without an explicit account are cash.
+            'account_id' => CashAccount::query()->where('account_name', 'Cash')->value('id'),
+            'notes' => $note,
+        ]);
+    }
+
+    private function customers()
+    {
+        return Party::query()
+            ->whereIn('party_type', [Party::TYPE_CUSTOMER, Party::TYPE_BOTH])
+            ->where('status', Party::STATUS_ACTIVE)
+            ->orderBy('party_name')
+            ->get(['id', 'party_name', 'party_code']);
+    }
+
+    private function products()
+    {
+        return Product::query()
+            ->where('status', Product::STATUS_ACTIVE)
+            ->with('unit')
+            ->orderBy('product_name')
+            ->get(['id', 'product_name', 'sku', 'barcode', 'sale_price', 'unit_id']);
+    }
+}

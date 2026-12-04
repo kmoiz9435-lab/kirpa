@@ -1,0 +1,265 @@
+<aside class="app-sidebar" id="adminSidebar" aria-label="Primary navigation">
+    {{-- Brand Header --}}
+    <div class="sidebar-header">
+        <a href="{{ route('admin.dashboard') }}" class="brand-link" title="General Trading BMS">
+            <span class="brand-mark" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z" />
+                    <polyline points="3.27 6.96 12 12.01 20.73 6.96" />
+                    <line x1="12" y1="22.08" x2="12" y2="12" />
+                </svg>
+            </span>
+            <span class="brand-text">
+                <span class="brand-name">TradeAxis</span>
+                <span class="brand-tagline">General Trading BMS</span>
+            </span>
+        </a>
+
+        <button
+            type="button"
+            class="sidebar-close-btn"
+            id="sidebarCloseBtn"
+            aria-label="Close navigation menu"
+        >
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <line x1="18" y1="6" x2="6" y2="18" />
+                <line x1="6" y1="6" x2="18" y2="18" />
+            </svg>
+        </button>
+    </div>
+
+    {{-- Scrollable Navigation Menu --}}
+    <nav class="sidebar-nav" aria-label="Sidebar modules">
+        <div class="nav-section">
+            <div class="nav-section-title">Overview</div>
+            <ul class="nav-list">
+                <x-admin.nav-item
+                    label="Dashboard"
+                    :href="route('admin.dashboard')"
+                    :active="request()->routeIs('admin.dashboard')"
+                >
+                    <x-slot:icon>
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                            <rect x="3" y="3" width="7" height="9" rx="1.5" />
+                            <rect x="14" y="3" width="7" height="5" rx="1.5" />
+                            <rect x="14" y="12" width="7" height="9" rx="1.5" />
+                            <rect x="3" y="16" width="7" height="5" rx="1.5" />
+                        </svg>
+                    </x-slot:icon>
+                </x-admin.nav-item>
+            </ul>
+        </div>
+
+        <div class="nav-section">
+            <div class="nav-section-title">Catalog &amp; Contacts</div>
+            <ul class="nav-list">
+                <x-admin.nav-item
+                    label="Products"
+                    :href="route('products.index')"
+                    :active="request()->routeIs('products.*')"
+                >
+                    <x-slot:icon>
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z" />
+                            <path d="m3.3 7 8.7 5 8.7-5" />
+                            <path d="M12 22V12" />
+                        </svg>
+                    </x-slot:icon>
+                </x-admin.nav-item>
+
+                <x-admin.nav-item
+                    label="Categories"
+                    :href="route('categories.index')"
+                    :active="request()->routeIs('categories.*')"
+                >
+                    <x-slot:icon>
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M4 6h16" />
+                            <path d="M4 12h16" />
+                            <path d="M4 18h10" />
+                        </svg>
+                    </x-slot:icon>
+                </x-admin.nav-item>
+
+                <x-admin.nav-item
+                    label="Units"
+                    :href="route('units.index')"
+                    :active="request()->routeIs('units.*')"
+                >
+                    <x-slot:icon>
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M21.3 15.3a2.4 2.4 0 0 1 0 3.4l-2.6 2.6a2.4 2.4 0 0 1-3.4 0L2.7 8.7a2.41 2.41 0 0 1 0-3.4l2.6-2.6a2.41 2.41 0 0 1 3.4 0Z" />
+                            <path d="m14.5 12.5 2-2" />
+                            <path d="m11.5 9.5 2-2" />
+                            <path d="m8.5 6.5 2-2" />
+                            <path d="m17.5 15.5 2-2" />
+                        </svg>
+                    </x-slot:icon>
+                </x-admin.nav-item>
+
+                <x-admin.nav-item
+                    label="Parties"
+                    :href="route('parties.index')"
+                    :active="request()->routeIs('parties.*')"
+                >
+                    <x-slot:icon>
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+                            <circle cx="9" cy="7" r="4" />
+                            <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
+                            <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+                        </svg>
+                    </x-slot:icon>
+                </x-admin.nav-item>
+            </ul>
+        </div>
+
+        <div class="nav-section">
+            <div class="nav-section-title">Trading Operations</div>
+            <ul class="nav-list">
+                <x-admin.nav-item
+                    label="Purchases"
+                    :href="route('purchases.index')"
+                    :active="request()->routeIs('purchases.*')"
+                >
+                    <x-slot:icon>
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z" />
+                            <path d="M3 6h18" />
+                            <path d="M16 10a4 4 0 0 1-8 0" />
+                        </svg>
+                    </x-slot:icon>
+                </x-admin.nav-item>
+
+                <x-admin.nav-item
+                    label="Sales"
+                    :href="route('sales.index')"
+                    :active="request()->routeIs('sales.*')"
+                >
+                    <x-slot:icon>
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z" />
+                            <path d="M8 7h8" />
+                            <path d="M8 11h8" />
+                            <path d="M8 15h5" />
+                        </svg>
+                    </x-slot:icon>
+                </x-admin.nav-item>
+
+                <x-admin.nav-item
+                    label="Sales Returns"
+                    :href="route('sales-returns.index')"
+                    :active="request()->routeIs('sales-returns.*')"
+                >
+                    <x-slot:icon>
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M9 14 4 9l5-5" />
+                            <path d="M4 9h10a6 6 0 0 1 0 12h-2" />
+                        </svg>
+                    </x-slot:icon>
+                </x-admin.nav-item>
+
+                <x-admin.nav-item
+                    label="Purchase Returns"
+                    :href="route('purchase-returns.index')"
+                    :active="request()->routeIs('purchase-returns.*')"
+                >
+                    <x-slot:icon>
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="m15 14 5-5-5-5" />
+                            <path d="M20 9H10a6 6 0 0 0 0 12h2" />
+                        </svg>
+                    </x-slot:icon>
+                </x-admin.nav-item>
+
+                <x-admin.nav-item
+                    label="Stock"
+                    :href="route('stock.dashboard')"
+                    :active="request()->routeIs('stock.*')"
+                >
+                    <x-slot:icon>
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M3 21h18" />
+                            <path d="M5 21V7l7-4 7 4v14" />
+                            <path d="M9 21v-6h6v6" />
+                            <path d="M9 10h.01" />
+                            <path d="M15 10h.01" />
+                        </svg>
+                    </x-slot:icon>
+                </x-admin.nav-item>
+
+                <x-admin.nav-item
+                    label="Payments"
+                    :href="route('payments.dashboard')"
+                    :active="request()->routeIs('payments.*')"
+                >
+                    <x-slot:icon>
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                            <rect x="2" y="5" width="20" height="14" rx="2" />
+                            <line x1="2" y1="10" x2="22" y2="10" />
+                            <line x1="6" y1="15" x2="10" y2="15" />
+                        </svg>
+                    </x-slot:icon>
+                </x-admin.nav-item>
+            </ul>
+        </div>
+
+        <div class="nav-section">
+            <div class="nav-section-title">Insights &amp; System</div>
+            <ul class="nav-list">
+                <x-admin.nav-item
+                    label="Accounting"
+                    :href="route('accounting.dashboard')"
+                    :active="request()->routeIs('accounting.*', 'ledger.*')"
+                >
+                    <x-slot:icon>
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M3 3v18h18" />
+                            <path d="M7 15l4-4 3 3 5-6" />
+                            <path d="M16 8h3v3" />
+                        </svg>
+                    </x-slot:icon>
+                </x-admin.nav-item>
+
+                <x-admin.nav-item label="Reports" :href="route('reports.index')" :active="request()->routeIs('reports.*')">
+                    <x-slot:icon>
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                            <line x1="18" y1="20" x2="18" y2="10" />
+                            <line x1="12" y1="20" x2="12" y2="4" />
+                            <line x1="6" y1="20" x2="6" y2="14" />
+                        </svg>
+                    </x-slot:icon>
+                </x-admin.nav-item>
+
+                <x-admin.nav-item label="Expenses" :href="route('expenses.index')" :active="request()->routeIs('expenses.*')">
+                    <x-slot:icon>
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                            <rect x="2" y="5" width="20" height="14" rx="2" />
+                            <line x1="2" y1="10" x2="22" y2="10" />
+                        </svg>
+                    </x-slot:icon>
+                </x-admin.nav-item>
+
+                <x-admin.nav-item label="Settings" :href="route('settings.index')" :active="request()->routeIs('settings.*') || request()->routeIs('users.*') || request()->routeIs('roles.*')">
+                    <x-slot:icon>
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z" />
+                            <circle cx="12" cy="12" r="3" />
+                        </svg>
+                    </x-slot:icon>
+                </x-admin.nav-item>
+            </ul>
+        </div>
+    </nav>
+
+    {{-- Sidebar Footer --}}
+    <div class="sidebar-footer">
+        <div class="sidebar-env-card">
+            <span class="env-indicator" aria-hidden="true"></span>
+            <div class="env-meta">
+                <span class="env-title">Trading Workspace</span>
+                <span class="env-subtitle">ERP Workspace</span>
+            </div>
+        </div>
+    </div>
+</aside>

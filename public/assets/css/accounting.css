@@ -1,0 +1,100 @@
+/* ==========================================================================
+   TradeAxis BMS — Party Ledger & Accounting Styles
+   Loaded alongside admin.css and dashboard.css shared component styles.
+   ========================================================================== */
+
+.alert { padding: 12px 14px; margin-bottom: 18px; border: 1px solid var(--border-color); border-radius: var(--radius-sm); font-size: 0.835rem; line-height: 1.45; }
+.alert-success { background-color: #f0fdf4; border-color: #bbf7d0; color: #15803d; }
+.alert-error { background-color: var(--color-danger-soft); border-color: #fecaca; color: #b91c1c; }
+.alert-info { background-color: var(--color-primary-soft); border-color: #bfdbfe; color: #1e40af; }
+.alert-list { margin: 6px 0 0; padding-left: 18px; }
+.alert-list li + li { margin-top: 3px; }
+
+.accounting-kpi-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin-bottom: 22px; }
+.ledger-card { margin-bottom: 22px; }
+.ledger-summary { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-bottom: 22px; }
+.ledger-summary-item { display: flex; flex-direction: column; gap: 4px; padding: 12px 14px; border: 1px solid var(--border-color); border-radius: var(--radius-sm); background-color: var(--bg-surface); }
+.ledger-summary-item span { font-size: 0.76rem; color: var(--text-muted); }
+.ledger-summary-item strong { font-size: 1.05rem; color: var(--text-primary); font-variant-numeric: tabular-nums; }
+.ledger-summary-item--net { border-color: #bfdbfe; background-color: var(--color-primary-soft); }
+.ledger-summary-item--net strong { color: var(--color-primary); }
+
+.ledger-filters { display: flex; align-items: flex-end; flex-wrap: wrap; gap: 12px; padding: 14px 20px; border-bottom: 1px solid var(--border-color); background-color: var(--bg-subtle); }
+.filter-field { position: relative; display: flex; flex-direction: column; gap: 5px; flex: 1 1 160px; min-width: 0; }
+.filter-field--search { flex: 2 1 280px; }
+.filter-input { width: 100%; height: 38px; padding: 0 11px; border: 1px solid var(--border-color); border-radius: var(--radius-sm); background-color: var(--bg-surface); color: var(--text-primary); font-size: 0.85rem; }
+.filter-input:focus { outline: none; border-color: var(--color-primary); box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12); }
+.filter-actions { display: flex; align-items: center; gap: 8px; padding-bottom: 1px; }
+
+.ledger-table { min-width: 820px; }
+.ledger-table tbody td { padding: 11px 16px; font-size: 0.84rem; color: var(--text-secondary); vertical-align: middle; border-bottom: 1px solid #f1f5f9; }
+.ledger-table tbody tr:last-child td { border-bottom: 0; }
+.ledger-table tbody tr:hover { background-color: #fafcff; }
+.ledger-table .col-actions { width: 170px; }
+.ledger-table .col-remove { width: 54px; }
+.ledger-table tfoot th { padding: 11px 16px; text-align: right; font-weight: 700; border-top: 2px solid var(--border-color); }
+.text-right { text-align: right; }
+.record-name { display: block; font-size: 0.875rem; font-weight: 600; color: var(--text-primary); }
+.record-subtitle { display: block; margin-top: 2px; font-size: 0.74rem; color: var(--text-muted); }
+.record-code { display: inline-block; padding: 2px 7px; border-radius: 5px; background-color: var(--color-primary-soft); border: 1px solid #dbeafe; font-size: 0.76rem; font-weight: 700; color: var(--color-primary); white-space: nowrap; }
+.numeric { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.row-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+.type-badge { display: inline-flex; padding: 3px 9px; border-radius: 999px; background-color: #eff6ff; color: #1d4ed8; font-size: 0.75rem; font-weight: 600; }
+.status-badge { display: inline-flex; padding: 3px 9px; border-radius: 999px; font-size: 0.75rem; font-weight: 600; }
+.status-badge--active { background-color: #dcfce7; color: #15803d; }
+.status-badge--inactive { background-color: #f1f5f9; color: var(--text-muted); }
+.ledger-table-footer { padding: 14px 20px; border-top: 1px solid var(--border-color); }
+.ledger-pagination { display: flex; flex-wrap: wrap; gap: 6px; }
+.page-btn { display: inline-flex; align-items: center; justify-content: center; min-width: 32px; height: 32px; padding: 0 10px; border: 1px solid var(--border-color); border-radius: var(--radius-sm); background-color: var(--bg-surface); color: var(--text-secondary); font-size: 0.8rem; font-weight: 600; }
+.page-btn:hover { border-color: #bfdbfe; color: var(--color-primary); }
+.page-btn.is-current { background-color: var(--color-primary); border-color: var(--color-primary); color: #fff; }
+.page-btn.is-disabled { opacity: 0.5; cursor: not-allowed; }
+.page-ellipsis { padding: 0 4px; color: var(--text-muted); }
+
+.ledger-form-card .card-body { padding: 24px; }
+.ledger-form-card .form-grid, .journal-form .form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.ledger-form-card .form-field, .journal-form .form-field { display: flex; flex-direction: column; gap: 6px; }
+.ledger-form-card .form-field--wide, .journal-form .form-field--wide { grid-column: 1 / -1; }
+.form-label { font-size: 0.8rem; font-weight: 600; color: var(--text-secondary); }
+.required { color: var(--color-danger); }
+.form-control { width: 100%; min-height: 38px; padding: 8px 11px; border: 1px solid var(--border-color); border-radius: var(--radius-sm); background-color: var(--bg-surface); color: var(--text-primary); font-size: 0.85rem; }
+.form-control:focus { outline: none; border-color: var(--color-primary); box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12); }
+.form-control.is-invalid { border-color: #fca5a5; }
+.form-control-static { display: flex; align-items: center; background-color: var(--bg-subtle); }
+.form-error { margin: 0; font-size: 0.76rem; color: #b91c1c; }
+.ledger-note { margin-top: 16px; }
+.form-footer { display: flex; align-items: center; justify-content: flex-end; gap: 10px; margin-top: 22px; padding-top: 18px; border-top: 1px solid var(--border-color); }
+.spinner { display: inline-block; width: 13px; height: 13px; border: 2px solid rgba(255, 255, 255, 0.45); border-top-color: #fff; border-radius: 50%; animation: ledger-spin 0.7s linear infinite; }
+@keyframes ledger-spin { to { transform: rotate(360deg); } }
+.btn.is-loading { opacity: 0.8; cursor: wait; }
+.btn-danger { background-color: #fff; border-color: #fecaca; color: var(--color-danger); }
+.btn-danger:hover { background-color: var(--color-danger-soft); }
+
+.journal-lines { margin: 18px 0 10px; }
+.journal-totals { width: min(100%, 360px); margin-left: auto; }
+.total-list { margin: 0; }
+.total-list > div { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 7px 0; border-bottom: 1px solid #f1f5f9; }
+.total-list > div:last-child { border-bottom: 0; }
+.total-list dt { font-size: 0.8rem; color: var(--text-muted); }
+.total-list dd { margin: 0; font-size: 0.9rem; font-weight: 700; color: var(--text-primary); font-variant-numeric: tabular-nums; }
+
+.detail-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 24px; margin: 0; }
+.detail-grid > div { padding-bottom: 10px; border-bottom: 1px solid #f1f5f9; }
+.detail-grid dt { margin-bottom: 3px; font-size: 0.75rem; font-weight: 600; color: var(--text-muted); }
+.detail-grid dd { margin: 0; font-size: 0.88rem; font-weight: 600; color: var(--text-primary); }
+
+@media (max-width: 1199px) { .accounting-kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 1023px) { .ledger-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 767px) {
+    .ledger-filters { padding: 12px; gap: 10px; }
+    .filter-field, .filter-field--search { flex: 1 1 100%; }
+    .filter-actions { width: 100%; }
+    .filter-actions .btn { flex: 1 1 auto; }
+    .ledger-form-card .card-body { padding: 16px; }
+    .ledger-form-card .form-grid, .journal-form .form-grid, .detail-grid { grid-template-columns: 1fr; }
+    .ledger-form-card .form-field--wide, .journal-form .form-field--wide { grid-column: auto; }
+    .form-footer { flex-wrap: wrap; }
+    .form-footer .btn { flex: 1 1 auto; }
+    .ledger-pagination { justify-content: center; }
+}
+@media (max-width: 575px) { .accounting-kpi-grid, .ledger-summary { grid-template-columns: 1fr; } }
