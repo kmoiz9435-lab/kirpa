@@ -17,12 +17,17 @@ class ProductManagementTest extends TestCase
 {
     use RefreshDatabase;
 
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->actingAs(User::factory()->create());
+    }
+
     private function payload(array $overrides = []): array
     {
         return array_merge([
             'product_name' => 'Wireless Mouse',
-            'sku' => 'MOUSE-001',
-            'barcode' => '8901234567890',
             'category_id' => Category::query()->where('category_name', 'Electronics')->value('id'),
             'unit_id' => Unit::query()->where('short_name', 'PCS')->value('id'),
             'purchase_price' => '450.00',
@@ -36,7 +41,20 @@ class ProductManagementTest extends TestCase
 
     private function makeProduct(array $overrides = []): Product
     {
-        $payload = $this->payload($overrides);
+        $defaults = [
+            'product_name' => 'Seed Product',
+            'sku' => 'ITEM-SEED-'.uniqid(),
+            'barcode' => null,
+            'category_id' => Category::query()->where('category_name', 'Electronics')->value('id'),
+            'unit_id' => Unit::query()->where('short_name', 'PCS')->value('id'),
+            'purchase_price' => '450.00',
+            'sale_price' => '599.00',
+            'opening_stock' => '25.000',
+            'minimum_stock' => '5.000',
+            'description' => 'A compact wireless mouse.',
+            'status' => Product::STATUS_ACTIVE,
+        ];
+        $payload = array_merge($defaults, $overrides);
         $product = Product::create($payload);
         ProductStock::create(['product_id' => $product->id, 'quantity' => $payload['opening_stock']]);
         StockMovement::create([
@@ -60,31 +78,33 @@ class ProductManagementTest extends TestCase
 
     public function test_product_list_page_renders_with_required_columns_and_add_button(): void
     {
-        $product = $this->makeProduct();
+        $product = $this->makeProduct(['product_name' => 'Listed Product', 'sku' => 'ITEM-0009']);
 
         $response = $this->get(route('products.index'));
 
         $response->assertOk();
         $response->assertSee('assets/css/products.css', false);
         $response->assertSee('assets/js/products.js', false);
-        foreach (['Image', 'Product Name', 'SKU', 'Category', 'Unit', 'Purchase Price', 'Sale Price', 'Current Stock', 'Status', 'Actions'] as $column) {
+        foreach (['Image', 'Product Name', 'Item Code', 'Category', 'Unit', 'Purchase Price', 'Sale Price', 'Current Stock', 'Status', 'Actions'] as $column) {
             $response->assertSee($column);
         }
+        $response->assertDontSee('Barcode');
         $response->assertSee($product->product_name);
         $response->assertSee($product->sku);
         $response->assertSee(route('products.create'), false);
     }
 
-    public function test_product_can_be_created_with_opening_stock_and_one_real_ledger_entry(): void
+    public function test_product_can_be_created_with_auto_item_code_opening_stock_and_one_real_ledger_entry(): void
     {
         $response = $this->post(route('products.store'), $this->payload());
 
         $response->assertRedirect(route('products.index'));
         $response->assertSessionHas('success');
 
-        $product = Product::query()->where('sku', 'MOUSE-001')->firstOrFail();
+        $product = Product::query()->firstOrFail();
         $this->assertSame('Wireless Mouse', $product->product_name);
-        $this->assertSame('8901234567890', $product->barcode);
+        $this->assertSame('ITEM-0001', $product->sku);
+        $this->assertNull($product->barcode);
         $this->assertSame('25.000', (string) $product->opening_stock);
 
         $this->assertDatabaseHas('product_stocks', [
@@ -99,39 +119,34 @@ class ProductManagementTest extends TestCase
         $this->assertSame('25.000', (string) $movement->balance_after);
     }
 
-    public function test_duplicate_sku_is_rejected(): void
+    public function test_item_codes_are_generated_sequentially_and_uniquely(): void
     {
-        $this->makeProduct(['sku' => 'DUP-001', 'barcode' => '111111']);
+        $this->post(route('products.store'), $this->payload(['product_name' => 'First']))->assertSessionHasNoErrors();
+        $this->post(route('products.store'), $this->payload(['product_name' => 'Second']))->assertSessionHasNoErrors();
+        $this->post(route('products.store'), $this->payload(['product_name' => 'Third']))->assertSessionHasNoErrors();
 
-        $response = $this->post(route('products.store'), $this->payload([
-            'sku' => 'DUP-001',
-            'barcode' => '222222',
-        ]));
-
-        $response->assertSessionHasErrors('sku');
-        $this->assertSame(1, Product::query()->count());
+        $this->assertSame(['ITEM-0001', 'ITEM-0002', 'ITEM-0003'], Product::query()->orderBy('id')->pluck('sku')->all());
+        $this->assertSame(3, Product::query()->distinct('sku')->count('sku'));
     }
 
-    public function test_duplicate_barcode_is_rejected(): void
+    public function test_existing_product_item_codes_remain_unchanged_and_barcode_records_are_preserved(): void
     {
-        $this->makeProduct(['sku' => 'SKU-AAA', 'barcode' => '999888']);
+        $product = $this->makeProduct([
+            'product_name' => 'Legacy Product',
+            'sku' => 'LEGACY-99',
+            'barcode' => 'OLD-BARCODE-1',
+        ]);
 
-        $response = $this->post(route('products.store'), $this->payload([
-            'sku' => 'SKU-BBB',
-            'barcode' => '999888',
-        ]));
+        $this->put(route('products.update', $product), $this->payload([
+            'product_name' => 'Legacy Product Updated',
+            'sku' => 'CHANGED-001',
+            'barcode' => 'NEW-BARCODE-999',
+        ]))->assertSessionHasNoErrors();
 
-        $response->assertSessionHasErrors('barcode');
-        $this->assertSame(1, Product::query()->count());
-    }
-
-    public function test_blank_barcodes_are_normalized_and_can_be_reused(): void
-    {
-        $this->post(route('products.store'), $this->payload(['sku' => 'NO-BARCODE-1', 'barcode' => '   ']))->assertSessionHasNoErrors();
-        $this->post(route('products.store'), $this->payload(['sku' => 'NO-BARCODE-2', 'barcode' => null]))->assertSessionHasNoErrors();
-
-        $this->assertSame(2, Product::query()->count());
-        $this->assertSame(2, Product::query()->whereNull('barcode')->count());
+        $product->refresh();
+        $this->assertSame('Legacy Product Updated', $product->product_name);
+        $this->assertSame('LEGACY-99', $product->sku);
+        $this->assertSame('OLD-BARCODE-1', $product->barcode);
     }
 
     public function test_negative_stock_and_invalid_references_are_rejected(): void
@@ -183,25 +198,6 @@ class ProductManagementTest extends TestCase
         $this->assertSame('10.000', (string) $product->stockMovements()->latest('id')->first()->quantity);
     }
 
-    public function test_edit_accepts_own_sku_and_barcode_but_rejects_another_products_values(): void
-    {
-        $product = $this->makeProduct(['sku' => 'KEEP-001', 'barcode' => 'BAR-001']);
-        $other = $this->makeProduct(['sku' => 'OTHER-001', 'barcode' => 'BAR-002']);
-
-        $this->put(route('products.update', $product), $this->payload([
-            'sku' => 'keep-001',
-            'barcode' => 'bar-001',
-        ]))->assertSessionHasNoErrors();
-
-        $this->put(route('products.update', $product), $this->payload([
-            'sku' => $other->sku,
-        ]))->assertSessionHasErrors('sku');
-
-        $this->put(route('products.update', $product), $this->payload([
-            'barcode' => $other->barcode,
-        ]))->assertSessionHasErrors('barcode');
-    }
-
     public function test_product_without_transactions_can_be_deleted(): void
     {
         $product = $this->makeProduct();
@@ -247,12 +243,12 @@ class ProductManagementTest extends TestCase
         $this->assertDatabaseHas('products', ['id' => $product->id]);
     }
 
-    public function test_search_matches_name_sku_and_barcode(): void
+    public function test_search_matches_name_item_code_and_existing_barcode(): void
     {
-        $target = $this->makeProduct(['product_name' => 'Mechanical Keyboard', 'sku' => 'KEY-88', 'barcode' => 'BAR-778899']);
-        $other = $this->makeProduct(['product_name' => 'Desk Lamp', 'sku' => 'LAMP-01', 'barcode' => null]);
+        $target = $this->makeProduct(['product_name' => 'Mechanical Keyboard', 'sku' => 'ITEM-0088', 'barcode' => 'BAR-778899']);
+        $other = $this->makeProduct(['product_name' => 'Desk Lamp', 'sku' => 'ITEM-0099', 'barcode' => null]);
 
-        foreach (['Mechanical', 'KEY-88', '778899'] as $term) {
+        foreach (['Mechanical', 'ITEM-0088', '778899'] as $term) {
             $response = $this->get(route('products.index', ['search' => $term]));
             $response->assertOk();
             $response->assertSee($target->product_name);
@@ -268,21 +264,21 @@ class ProductManagementTest extends TestCase
 
         $wanted = $this->makeProduct([
             'product_name' => 'Filtered Product',
-            'sku' => 'FILTER-1',
+            'sku' => 'ITEM-1001',
             'barcode' => null,
             'category_id' => $electronics,
             'unit_id' => $units,
         ]);
         $hiddenCategory = $this->makeProduct([
             'product_name' => 'Other Category Product',
-            'sku' => 'FILTER-2',
+            'sku' => 'ITEM-1002',
             'barcode' => null,
             'category_id' => $general,
             'unit_id' => $units,
         ]);
         $hiddenStatus = $this->makeProduct([
             'product_name' => 'Inactive Product',
-            'sku' => 'FILTER-3',
+            'sku' => 'ITEM-1003',
             'barcode' => null,
             'category_id' => $electronics,
             'unit_id' => $units,
@@ -305,7 +301,7 @@ class ProductManagementTest extends TestCase
         for ($i = 1; $i <= 18; $i++) {
             $this->makeProduct([
                 'product_name' => 'Catalog Product '.$i,
-                'sku' => 'PAGE-'.$i,
+                'sku' => 'ITEM-2'.str_pad((string) $i, 3, '0', STR_PAD_LEFT),
                 'barcode' => null,
             ]);
         }
@@ -329,7 +325,7 @@ class ProductManagementTest extends TestCase
 
         $response->assertSessionHasNoErrors();
 
-        $product = Product::query()->where('sku', 'MOUSE-001')->firstOrFail();
+        $product = Product::query()->firstOrFail();
         $this->assertNotNull($product->product_image);
         Storage::disk(config('products.image_disk'))->assertExists($product->product_image);
         $this->assertStringStartsWith('products/', $product->product_image);
@@ -340,14 +336,10 @@ class ProductManagementTest extends TestCase
         Storage::fake(config('products.image_disk'));
 
         $this->post(route('products.store'), $this->payload([
-            'sku' => 'BAD-TYPE',
-            'barcode' => null,
             'product_image' => UploadedFile::fake()->create('notes.txt', 10, 'text/plain'),
         ]))->assertSessionHasErrors('product_image');
 
         $this->post(route('products.store'), $this->payload([
-            'sku' => 'BAD-SIZE',
-            'barcode' => null,
             'product_image' => UploadedFile::fake()->image('huge.jpg')->size(3000),
         ]))->assertSessionHasErrors('product_image');
 
@@ -358,16 +350,14 @@ class ProductManagementTest extends TestCase
     {
         Storage::fake(config('products.image_disk'));
 
-        $product = $this->makeProduct();
-        $first = UploadedFile::fake()->image('first.jpg', 100, 100);
-        $this->post(route('products.store'), $this->payload(['sku' => 'IMAGE-1', 'barcode' => null, 'product_image' => $first]));
-        $product = Product::query()->where('sku', 'IMAGE-1')->firstOrFail();
+        $this->post(route('products.store'), $this->payload([
+            'product_image' => UploadedFile::fake()->image('first.jpg', 100, 100),
+        ]));
+        $product = Product::query()->firstOrFail();
         $firstPath = $product->product_image;
         Storage::disk(config('products.image_disk'))->assertExists($firstPath);
 
         $this->put(route('products.update', $product), $this->payload([
-            'sku' => 'IMAGE-1',
-            'barcode' => null,
             'product_image' => UploadedFile::fake()->image('second.png', 100, 100),
         ]))->assertSessionHasNoErrors();
 
@@ -378,8 +368,6 @@ class ProductManagementTest extends TestCase
         $secondPath = $product->product_image;
 
         $this->put(route('products.update', $product), $this->payload([
-            'sku' => 'IMAGE-1',
-            'barcode' => null,
             'remove_image' => 1,
         ]))->assertSessionHasNoErrors();
 
@@ -388,20 +376,12 @@ class ProductManagementTest extends TestCase
         Storage::disk(config('products.image_disk'))->assertMissing($secondPath);
     }
 
-    public function test_unauthenticated_access_is_blocked_when_public_workspace_is_disabled(): void
+    public function test_unauthenticated_access_redirects_to_login(): void
     {
-        config(['products.public_workspace' => false]);
+        auth()->logout();
 
-        $this->get(route('products.index'))->assertForbidden();
-        $this->get(route('products.create'))->assertForbidden();
-        $this->post(route('products.store'), $this->payload())->assertForbidden();
-
-        $user = User::create([
-            'name' => 'Admin',
-            'email' => 'admin@example.test',
-            'password' => bcrypt('secret123'),
-        ]);
-
-        $this->actingAs($user)->get(route('products.index'))->assertOk();
+        $this->get(route('products.index'))->assertRedirect(route('login'));
+        $this->get(route('products.create'))->assertRedirect(route('login'));
+        $this->post(route('products.store'), $this->payload())->assertRedirect(route('login'));
     }
 }

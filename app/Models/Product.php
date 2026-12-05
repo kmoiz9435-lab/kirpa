@@ -10,6 +10,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 
 class Product extends Model
 {
@@ -127,5 +128,35 @@ class Product extends Model
         }
 
         return false;
+    }
+
+    /**
+     * Generate the next sequential item code (ITEM-0001, ITEM-0002, ...).
+     * Must be called inside a transaction for concurrency safety.
+     */
+    public static function generateItemCode(): string
+    {
+        $numbers = static::query()
+            ->where('sku', 'like', 'ITEM-%')
+            ->lockForUpdate()
+            ->pluck('sku')
+            ->map(function ($sku) {
+                if (preg_match('/^ITEM-(\d+)$/', (string) $sku, $m)) {
+                    return (int) $m[1];
+                }
+                return null;
+            })
+            ->filter()
+            ->all();
+
+        $next = empty($numbers) ? 1 : (max($numbers) + 1);
+
+        do {
+            $code = 'ITEM-' . str_pad((string) $next, 4, '0', STR_PAD_LEFT);
+            $exists = static::query()->where('sku', $code)->exists();
+            $next++;
+        } while ($exists);
+
+        return $code;
     }
 }

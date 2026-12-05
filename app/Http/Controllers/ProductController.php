@@ -74,7 +74,7 @@ class ProductController extends Controller
             $product = DB::transaction(function () use ($validated, $imagePath, $userId) {
                 $product = Product::create([
                     'product_name' => $validated['product_name'],
-                    'sku' => $validated['sku'],
+                    'sku' => Product::generateItemCode(),
                     'barcode' => $validated['barcode'] ?? null,
                     'category_id' => $validated['category_id'],
                     'unit_id' => $validated['unit_id'],
@@ -136,8 +136,8 @@ class ProductController extends Controller
 
         $validated = $request->validated();
 
-        // Defensive: even if a client submits this field it is ignored.
-        unset($validated['opening_stock']);
+        // Defensive: even if a client submits these fields they are ignored.
+        unset($validated['opening_stock'], $validated['sku'], $validated['barcode']);
 
         $oldImage = $product->product_image;
         $newImage = null;

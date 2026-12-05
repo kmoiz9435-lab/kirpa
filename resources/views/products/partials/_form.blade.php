@@ -42,34 +42,17 @@
                     </div>
 
                     <div class="form-field">
-                        <label for="sku" class="form-label">SKU <span class="required" aria-hidden="true">*</span></label>
+                        <label for="sku" class="form-label">Item Code</label>
                         <input
                             type="text"
                             id="sku"
-                            name="sku"
-                            class="form-control @error('sku') is-invalid @enderror"
-                            value="{{ $value('sku') }}"
-                            maxlength="64"
-                            autocomplete="off"
-                            placeholder="e.g. LAP-001"
-                            required
+                            class="form-control"
+                            value="{{ $isEdit ? $product->sku : 'Auto generated on save' }}"
+                            readonly
+                            tabindex="-1"
+                            aria-readonly="true"
                         >
-                        @error('sku') <p class="form-error">{{ $message }}</p> @else <p class="form-help">Unique identifier. Saved in uppercase.</p> @enderror
-                    </div>
-
-                    <div class="form-field">
-                        <label for="barcode" class="form-label">Barcode</label>
-                        <input
-                            type="text"
-                            id="barcode"
-                            name="barcode"
-                            class="form-control @error('barcode') is-invalid @enderror"
-                            value="{{ $value('barcode') }}"
-                            maxlength="64"
-                            autocomplete="off"
-                            placeholder="Optional"
-                        >
-                        @error('barcode') <p class="form-error">{{ $message }}</p> @else <p class="form-help">Leave blank when not applicable.</p> @enderror
+                        <p class="form-help">{{ $isEdit ? 'Item code is permanent and cannot be changed.' : 'A unique code (e.g. ITEM-0001) will be assigned automatically when you save.' }}</p>
                     </div>
 
                     <div class="form-field">

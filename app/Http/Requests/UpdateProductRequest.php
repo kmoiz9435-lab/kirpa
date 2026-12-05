@@ -20,33 +20,15 @@ class UpdateProductRequest extends FormRequest
     {
         $this->merge([
             'product_name' => trim((string) $this->input('product_name', '')),
-            'sku' => strtoupper(trim((string) $this->input('sku', ''))),
-            'barcode' => $this->filled('barcode')
-                ? strtoupper(trim((string) $this->input('barcode')))
-                : null,
         ]);
     }
 
     public function rules(): array
     {
         $product = $this->route('product');
-        $productId = $product?->id;
 
         return [
             'product_name' => ['required', 'string', 'max:150'],
-            'sku' => [
-                'required',
-                'string',
-                'max:64',
-                'regex:/^[A-Za-z0-9][A-Za-z0-9._-]*$/',
-                Rule::unique('products', 'sku')->ignore($productId),
-            ],
-            'barcode' => [
-                'nullable',
-                'string',
-                'max:64',
-                Rule::unique('products', 'barcode')->ignore($productId),
-            ],
             // Keep the currently assigned lookup value valid on edit even when
             // it has since been deactivated; new assignments must be active.
             'category_id' => [

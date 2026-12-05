@@ -14,6 +14,12 @@ class PurchaseSupplierDropdownTest extends TestCase
 {
     use RefreshDatabase;
 
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->actingAs(\App\Models\User::factory()->create());
+    }
+
     public function test_active_supplier_and_both_appear_customer_and_inactive_excluded(): void
     {
         Party::create(['party_code' => 'C', 'party_name' => 'Acme Customer', 'party_type' => 'customer', 'mobile' => '1111111', 'status' => 'active']);

@@ -14,6 +14,12 @@ class PartyManagementTest extends TestCase
 {
     use RefreshDatabase;
 
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->actingAs(\App\Models\User::factory()->create());
+    }
+
     private function payload(array $overrides = []): array
     {
         return array_merge([
@@ -322,11 +328,10 @@ class PartyManagementTest extends TestCase
 
     public function test_unauthorized_access_is_blocked_when_public_workspace_is_disabled(): void
     {
-        config(['parties.public_workspace' => false]);
-
-        $this->get(route('parties.index'))->assertForbidden();
-        $this->get(route('parties.create'))->assertForbidden();
-        $this->post(route('parties.store'), $this->payload())->assertForbidden();
+        auth()->logout();
+        $this->get(route('parties.index'))->assertRedirect(route('login'));
+        $this->get(route('parties.create'))->assertRedirect(route('login'));
+        $this->post(route('parties.store'), $this->payload())->assertRedirect(route('login'));
 
         $user = User::create([
             'name' => 'Admin',

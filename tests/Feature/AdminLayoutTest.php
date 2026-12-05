@@ -3,10 +3,19 @@
 namespace Tests\Feature;
 
 use Tests\TestCase;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 
 class AdminLayoutTest extends TestCase
 {
-    public function test_admin_panel_base_layout_renders_successfully(): void
+    use RefreshDatabase;
+
+    
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->actingAs(\App\Models\User::factory()->create());
+    }
+public function test_admin_panel_base_layout_renders_successfully(): void
     {
         $response = $this->get('/');
 

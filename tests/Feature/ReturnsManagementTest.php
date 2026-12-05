@@ -30,6 +30,12 @@ class ReturnsManagementTest extends TestCase
 {
     use RefreshDatabase;
 
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->actingAs(\App\Models\User::factory()->create());
+    }
+
     private function party(string $name, string $type = Party::TYPE_CUSTOMER, float $receivable = 0, float $payable = 0): Party
     {
         return Party::create([
@@ -375,20 +381,19 @@ class ReturnsManagementTest extends TestCase
 
     public function test_approval_requires_an_authorized_user_when_public_workspace_is_disabled(): void
     {
-        config(['returns.public_workspace' => false]);
-
+        auth()->logout();
         $customer = $this->party('Secure Return Customer');
         $product = $this->product('Secure Return Product', 10, 100, 150);
         $sale = $this->sale($customer, $product, 10, 150);
         $payload = $this->salePayload($sale, [$this->saleLine($sale, 1)]);
 
-        $this->post(route('sales-returns.store'), $payload)->assertForbidden();
+        $this->post(route('sales-returns.store'), $payload)->assertRedirect(route('login'));
 
         $user = User::create([
             'name' => 'Accountant', 'email' => 'accountant@example.test',
             'password' => bcrypt('secret123'),
         ]);
-        $this->actingAs($user)->post(route('sales-returns.store'), $payload)->assertForbidden();
+        $this->actingAs($user)->post(route('sales-returns.store'), $payload)->assertRedirect(route('login'));
 
         $role = Role::create(['name' => 'Super Admin', 'slug' => 'super-admin', 'status' => Role::STATUS_ACTIVE]);
         $user->update(['role_id' => $role->id]);

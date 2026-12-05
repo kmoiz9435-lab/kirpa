@@ -23,6 +23,12 @@ class AccountingLedgerTest extends TestCase
 {
     use RefreshDatabase;
 
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->actingAs(\App\Models\User::factory()->create());
+    }
+
     private function party(string $type, string $name, float $receivable = 0, float $payable = 0): Party
     {
         return Party::create([
@@ -378,16 +384,15 @@ class AccountingLedgerTest extends TestCase
 
     public function test_unauthorized_access_is_blocked_when_public_workspace_is_disabled(): void
     {
-        config(['accounting.public_workspace' => false]);
-
-        $this->get(route('accounting.dashboard'))->assertForbidden();
-        $this->get(route('ledger.index'))->assertForbidden();
+        auth()->logout();
+        $this->get(route('accounting.dashboard'))->assertRedirect(route('login'));
+        $this->get(route('ledger.index'))->assertRedirect(route('login'));
         $customer = $this->party(Party::TYPE_CUSTOMER, 'Protected Customer');
-        $this->get(route('ledger.show', $customer))->assertForbidden();
+        $this->get(route('ledger.show', $customer))->assertRedirect(route('login'));
         $this->post(route('ledger.adjust.store', $customer), [
             'book' => 'receivable', 'direction' => 'increase', 'amount' => 10,
             'adjustment_date' => '2026-12-04', 'reason' => 'Test',
-        ])->assertForbidden();
+        ])->assertRedirect(route('login'));
 
         $user = User::create([
             'name' => 'Admin', 'email' => 'ledger-admin@example.test',

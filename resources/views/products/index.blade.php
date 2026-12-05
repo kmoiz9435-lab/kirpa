@@ -52,7 +52,7 @@
                     name="search"
                     class="filter-input filter-input--search"
                     value="{{ $search }}"
-                    placeholder="Search name, SKU or barcode"
+                    placeholder="Search name or item code"
                     autocomplete="off"
                 >
             </div>
@@ -90,7 +90,7 @@
                     <tr>
                         <th scope="col" class="col-image">Image</th>
                         <th scope="col">Product Name</th>
-                        <th scope="col">SKU</th>
+                        <th scope="col">Item Code</th>
                         <th scope="col">Category</th>
                         <th scope="col">Unit</th>
                         <th scope="col" class="text-right">Purchase Price</th>

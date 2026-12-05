@@ -17,6 +17,12 @@ class PurchaseManagementTest extends TestCase
 {
     use RefreshDatabase;
 
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->actingAs(\App\Models\User::factory()->create());
+    }
+
     private function supplier(array $overrides = []): Party
     {
         return Party::create(array_merge([
@@ -437,10 +443,9 @@ class PurchaseManagementTest extends TestCase
 
     public function test_unauthorized_access_is_blocked_when_public_workspace_is_disabled(): void
     {
-        config(['purchases.public_workspace' => false]);
-
-        $this->get(route('purchases.index'))->assertForbidden();
-        $this->get(route('purchases.create'))->assertForbidden();
+        auth()->logout();
+        $this->get(route('purchases.index'))->assertRedirect(route('login'));
+        $this->get(route('purchases.create'))->assertRedirect(route('login'));
 
         $user = User::create([
             'name' => 'Admin',

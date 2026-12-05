@@ -3,10 +3,19 @@
 namespace Tests\Feature;
 
 use Tests\TestCase;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 
 class DashboardTest extends TestCase
 {
-    public function test_dashboard_renders_within_admin_layout(): void
+    use RefreshDatabase;
+
+    
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->actingAs(\App\Models\User::factory()->create());
+    }
+public function test_dashboard_renders_within_admin_layout(): void
     {
         $response = $this->get(route('admin.dashboard'));
 

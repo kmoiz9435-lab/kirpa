@@ -22,6 +22,12 @@ class MixedUnitSalesTest extends TestCase
 {
     use RefreshDatabase;
 
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->actingAs(\App\Models\User::factory()->create());
+    }
+
     public function test_rice_katta_and_kg_mixed_unit_scenario(): void
     {
         // units: KG base + Katta

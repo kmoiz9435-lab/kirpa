@@ -110,6 +110,31 @@
             border-color: #fca5a5;
             background: #fff;
         }
+
+        /* Show / hide password toggle */
+        .password-field { position: relative; }
+        .password-field .input.has-toggle { padding-right: 44px; }
+        .password-toggle {
+            position: absolute;
+            top: 50%;
+            right: 10px;
+            transform: translateY(-50%);
+            width: 30px;
+            height: 30px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding: 0;
+            border: 0;
+            background: transparent;
+            color: #64748b;
+            cursor: pointer;
+            border-radius: 6px;
+            line-height: 1;
+        }
+        .password-toggle:hover { color: #2563eb; background: rgba(37, 99, 235, 0.08); }
+        .password-toggle:focus-visible { outline: 2px solid #2563eb; outline-offset: 1px; }
+        .password-toggle svg { width: 18px; height: 18px; display: block; }
         .error {
             margin: 8px 0 0;
             font-size: 0.78rem;
@@ -215,15 +240,32 @@
 
                 <div class="field">
                     <label class="label" for="password">Password</label>
-                    <input
-                        id="password"
-                        name="password"
-                        type="password"
-                        class="input @error('password') is-invalid @enderror"
-                        autocomplete="current-password"
-                        required
-                        placeholder="Enter your password"
-                    >
+                    <div class="password-field">
+                        <input
+                            id="password"
+                            name="password"
+                            type="password"
+                            class="input has-toggle @error('password') is-invalid @enderror"
+                            autocomplete="current-password"
+                            required
+                            placeholder="Enter your password"
+                        >
+                        <button
+                            type="button"
+                            class="password-toggle"
+                            id="togglePassword"
+                            aria-label="Show password"
+                            aria-pressed="false"
+                            aria-controls="password"
+                            title="Show password"
+                        >
+                            {{-- Single Eye icon; click toggles password visibility --}}
+                            <svg class="icon-eye" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+                                <circle cx="12" cy="12" r="3" />
+                            </svg>
+                        </button>
+                    </div>
                     @error('password')
                         <p class="error">{{ $message }}</p>
                     @enderror
@@ -242,5 +284,24 @@
 
         <p class="footer-note">&copy; {{ date('Y') }} TradeAxis. Authorized access only.</p>
     </div>
+
+    <script>
+        (function () {
+            var input = document.getElementById('password');
+            var toggle = document.getElementById('togglePassword');
+            if (!input || !toggle) return;
+
+            toggle.addEventListener('click', function () {
+                var willShow = input.type === 'password';
+                input.type = willShow ? 'text' : 'password';
+
+                // single icon stays; only visibility state + accessibility label toggle
+                toggle.setAttribute('aria-pressed', String(willShow));
+                toggle.setAttribute('aria-label', willShow ? 'Hide password' : 'Show password');
+                toggle.setAttribute('title', willShow ? 'Hide password' : 'Show password');
+                input.focus();
+            });
+        })();
+    </script>
 </body>
 </html>

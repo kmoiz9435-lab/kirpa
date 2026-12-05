@@ -22,6 +22,12 @@ class StockManagementTest extends TestCase
 {
     use RefreshDatabase;
 
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->actingAs(\App\Models\User::factory()->create());
+    }
+
     private function product(string $name, float $opening = 0, float $price = 20): Product
     {
         $product = Product::create([
@@ -356,10 +362,9 @@ class StockManagementTest extends TestCase
 
     public function test_unauthorized_access_is_blocked_when_public_workspace_is_disabled(): void
     {
-        config(['stock.public_workspace' => false]);
-
-        $this->get(route('stock.dashboard'))->assertForbidden();
-        $this->get(route('stock.current'))->assertForbidden();
+        auth()->logout();
+        $this->get(route('stock.dashboard'))->assertRedirect(route('login'));
+        $this->get(route('stock.current'))->assertRedirect(route('login'));
         $product = $this->product('Protected Product', 5, 10);
         $this->post(route('stock.adjustments.store'), [
             'product_id' => $product->id,
@@ -367,7 +372,7 @@ class StockManagementTest extends TestCase
             'quantity' => 1,
             'reason' => 'Test',
             'adjustment_date' => '2026-12-03',
-        ])->assertForbidden();
+        ])->assertRedirect(route('login'));
 
         $user = User::create([
             'name' => 'Admin',

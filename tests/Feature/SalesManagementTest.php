@@ -18,6 +18,12 @@ class SalesManagementTest extends TestCase
 {
     use RefreshDatabase;
 
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->actingAs(\App\Models\User::factory()->create());
+    }
+
     private function customer(array $overrides = []): Party
     {
         return Party::create(array_merge([
@@ -472,10 +478,9 @@ class SalesManagementTest extends TestCase
 
     public function test_unauthorized_access_is_blocked_when_public_workspace_is_disabled(): void
     {
-        config(['sales.public_workspace' => false]);
-
-        $this->get(route('sales.index'))->assertForbidden();
-        $this->get(route('sales.create'))->assertForbidden();
+        auth()->logout();
+        $this->get(route('sales.index'))->assertRedirect(route('login'));
+        $this->get(route('sales.create'))->assertRedirect(route('login'));
 
         $user = User::create([
             'name' => 'Admin',

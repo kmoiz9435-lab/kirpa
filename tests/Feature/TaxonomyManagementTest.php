@@ -13,6 +13,12 @@ class TaxonomyManagementTest extends TestCase
 {
     use RefreshDatabase;
 
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->actingAs(\App\Models\User::factory()->create());
+    }
+
     private function categoryPayload(array $overrides = []): array
     {
         return array_merge([
@@ -417,12 +423,11 @@ class TaxonomyManagementTest extends TestCase
 
     public function test_unauthorized_access_is_blocked_when_public_workspace_is_disabled(): void
     {
-        config(['taxonomy.public_workspace' => false]);
-
-        $this->get(route('categories.index'))->assertForbidden();
-        $this->get(route('units.index'))->assertForbidden();
-        $this->post(route('categories.store'), $this->categoryPayload())->assertForbidden();
-        $this->post(route('units.store'), $this->unitPayload())->assertForbidden();
+        auth()->logout();
+        $this->get(route('categories.index'))->assertRedirect(route('login'));
+        $this->get(route('units.index'))->assertRedirect(route('login'));
+        $this->post(route('categories.store'), $this->categoryPayload())->assertRedirect(route('login'));
+        $this->post(route('units.store'), $this->unitPayload())->assertRedirect(route('login'));
 
         $user = User::create([
             'name' => 'Admin',

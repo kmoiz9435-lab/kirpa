@@ -20,10 +20,6 @@ class StoreProductRequest extends FormRequest
     {
         $this->merge([
             'product_name' => trim((string) $this->input('product_name', '')),
-            'sku' => strtoupper(trim((string) $this->input('sku', ''))),
-            'barcode' => $this->filled('barcode')
-                ? strtoupper(trim((string) $this->input('barcode')))
-                : null,
         ]);
     }
 
@@ -31,14 +27,6 @@ class StoreProductRequest extends FormRequest
     {
         return [
             'product_name' => ['required', 'string', 'max:150'],
-            'sku' => [
-                'required',
-                'string',
-                'max:64',
-                'regex:/^[A-Za-z0-9][A-Za-z0-9._-]*$/',
-                'unique:products,sku',
-            ],
-            'barcode' => ['nullable', 'string', 'max:64', 'unique:products,barcode'],
             'category_id' => ['required', 'integer', Rule::exists('categories', 'id')->where('status', 'active')],
             'unit_id' => ['required', 'integer', Rule::exists('units', 'id')->where('status', 'active')],
             'purchase_price' => ['required', 'numeric', 'min:0', 'max:9999999999.99'],

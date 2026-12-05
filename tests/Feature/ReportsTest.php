@@ -18,6 +18,12 @@ class ReportsTest extends TestCase
 {
     use RefreshDatabase;
 
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->actingAs(\App\Models\User::factory()->create());
+    }
+
     private function makeProduct(array $attrs = []): Product
     {
         $category = Category::query()->firstOrCreate(['category_name' => 'General'], ['category_code' => 'GEN']);

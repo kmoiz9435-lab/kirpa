@@ -21,6 +21,12 @@ class PaymentManagementTest extends TestCase
 {
     use RefreshDatabase;
 
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->actingAs(\App\Models\User::factory()->create());
+    }
+
     private function party(string $type, string $name, float $receivable = 0, float $payable = 0): Party
     {
         return Party::create([
@@ -344,12 +350,11 @@ class PaymentManagementTest extends TestCase
 
     public function test_unauthorized_access_is_blocked_when_public_workspace_is_disabled(): void
     {
-        config(['payments.public_workspace' => false]);
-
-        $this->get(route('payments.dashboard'))->assertForbidden();
-        $this->get(route('payments.history'))->assertForbidden();
-        $this->get(route('payments.receipts.create'))->assertForbidden();
-        $this->get(route('payments.accounts.index'))->assertForbidden();
+        auth()->logout();
+        $this->get(route('payments.dashboard'))->assertRedirect(route('login'));
+        $this->get(route('payments.history'))->assertRedirect(route('login'));
+        $this->get(route('payments.receipts.create'))->assertRedirect(route('login'));
+        $this->get(route('payments.accounts.index'))->assertRedirect(route('login'));
 
         $user = User::create([
             'name' => 'Admin',

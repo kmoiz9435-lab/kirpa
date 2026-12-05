@@ -42,6 +42,7 @@ class PurchaseReturnAccountingTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        $this->actingAs(\App\Models\User::factory()->create());
         $this->stock = app(StockService::class);
     }
 

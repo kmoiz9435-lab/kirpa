@@ -25,6 +25,12 @@ class ExpenseManagementTest extends TestCase
 {
     use RefreshDatabase;
 
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->actingAs(\App\Models\User::factory()->create());
+    }
+
     private function cashAccount(float $opening = 1000, string $type = 'cash'): CashAccount
     {
         $account = CashAccount::firstOrCreate(['account_name' => $type === 'bank' ? 'Bank' : 'Cash'], ['account_type' => $type, 'opening_balance' => 0]);

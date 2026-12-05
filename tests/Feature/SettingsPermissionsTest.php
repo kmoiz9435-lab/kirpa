@@ -20,6 +20,12 @@ class SettingsPermissionsTest extends TestCase
     {
         parent::setUp();
         (new \Database\Seeders\RolesAndPermissionsSeeder)->run();
+        $admin = User::factory()->create();
+        $superAdmin = Role::where('slug', 'super-admin')->first();
+        if ($superAdmin) {
+            $admin->forceFill(['role_id' => $superAdmin->id])->save();
+        }
+        $this->actingAs($admin->fresh());
     }
 
     /* ---- Company Settings ---- */
