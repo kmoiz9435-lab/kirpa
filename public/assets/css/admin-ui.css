@@ -135,3 +135,14 @@ body.admin-body {
     .topbar-search { display: none; }
     .page-title { font-size: 1.4rem; }
 }
+
+/* Auth / topbar logout button */
+.dropdown-logout-form { margin: 0; }
+.dropdown-item-button {
+    width: 100%;
+    background: none;
+    border: 0;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}

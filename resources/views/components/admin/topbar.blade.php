@@ -3,6 +3,17 @@
     'subtitle' => null,
 ])
 
+@php
+    $user = auth()->user();
+    $displayName = $user?->name ?? 'User';
+    $roleName = $user?->role?->name ?? 'Authenticated User';
+    $parts = preg_split('/\s+/', trim($displayName)) ?: [];
+    $initials = strtoupper(substr($parts[0] ?? 'U', 0, 1) . substr($parts[1] ?? ($parts[0] ?? 'U'), 1, 1));
+    if (strlen($initials) < 2) {
+        $initials = strtoupper(substr($displayName, 0, 2));
+    }
+@endphp
+
 <header class="app-topbar">
     <div class="topbar-left">
         <button
@@ -87,10 +98,10 @@
                 aria-haspopup="true"
                 aria-controls="profileMenu"
             >
-                <span class="profile-avatar" aria-hidden="true">AD</span>
+                <span class="profile-avatar" aria-hidden="true">{{ $initials }}</span>
                 <span class="profile-meta">
-                    <span class="profile-name">Admin User</span>
-                    <span class="profile-role">Administrator</span>
+                    <span class="profile-name">{{ $displayName }}</span>
+                    <span class="profile-role">{{ $roleName }}</span>
                 </span>
                 <svg class="profile-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                     <polyline points="6 9 12 15 18 9" />
@@ -99,18 +110,18 @@
 
             <div class="dropdown-menu" id="profileMenu" role="menu" aria-label="User menu" hidden>
                 <div class="dropdown-header dropdown-user-summary">
-                    <span class="dropdown-title">Admin User</span>
-                    <span class="dropdown-subtitle">System Workspace</span>
+                    <span class="dropdown-title">{{ $displayName }}</span>
+                    <span class="dropdown-subtitle">{{ $user?->email ?? 'Signed in' }}</span>
                 </div>
                 <div class="dropdown-divider"></div>
-                <a href="#profile" class="dropdown-item" role="menuitem" data-nav-placeholder="User Profile">
+                <a href="{{ route('users.profile') }}" class="dropdown-item" role="menuitem">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                         <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2" />
                         <circle cx="12" cy="7" r="4" />
                     </svg>
                     <span>Profile</span>
                 </a>
-                <a href="#settings" class="dropdown-item" role="menuitem" data-nav-placeholder="Settings">
+                <a href="{{ route('settings.index') }}" class="dropdown-item" role="menuitem">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                         <circle cx="12" cy="12" r="3" />
                         <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
@@ -118,14 +129,17 @@
                     <span>Settings</span>
                 </a>
                 <div class="dropdown-divider"></div>
-                <a href="#logout" class="dropdown-item dropdown-item-danger" role="menuitem" data-nav-placeholder="Authentication">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                        <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
-                        <polyline points="16 17 21 12 16 7" />
-                        <line x1="21" y1="12" x2="9" y2="12" />
-                    </svg>
-                    <span>Sign Out</span>
-                </a>
+                <form method="POST" action="{{ route('logout') }}" class="dropdown-logout-form">
+                    @csrf
+                    <button type="submit" class="dropdown-item dropdown-item-danger dropdown-item-button" role="menuitem">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+                            <polyline points="16 17 21 12 16 7" />
+                            <line x1="21" y1="12" x2="9" y2="12" />
+                        </svg>
+                        <span>Sign Out</span>
+                    </button>
+                </form>
             </div>
         </div>
     </div>
