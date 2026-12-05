@@ -1,0 +1,16 @@
+Options -Indexes
+
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+
+    # Block direct access to hidden files (e.g. .env, .git) except .well-known
+    RewriteCond %{REQUEST_URI} !^/\.well-known/
+    RewriteRule ^\. - [F,L]
+
+    # Block direct access to sensitive root files
+    RewriteRule ^(composer\.(json|lock)|artisan|package\.json|phpunit\.xml|vite\.config\.js)$ - [F,L]
+
+    # Forward all requests to the public directory
+    RewriteCond %{REQUEST_URI} !^/public/
+    RewriteRule ^(.*)$ public/$1 [L]
+</IfModule>
