@@ -1,65 +1,111 @@
+@php
+    $revenue = (float) ($pnl['sales_revenue'] ?? 0);
+    $grossSales = (float) ($pnl['gross_sales'] ?? $revenue);
+    $salesReturns = (float) ($pnl['sales_returns'] ?? 0);
+    $cogs = (float) ($pnl['cost_of_goods_sold'] ?? 0);
+    $grossProfit = (float) ($pnl['gross_profit'] ?? 0);
+    $operatingExpenses = (float) ($pnl['operating_expenses'] ?? 0);
+    $brokerCommissions = (float) ($pnl['broker_commissions'] ?? 0);
+    $netProfit = (float) ($pnl['net_profit'] ?? 0);
+    $totalDeductions = round($operatingExpenses + $brokerCommissions, 2);
+    $grossMargin = $revenue > 0 ? round(($grossProfit / $revenue) * 100, 1) : 0.0;
+    $netMargin = $revenue > 0 ? round(($netProfit / $revenue) * 100, 1) : 0.0;
+@endphp
+
 <div class="pnl">
-    @if (! empty($pnl['incomplete']))
-        <div class="report-flash report-flash-warning no-print">
-            <strong>Profit &amp; Loss incomplete.</strong>
-            <ul class="pnl-reasons">
-                @foreach ($pnl['incomplete_reasons'] as $reason)
-                    <li>{{ $reason }}</li>
-                @endforeach
-            </ul>
-            <p>Profit figures are shown for transparency but may not reflect full costs/expenses. Sales revenue is reliable; COGS uses current weighted-average cost; operating expenses only include recorded expense records + non-expense-generated accounting entries. <strong>Periods with no recorded expenses are incomplete, not "no expenses."</strong></p>
+    <div class="summary-strip" aria-label="Profit and loss summary">
+        <div class="summary-item">
+            <span class="summary-label">Net Sales Revenue</span>
+            <span class="summary-value">{{ number_format($revenue, 2) }}</span>
         </div>
-    @else
-        <div class="report-flash report-flash-success no-print">Reliable cost and expense data available.</div>
-    @endif
+        <div class="summary-item">
+            <span class="summary-label">Cost of Goods Sold</span>
+            <span class="summary-value">{{ number_format($cogs, 2) }}</span>
+        </div>
+        <div class="summary-item">
+            <span class="summary-label">Gross Profit ({{ $grossMargin }}%)</span>
+            <span class="summary-value">{{ number_format($grossProfit, 2) }}</span>
+        </div>
+        <div class="summary-item">
+            <span class="summary-label">Expenses &amp; Commissions</span>
+            <span class="summary-value">{{ number_format($totalDeductions, 2) }}</span>
+        </div>
+        <div class="summary-item">
+            <span class="summary-label">{{ $netProfit >= 0 ? 'Net Profit' : 'Net Loss' }} ({{ $netMargin }}%)</span>
+            <span class="summary-value" style="color: {{ $netProfit >= 0 ? '#15803d' : '#b91c1c' }};">
+                {{ number_format($netProfit, 2) }}
+            </span>
+        </div>
+    </div>
 
     <table class="data-table pnl-table">
+        <thead>
+            <tr>
+                <th scope="col">Particulars</th>
+                <th scope="col" class="text-right">Amount</th>
+            </tr>
+        </thead>
         <tbody>
-            <tr><td>Gross Sales</td><td class="text-right numeric">{{ number_format($pnl['gross_sales'] ?? $pnl['sales_revenue'], 2) }}</td></tr>
-            @if (($pnl['sales_returns'] ?? 0) > 0)
-                <tr><td>Less: Sales Returns</td><td class="text-right numeric">−{{ number_format($pnl['sales_returns'], 2) }}</td></tr>
+            <tr>
+                <td>Gross Sales</td>
+                <td class="text-right numeric">{{ number_format($grossSales, 2) }}</td>
+            </tr>
+            @if ($salesReturns > 0)
+                <tr>
+                    <td>Less: Sales Returns</td>
+                    <td class="text-right numeric">&minus;{{ number_format($salesReturns, 2) }}</td>
+                </tr>
             @endif
-            <tr><td>Net Sales Revenue</td><td class="text-right numeric">{{ number_format($pnl['sales_revenue'], 2) }}</td></tr>
-            <tr><td>Less: Cost of Goods Sold (COGS)</td><td class="text-right numeric">−{{ number_format($pnl['cost_of_goods_sold'], 2) }}</td></tr>
-            <tr class="pnl-subtotal"><td><strong>Gross Profit</strong></td><td class="text-right numeric"><strong>{{ number_format($pnl['gross_profit'], 2) }}</strong></td></tr>
-            <tr><td>Less: Operating Expenses</td><td class="text-right numeric">−{{ number_format($pnl['operating_expenses'], 2) }}</td></tr>
-            @if (($pnl['broker_commissions'] ?? 0) != 0)
-                <tr><td>Less: Broker Commissions</td><td class="text-right numeric">−{{ number_format($pnl['broker_commissions'], 2) }}</td></tr>
+            <tr>
+                <td><strong>Net Sales Revenue</strong></td>
+                <td class="text-right numeric"><strong>{{ number_format($revenue, 2) }}</strong></td>
+            </tr>
+            <tr>
+                <td>Less: Cost of Goods Sold (COGS)</td>
+                <td class="text-right numeric">&minus;{{ number_format($cogs, 2) }}</td>
+            </tr>
+            <tr class="pnl-subtotal">
+                <td><strong>Gross Profit</strong></td>
+                <td class="text-right numeric"><strong>{{ number_format($grossProfit, 2) }}</strong></td>
+            </tr>
+            <tr>
+                <td>Less: Operating Expenses</td>
+                <td class="text-right numeric">&minus;{{ number_format($operatingExpenses, 2) }}</td>
+            </tr>
+            @if ($brokerCommissions != 0)
+                <tr>
+                    <td>Less: Broker Commissions</td>
+                    <td class="text-right numeric">&minus;{{ number_format($brokerCommissions, 2) }}</td>
+                </tr>
             @endif
-            <tr class="pnl-total"><td><strong>Net Profit</strong></td><td class="text-right numeric"><strong>{{ number_format($pnl['net_profit'], 2) }}</strong></td></tr>
+            <tr class="pnl-total">
+                <td><strong>{{ $netProfit >= 0 ? 'Net Profit' : 'Net Loss' }}</strong></td>
+                <td class="text-right numeric" style="color: {{ $netProfit >= 0 ? '#15803d' : '#b91c1c' }};">
+                    <strong>{{ number_format($netProfit, 2) }}</strong>
+                </td>
+            </tr>
         </tbody>
     </table>
 
-    <div class="pnl-meta no-print">
-        <span class="badge {{ $pnl['cost_reliable'] ? 'badge-success' : 'badge-neutral' }}">Cost reliable: {{ $pnl['cost_reliable'] ? 'yes' : 'no' }}</span>
-        <span class="badge {{ $pnl['expenses_tracked'] ? 'badge-success' : 'badge-neutral' }}">Expenses tracked: {{ $pnl['expenses_tracked'] ? 'yes' : 'no' }}</span>
-        <span class="badge">Total recorded expenses: {{ number_format($pnl['total_expenses'] ?? $pnl['operating_expenses'], 2) }}</span>
-        <span class="badge">Expense count: {{ $pnl['expense_count'] ?? 0 }}</span>
-        <span class="badge">Broker commissions: {{ number_format($pnl['broker_commissions'] ?? 0, 2) }}</span>
-    </div>
-
     @if (! empty($pnl['expense_category_breakdown']))
-        <h3 class="pnl-notes-title" style="margin-top:14px;">Expense category-wise breakdown</h3>
+        <h3 class="pnl-notes-title" style="margin-top:18px;">Expense Breakdown</h3>
         <table class="data-table pnl-table" style="max-width:560px;">
-            <thead><tr><th>Category</th><th class="text-right">Count</th><th class="text-right">Amount</th></tr></thead>
+            <thead>
+                <tr>
+                    <th scope="col">Category</th>
+                    <th scope="col" class="text-right">Entries</th>
+                    <th scope="col" class="text-right">Amount</th>
+                </tr>
+            </thead>
             <tbody>
                 @foreach ($pnl['expense_category_breakdown'] as $cat)
-                    <tr><td>{{ $cat['category'] }}</td><td class="text-right numeric">{{ $cat['count'] }}</td><td class="text-right numeric">{{ number_format($cat['total'], 2) }}</td></tr>
+                    <tr>
+                        <td>{{ $cat['category'] }}</td>
+                        <td class="text-right numeric">{{ $cat['count'] }}</td>
+                        <td class="text-right numeric">{{ number_format($cat['total'], 2) }}</td>
+                    </tr>
                 @endforeach
             </tbody>
         </table>
     @endif
-
-    <div class="pnl-notes no-print">
-        <h3 class="pnl-notes-title">Calculation notes</h3>
-        <ul>
-            <li><strong>Sales Revenue:</strong> confirmed sales grand total in period (discounts already applied), net of approved sales returns; cancelled invoices excluded. Returns are not counted twice.</li>
-            <li><strong>Cost of Goods Sold:</strong> sold quantity × existing weighted-average cost (never sale price), net of inventory/COGS reversal on approved sales returns. Return journals are excluded from the operating-expense calculation.</li>
-            <li><strong>Gross Profit:</strong> Sales Revenue − COGS.</li>
-            <li><strong>Operating Expenses:</strong> actual <em>Expense Management</em> records (not cancelled, in period) + manual expense-account accounting entries; <strong>expense-generated journal entries excluded (no double counting)</strong>; purchase invoices are inventory, not P&amp;L; supplier payments are not expenses.</li>
-            <li><strong>Broker Commissions:</strong> confirmed broker commissions and broker ledger adjustments in period; <strong>broker-generated journal entries excluded (no double counting)</strong>.</li>
-            <li><strong>Net Profit:</strong> Gross Profit − Operating Expenses − Broker Commissions.</li>
-            <li><strong>Historical accuracy:</strong> old sales/purchases/payments not modified; no historical expenses invented; periods without recorded expenses flagged incomplete.</li>
-        </ul>
-    </div>
 </div>
