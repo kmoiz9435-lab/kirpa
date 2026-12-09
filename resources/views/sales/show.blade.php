@@ -14,7 +14,11 @@
     <div class="invoice-compact-header">
         <x-admin.page-header title="Sale {{ $sale->invoice_number }}">
             <x-slot:actions>
-                <a href="{{ route('sales.print', $sale) }}" class="btn btn-primary btn-sm" target="_blank" rel="noopener">Print invoice</a>
+                @if (! $sale->isCancelled() && (float) $sale->due_amount > 0)
+                    <a href="{{ route('payments.receipts.create', ['party_id' => $sale->party_id, 'amount' => number_format((float) $sale->due_amount, 2, '.', '')]) }}"
+                       class="btn btn-primary btn-sm">Receive payment</a>
+                @endif
+                <a href="{{ route('sales.print', $sale) }}" class="btn btn-outline btn-sm" target="_blank" rel="noopener">Print invoice</a>
                 @if (! $sale->isCancelled())
                     <a href="{{ route('sales.edit', $sale) }}" class="btn btn-outline btn-sm">Edit</a>
                     <form method="POST" action="{{ route('sales.cancel', $sale) }}" id="cancel-sale-detail">
@@ -31,6 +35,8 @@
 
     @include('sales.partials.flash')
 
+    @php $dueState = \App\Services\PaymentReminderService::describeDueState($sale); @endphp
+
     <section class="card invoice-sheet-card" aria-label="Sale invoice">
         <div class="invoice-meta-split">
             <div>
@@ -42,6 +48,9 @@
                         <span class="status-badge-dot" aria-hidden="true"></span>
                         {{ ucfirst($sale->status) }}
                     </span>
+                    @if ($dueState)
+                        <span class="due-pill due-pill--{{ $dueState['status'] }}">{{ $dueState['badge'] }}</span>
+                    @endif
                 </div>
 
                 <dl class="invoice-meta-grid">
@@ -71,8 +80,20 @@
                         </dd>
                     </div>
 
+                    @if ($sale->due_date || $sale->credit_days !== null)
+                        <div>
+                            <dt>Payment schedule</dt>
+                            <dd>
+                                {{ $sale->due_date?->format('d M Y') ?? '—' }}
+                                @if ($sale->credit_days !== null)
+                                    <span class="invoice-meta-sub">{{ $sale->credit_days }} credit day{{ $sale->credit_days === 1 ? '' : 's' }}</span>
+                                @endif
+                            </dd>
+                        </div>
+                    @endif
+
                     @if ($sale->notes)
-                        <div style="grid-column: 1 / -1;">
+                        <div>
                             <dt>Notes</dt>
                             <dd>{{ $sale->notes }}</dd>
                         </div>

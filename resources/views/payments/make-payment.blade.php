@@ -43,9 +43,9 @@
                                     <div class="form-field">
                                         <label for="party_id" class="form-label">Supplier <span class="required" aria-hidden="true">*</span></label>
                                         <select id="party_id" name="party_id" class="form-control js-party-select @error('party_id') is-invalid @enderror" required>
-                                            <option value="" disabled>Select supplier</option>
+                                            <option value="" disabled @selected(! old('party_id', request()->integer('party_id')))>Select supplier</option>
                                             @foreach ($parties as $party)
-                                                <option value="{{ $party->id }}" @selected(old('party_id') == $party->id)>{{ $party->party_name }} ({{ $party->party_code }})</option>
+                                                <option value="{{ $party->id }}" @selected((int) old('party_id', request()->integer('party_id')) === $party->id)>{{ $party->party_name }} ({{ $party->party_code }})</option>
                                             @endforeach
                                         </select>
                                         @error('party_id') <p class="form-error">{{ $message }}</p> @enderror
@@ -62,7 +62,7 @@
                                     <div class="form-field">
                                         <label for="amount" class="form-label">Amount paid <span class="required" aria-hidden="true">*</span></label>
                                         <input type="number" id="amount" name="amount" class="form-control js-amount @error('amount') is-invalid @enderror"
-                                               value="{{ old('amount') }}" step="0.01" min="0.01" required inputmode="decimal">
+                                               value="{{ old('amount', request()->query('amount')) }}" step="0.01" min="0.01" required inputmode="decimal">
                                         @error('amount') <p class="form-error">{{ $message }}</p> @enderror
                                     </div>
 

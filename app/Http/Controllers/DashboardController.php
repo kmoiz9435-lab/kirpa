@@ -12,6 +12,7 @@ use App\Models\SalePayment;
 use App\Services\BrokerLedgerService;
 use App\Services\CashAccountService;
 use App\Services\LedgerService;
+use App\Services\PaymentReminderService;
 use App\Services\StockLedgerService;
 use App\Services\StockValuationService;
 use Illuminate\Contracts\View\View;
@@ -26,6 +27,7 @@ class DashboardController extends Controller
         private readonly StockValuationService $valuation,
         private readonly CashAccountService $cash,
         private readonly BrokerLedgerService $brokerLedger,
+        private readonly PaymentReminderService $reminders,
     ) {
     }
 
@@ -95,6 +97,7 @@ class DashboardController extends Controller
             'recentPayments' => $recentPayments,
             'topProducts' => $topProducts,
             'cash' => $this->has('cash_accounts') ? $this->cash->totals() : [],
+            'paymentReminders' => $this->reminders->dueReminders(7, 8),
         ]);
     }
 

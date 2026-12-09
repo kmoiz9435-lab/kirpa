@@ -59,32 +59,70 @@
         </form>
 
         {{-- Notifications Dropdown --}}
+        @php
+            $reminders = $paymentReminders ?? ['items' => collect(), 'total_count' => 0, 'urgent_count' => 0, 'overdue_count' => 0, 'due_today_count' => 0, 'payable_total' => 0.0, 'receivable_total' => 0.0, 'urgent_summary' => null];
+            $notifTotal = (int) ($reminders['total_count'] ?? 0);
+            $notifUrgent = (int) ($reminders['urgent_count'] ?? 0);
+            $urgentSummary = $reminders['urgent_summary'] ?? null;
+        @endphp
         <div class="dropdown" data-dropdown>
             <button
                 type="button"
-                class="icon-btn dropdown-trigger"
+                class="icon-btn topbar-notif-btn dropdown-trigger"
                 id="notificationsToggle"
                 aria-expanded="false"
                 aria-haspopup="true"
                 aria-controls="notificationsMenu"
-                aria-label="Notifications"
-                title="Notifications"
+                aria-label="Notifications{{ $notifTotal > 0 ? ' ('.$notifTotal.')' : '' }}"
+                title="Payment notifications"
+                data-urgent-key="{{ $urgentSummary['key'] ?? '' }}"
+                data-urgent-message="{{ $urgentSummary['message'] ?? '' }}"
             >
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                     <path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9" />
                     <path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" />
                 </svg>
+                @if ($notifTotal > 0)
+                    <span class="topbar-notif-badge {{ $notifUrgent > 0 ? 'is-urgent' : '' }}">{{ $notifTotal > 99 ? '99+' : $notifTotal }}</span>
+                @endif
             </button>
 
-            <div class="dropdown-menu dropdown-menu-lg" id="notificationsMenu" role="region" aria-label="Notifications panel" hidden>
+            <div class="dropdown-menu dropdown-menu-lg notif-menu" id="notificationsMenu" role="region" aria-label="Notifications panel" hidden>
                 <div class="dropdown-header">
-                    <span class="dropdown-title">Notifications</span>
-                    <span class="badge badge-neutral">Placeholder</span>
+                    <span class="dropdown-title">Payment Notifications</span>
+                    @if ($notifTotal > 0)
+                        <span class="badge {{ $notifUrgent > 0 ? 'notif-badge-urgent' : 'badge-subtle' }}">{{ $notifTotal }} due</span>
+                    @else
+                        <span class="badge badge-neutral">Clear</span>
+                    @endif
                 </div>
-                <div class="dropdown-empty">
-                    <p class="dropdown-empty-title">No alerts yet</p>
-                    <p class="dropdown-empty-text">Stock alerts, payment reminders, and order notices will appear here once modules are implemented.</p>
-                </div>
+
+                @if ($notifTotal > 0)
+                    <div class="notif-summary-strip">
+                        <span>Payables: <strong>{{ number_format((float) $reminders['payable_total'], 2) }}</strong></span>
+                        <span>Receivables: <strong>{{ number_format((float) $reminders['receivable_total'], 2) }}</strong></span>
+                    </div>
+                    <div class="notif-list">
+                        @foreach ($reminders['items'] as $item)
+                            <div class="notif-item">
+                                <div class="notif-item-top">
+                                    <span class="notif-pill notif-pill--{{ $item['status'] }}">{{ $item['badge'] }}</span>
+                                    <span class="notif-date">Due {{ $item['due_date_label'] }}</span>
+                                </div>
+                                <a href="{{ $item['invoice_url'] }}" class="notif-headline">{{ $item['headline'] }}</a>
+                                <div class="notif-actions">
+                                    <a href="{{ $item['invoice_url'] }}" class="notif-link">View invoice</a>
+                                    <a href="{{ $item['action_url'] }}" class="notif-link notif-link--primary">{{ $item['action_label'] }}</a>
+                                </div>
+                            </div>
+                        @endforeach
+                    </div>
+                @else
+                    <div class="dropdown-empty">
+                        <p class="dropdown-empty-title">No pending payment reminders</p>
+                        <p class="dropdown-empty-text">Credit purchases and sales approaching or past due date will appear here automatically.</p>
+                    </div>
+                @endif
             </div>
         </div>
 

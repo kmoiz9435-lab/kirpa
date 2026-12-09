@@ -137,7 +137,7 @@
                     </div>
                 </div>
 
-                <div class="form-grid form-grid--3 purchase-broker-row">
+                <div class="invoice-row-5 invoice-broker-row">
                     <div class="form-field">
                         <label for="brokerSearch" class="form-label">Broker (Optional)</label>
                         <div class="search-combo">
@@ -168,6 +168,23 @@
                                class="form-control js-broker-rate @error('broker_commission_rate') is-invalid @enderror"
                                value="{{ $value('broker_commission_rate', 0) }}" step="0.01" min="0" inputmode="decimal">
                         @error('broker_commission_rate') <p class="form-error">{{ $message }}</p> @enderror
+                    </div>
+
+                    <div class="form-field">
+                        <label for="credit_days" class="form-label">Credit days</label>
+                        <input type="number" id="credit_days" name="credit_days"
+                               class="form-control js-credit-days @error('credit_days') is-invalid @enderror"
+                               value="{{ $value('credit_days') }}" min="0" max="3650" step="1"
+                               placeholder="e.g. 15" inputmode="numeric">
+                        @error('credit_days') <p class="form-error">{{ $message }}</p> @enderror
+                    </div>
+
+                    <div class="form-field">
+                        <label for="due_date" class="form-label">Payment due date</label>
+                        <input type="date" id="due_date" name="due_date"
+                               class="form-control js-due-date @error('due_date') is-invalid @enderror"
+                               value="{{ old('due_date', $purchase->due_date?->format('Y-m-d')) }}">
+                        @error('due_date') <p class="form-error">{{ $message }}</p> @enderror
                     </div>
                 </div>
             </div>

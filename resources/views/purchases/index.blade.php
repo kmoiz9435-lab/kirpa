@@ -101,7 +101,12 @@
                                     <span class="record-subtitle">{{ $purchase->party->party_code }}</span>
                                 @endif
                             </td>
-                            <td class="numeric">{{ $purchase->purchase_date?->format('d M Y') }}</td>
+                            <td class="numeric">
+                                {{ $purchase->purchase_date?->format('d M Y') }}
+                                @if ($dueState = \App\Services\PaymentReminderService::describeDueState($purchase))
+                                    <span class="record-subtitle">Due {{ $purchase->due_date->format('d M') }} &middot; {{ $dueState['badge'] }}</span>
+                                @endif
+                            </td>
                             <td class="text-right numeric">{{ number_format((float) $purchase->grand_total, 2) }}</td>
                             <td class="text-right numeric">{{ number_format((float) $purchase->paid_amount, 2) }}</td>
                             <td class="text-right numeric">{{ number_format((float) $purchase->due_amount, 2) }}</td>

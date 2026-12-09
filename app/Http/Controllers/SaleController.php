@@ -11,6 +11,7 @@ use App\Models\Product;
 use App\Models\Sale;
 use App\Models\SalePayment;
 use App\Services\BrokerCommissionService;
+use App\Services\PaymentReminderService;
 use App\Services\SaleCalculator;
 use App\Services\SaleStockService;
 use Illuminate\Contracts\View\View;
@@ -98,14 +99,21 @@ class SaleController extends Controller
             $validated['other_charges'] ?? 0
         );
         $userId = $request->user()?->id;
+        $schedule = PaymentReminderService::resolveSchedule(
+            $validated['sale_date'],
+            $validated['credit_days'] ?? null,
+            $validated['due_date'] ?? null
+        );
 
-        $sale = DB::transaction(function () use ($validated, $calculated, $userId) {
+        $sale = DB::transaction(function () use ($validated, $calculated, $schedule, $userId) {
             $this->stock->assertStockAvailable(collect($calculated['items']));
 
             $sale = Sale::create([
                 'invoice_number' => Sale::generateInvoiceNumber(),
                 'party_id' => $validated['party_id'],
                 'sale_date' => $validated['sale_date'],
+                'credit_days' => $schedule['credit_days'],
+                'due_date' => $schedule['due_date'],
                 'subtotal' => $calculated['subtotal'],
                 'discount_type' => $calculated['discount_type'],
                 'discount_value' => $calculated['discount_value'],
@@ -185,8 +193,13 @@ class SaleController extends Controller
         );
         $userId = $request->user()?->id;
         $oldPaid = (float) $sale->paid_amount;
+        $schedule = PaymentReminderService::resolveSchedule(
+            $validated['sale_date'],
+            $validated['credit_days'] ?? null,
+            $validated['due_date'] ?? null
+        );
 
-        DB::transaction(function () use ($sale, $validated, $calculated, $userId, $oldPaid) {
+        DB::transaction(function () use ($sale, $validated, $calculated, $schedule, $userId, $oldPaid) {
             $newItems = collect($calculated['items']);
 
             // Reverse the old sale first, then validate and apply the new one.
@@ -202,6 +215,8 @@ class SaleController extends Controller
             $sale->update([
                 'party_id' => $validated['party_id'],
                 'sale_date' => $validated['sale_date'],
+                'credit_days' => $schedule['credit_days'],
+                'due_date' => $schedule['due_date'],
                 'subtotal' => $calculated['subtotal'],
                 'discount_type' => $calculated['discount_type'],
                 'discount_value' => $calculated['discount_value'],

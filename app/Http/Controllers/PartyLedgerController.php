@@ -72,9 +72,22 @@ class PartyLedgerController extends Controller
         ]);
     }
 
-    public function statement(Party $party, Request $request): View
+    public function statement(Party $party, Request $request): View|RedirectResponse
     {
         $this->authorize('ledgerView', $party);
+
+        $requestedPartyId = $request->integer('party_id');
+        if ($requestedPartyId > 0 && $requestedPartyId !== $party->id) {
+            $targetParty = Party::query()->find($requestedPartyId);
+            if ($targetParty) {
+                return redirect()->route('ledger.statement', array_filter([
+                    'party' => $targetParty,
+                    'book' => $request->input('book'),
+                    'from' => $request->input('from'),
+                    'to' => $request->input('to'),
+                ]));
+            }
+        }
 
         $books = $this->books($party);
         $book = in_array($request->input('book'), $books, true) ? $request->input('book') : ($books[0] ?? 'receivable');
@@ -83,6 +96,7 @@ class PartyLedgerController extends Controller
 
         return view('ledger.statement', [
             'party' => $party,
+            'allParties' => Party::query()->orderBy('party_name')->get(['id', 'party_name', 'party_code', 'party_type']),
             'summary' => $this->ledger->summary($party),
             'books' => $books,
             'statement' => $this->ledger->statement($party, $book, $from, $to),

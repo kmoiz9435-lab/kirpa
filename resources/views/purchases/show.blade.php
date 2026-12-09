@@ -14,7 +14,11 @@
     <div class="invoice-compact-header">
         <x-admin.page-header title="Purchase {{ $purchase->invoice_number }}">
             <x-slot:actions>
-                <a href="{{ route('purchases.print', $purchase) }}" class="btn btn-primary btn-sm" target="_blank" rel="noopener">Print invoice</a>
+                @if (! $purchase->isCancelled() && (float) $purchase->due_amount > 0)
+                    <a href="{{ route('payments.outgoing.create', ['party_id' => $purchase->party_id, 'amount' => number_format((float) $purchase->due_amount, 2, '.', '')]) }}"
+                       class="btn btn-primary btn-sm">Pay now</a>
+                @endif
+                <a href="{{ route('purchases.print', $purchase) }}" class="btn btn-outline btn-sm" target="_blank" rel="noopener">Print invoice</a>
                 @if (! $purchase->isCancelled())
                     <a href="{{ route('purchases.edit', $purchase) }}" class="btn btn-outline btn-sm">Edit</a>
                     <form method="POST" action="{{ route('purchases.cancel', $purchase) }}" id="cancel-purchase-detail">
@@ -31,6 +35,8 @@
 
     @include('purchases.partials.flash')
 
+    @php $dueState = \App\Services\PaymentReminderService::describeDueState($purchase); @endphp
+
     <section class="card invoice-sheet-card" aria-label="Purchase invoice">
         <div class="invoice-meta-split">
             <div>
@@ -42,6 +48,9 @@
                         <span class="status-badge-dot" aria-hidden="true"></span>
                         {{ ucfirst($purchase->status) }}
                     </span>
+                    @if ($dueState)
+                        <span class="due-pill due-pill--{{ $dueState['status'] }}">{{ $dueState['badge'] }}</span>
+                    @endif
                 </div>
 
                 <dl class="invoice-meta-grid">
@@ -71,8 +80,20 @@
                         </dd>
                     </div>
 
+                    @if ($purchase->due_date || $purchase->credit_days !== null)
+                        <div>
+                            <dt>Payment schedule</dt>
+                            <dd>
+                                {{ $purchase->due_date?->format('d M Y') ?? '—' }}
+                                @if ($purchase->credit_days !== null)
+                                    <span class="invoice-meta-sub">{{ $purchase->credit_days }} credit day{{ $purchase->credit_days === 1 ? '' : 's' }}</span>
+                                @endif
+                            </dd>
+                        </div>
+                    @endif
+
                     @if ($purchase->notes)
-                        <div style="grid-column: 1 / -1;">
+                        <div>
                             <dt>Notes</dt>
                             <dd>{{ $purchase->notes }}</dd>
                         </div>

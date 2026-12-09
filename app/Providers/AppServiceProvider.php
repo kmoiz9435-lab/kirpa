@@ -2,6 +2,8 @@
 
 namespace App\Providers;
 
+use App\Services\PaymentReminderService;
+use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -30,5 +32,11 @@ class AppServiceProvider extends ServiceProvider
 
         // Register Settings policy (no model).
         \Illuminate\Support\Facades\Gate::policy(\App\Models\Setting::class, \App\Policies\SettingPolicy::class);
+
+        View::composer('components.admin.topbar', function ($view) {
+            if (! $view->offsetExists('paymentReminders')) {
+                $view->with('paymentReminders', app(PaymentReminderService::class)->dueReminders());
+            }
+        });
     }
 }

@@ -11,6 +11,7 @@ use App\Models\Product;
 use App\Models\Purchase;
 use App\Models\PurchasePayment;
 use App\Services\BrokerCommissionService;
+use App\Services\PaymentReminderService;
 use App\Services\PurchaseCalculator;
 use App\Services\PurchaseStockService;
 use Illuminate\Contracts\View\View;
@@ -98,12 +99,19 @@ class PurchaseController extends Controller
             $validated['other_charges'] ?? 0
         );
         $userId = $request->user()?->id;
+        $schedule = PaymentReminderService::resolveSchedule(
+            $validated['purchase_date'],
+            $validated['credit_days'] ?? null,
+            $validated['due_date'] ?? null
+        );
 
-        $purchase = DB::transaction(function () use ($validated, $calculated, $userId) {
+        $purchase = DB::transaction(function () use ($validated, $calculated, $schedule, $userId) {
             $purchase = Purchase::create([
                 'invoice_number' => Purchase::generateInvoiceNumber(),
                 'party_id' => $validated['party_id'],
                 'purchase_date' => $validated['purchase_date'],
+                'credit_days' => $schedule['credit_days'],
+                'due_date' => $schedule['due_date'],
                 'subtotal' => $calculated['subtotal'],
                 'discount_type' => $calculated['discount_type'],
                 'discount_value' => $calculated['discount_value'],
@@ -184,8 +192,13 @@ class PurchaseController extends Controller
         );
         $userId = $request->user()?->id;
         $oldPaid = (float) $purchase->paid_amount;
+        $schedule = PaymentReminderService::resolveSchedule(
+            $validated['purchase_date'],
+            $validated['credit_days'] ?? null,
+            $validated['due_date'] ?? null
+        );
 
-        DB::transaction(function () use ($purchase, $validated, $calculated, $userId, $oldPaid) {
+        DB::transaction(function () use ($purchase, $validated, $calculated, $schedule, $userId, $oldPaid) {
             $newItems = collect($calculated['items']);
             $oldItems = $purchase->items;
 
@@ -207,6 +220,8 @@ class PurchaseController extends Controller
             $purchase->update([
                 'party_id' => $validated['party_id'],
                 'purchase_date' => $validated['purchase_date'],
+                'credit_days' => $schedule['credit_days'],
+                'due_date' => $schedule['due_date'],
                 'subtotal' => $calculated['subtotal'],
                 'discount_type' => $calculated['discount_type'],
                 'discount_value' => $calculated['discount_value'],

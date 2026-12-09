@@ -7,7 +7,7 @@
 
     <title>@yield('title', 'Dashboard — General Trading BMS')</title>
 
-    <link rel="stylesheet" href="{{ asset('assets/css/admin.css') }}">
+    <link rel="stylesheet" href="{{ asset('assets/css/admin.css') }}?v={{ filemtime(public_path('assets/css/admin.css')) }}">
     <link rel="stylesheet" href="{{ asset('assets/css/admin-ui.css') }}">
     @stack('styles')
 </head>
@@ -47,7 +47,7 @@
     {{-- Toast Notification Region --}}
     <div class="toast-region" id="toastRegion" aria-live="polite" aria-atomic="true"></div>
 
-    <script src="{{ asset('assets/js/admin.js') }}" defer></script>
+    <script src="{{ asset('assets/js/admin.js') }}?v={{ filemtime(public_path('assets/js/admin.js')) }}" defer></script>
     @stack('scripts')
 </body>
 </html>

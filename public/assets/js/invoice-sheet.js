@@ -616,6 +616,65 @@
             if (paidInput) paidInput.max = money(grandTotal);
         }
 
+        function bindDueSchedule() {
+            var baseDateEl = document.getElementById('purchase_date') || document.getElementById('sale_date');
+            var creditDaysEl = document.getElementById('credit_days');
+            var dueDateEl = document.getElementById('due_date');
+            if (!baseDateEl || !creditDaysEl || !dueDateEl) return;
+
+            function parseYmdUtc(ymd) {
+                var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(ymd || '').trim());
+                if (!m) return null;
+                return Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+            }
+
+            function formatYmdUtc(ms) {
+                var d = new Date(ms);
+                var y = d.getUTCFullYear();
+                var m = String(d.getUTCMonth() + 1).padStart(2, '0');
+                var day = String(d.getUTCDate()).padStart(2, '0');
+                return y + '-' + m + '-' + day;
+            }
+
+            function syncDueFromDays() {
+                var rawDays = creditDaysEl.value.trim();
+                if (rawDays === '') {
+                    dueDateEl.value = '';
+                    return;
+                }
+                var baseMs = parseYmdUtc(baseDateEl.value);
+                var days = Math.max(0, Math.floor(Number(rawDays) || 0));
+                if (baseMs !== null) {
+                    dueDateEl.value = formatYmdUtc(baseMs + days * 86400000);
+                }
+            }
+
+            function syncDaysFromDue() {
+                var dueMs = parseYmdUtc(dueDateEl.value);
+                if (dueMs === null) {
+                    creditDaysEl.value = '';
+                    return;
+                }
+                var baseMs = parseYmdUtc(baseDateEl.value);
+                if (baseMs !== null) {
+                    var diffDays = Math.round((dueMs - baseMs) / 86400000);
+                    creditDaysEl.value = String(Math.max(0, diffDays));
+                }
+            }
+
+            creditDaysEl.addEventListener('input', syncDueFromDays);
+            creditDaysEl.addEventListener('change', syncDueFromDays);
+            dueDateEl.addEventListener('change', syncDaysFromDue);
+            baseDateEl.addEventListener('change', function () {
+                if (creditDaysEl.value.trim() !== '') {
+                    syncDueFromDays();
+                } else if (dueDateEl.value.trim() !== '') {
+                    syncDaysFromDue();
+                }
+            });
+        }
+        bindDueSchedule();
+
         function addRow(focusSearch) {
             var holder = document.createElement('tbody');
             holder.innerHTML = template.innerHTML.trim();

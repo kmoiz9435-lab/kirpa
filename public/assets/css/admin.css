@@ -662,6 +662,153 @@ input {
     line-height: 1.45;
 }
 
+.topbar-notif-btn {
+    position: relative;
+}
+
+.topbar-notif-badge {
+    position: absolute;
+    top: -5px;
+    right: -5px;
+    min-width: 18px;
+    height: 18px;
+    padding: 0 5px;
+    border-radius: 999px;
+    background-color: #2563eb;
+    color: #ffffff;
+    font-size: 0.66rem;
+    font-weight: 700;
+    line-height: 18px;
+    text-align: center;
+    box-shadow: 0 2px 6px rgba(15, 23, 42, 0.25);
+}
+
+.topbar-notif-badge.is-urgent {
+    background-color: #dc2626;
+}
+
+.notif-menu {
+    width: 340px;
+    max-width: calc(100vw - 24px);
+    padding: 6px;
+}
+
+.notif-badge-urgent {
+    background-color: #fee2e2;
+    color: #b91c1c;
+}
+
+.notif-summary-strip {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 6px 10px;
+    margin: 2px 0 6px;
+    border-radius: var(--radius-sm);
+    background-color: var(--bg-subtle);
+    border: 1px solid var(--border-color);
+    font-size: 0.72rem;
+    color: var(--text-muted);
+}
+
+.notif-summary-strip strong {
+    color: var(--text-primary);
+    font-variant-numeric: tabular-nums;
+}
+
+.notif-list {
+    max-height: 310px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.notif-item {
+    padding: 8px 10px;
+    border: 1px solid #f1f5f9;
+    border-radius: var(--radius-sm);
+    background-color: #fff;
+}
+
+.notif-item:hover {
+    background-color: #f8fafc;
+    border-color: #e2e8f0;
+}
+
+.notif-item-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 4px;
+}
+
+.notif-pill {
+    display: inline-flex;
+    align-items: center;
+    padding: 1px 7px;
+    border-radius: 999px;
+    font-size: 0.66rem;
+    font-weight: 700;
+}
+
+.notif-pill--overdue {
+    background-color: #fee2e2;
+    color: #b91c1c;
+}
+
+.notif-pill--due_today {
+    background-color: #fef3c7;
+    color: #b45309;
+}
+
+.notif-pill--upcoming {
+    background-color: #dbeafe;
+    color: #1d4ed8;
+}
+
+.notif-date {
+    font-size: 0.7rem;
+    color: var(--text-muted);
+    font-variant-numeric: tabular-nums;
+}
+
+.notif-headline {
+    display: block;
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--text-primary);
+    line-height: 1.35;
+}
+
+.notif-headline:hover {
+    color: var(--color-primary);
+}
+
+.notif-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 5px;
+}
+
+.notif-link {
+    font-size: 0.72rem;
+    font-weight: 600;
+    color: var(--text-muted);
+}
+
+.notif-link:hover {
+    color: var(--text-primary);
+    text-decoration: underline;
+}
+
+.notif-link--primary {
+    color: var(--color-primary);
+}
+
 /* ==========================================================================
    Main Content Area & Reusable Components
    ========================================================================== */

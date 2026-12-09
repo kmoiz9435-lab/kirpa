@@ -14,6 +14,9 @@
                 <h2>Sale Invoice</h2>
                 <p><strong>{{ $sale->invoice_number }}</strong></p>
                 <p>Date: {{ $sale->sale_date?->format('d M Y') }}</p>
+                @if ($sale->due_date)
+                    <p>Due Date: {{ $sale->due_date->format('d M Y') }}@if ($sale->credit_days !== null) ({{ $sale->credit_days }}d)@endif</p>
+                @endif
                 <p>Status: {{ ucfirst($sale->status) }}</p>
             </div>
         </header>

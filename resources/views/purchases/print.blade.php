@@ -14,6 +14,9 @@
                 <h2>Purchase Invoice</h2>
                 <p><strong>{{ $purchase->invoice_number }}</strong></p>
                 <p>Date: {{ $purchase->purchase_date?->format('d M Y') }}</p>
+                @if ($purchase->due_date)
+                    <p>Due Date: {{ $purchase->due_date->format('d M Y') }}@if ($purchase->credit_days !== null) ({{ $purchase->credit_days }}d)@endif</p>
+                @endif
                 <p>Status: {{ ucfirst($purchase->status) }}</p>
             </div>
         </header>

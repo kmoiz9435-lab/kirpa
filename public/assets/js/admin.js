@@ -242,4 +242,22 @@
     window.TradeAxisUI = {
         showToast,
     };
+
+    /* Surface urgent due-payment reminder toast once per new urgent state */
+    const notifToggle = document.getElementById('notificationsToggle');
+    if (notifToggle) {
+        const urgentKey = notifToggle.getAttribute('data-urgent-key') || '';
+        const urgentMessage = notifToggle.getAttribute('data-urgent-message') || '';
+        if (urgentKey && urgentMessage) {
+            try {
+                const seen = window.sessionStorage.getItem('bms_last_due_toast');
+                if (seen !== urgentKey) {
+                    window.sessionStorage.setItem('bms_last_due_toast', urgentKey);
+                    showToast(urgentMessage);
+                }
+            } catch (err) {
+                showToast(urgentMessage);
+            }
+        }
+    }
 })();

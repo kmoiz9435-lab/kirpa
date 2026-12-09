@@ -28,6 +28,8 @@ class Purchase extends Model
         'broker_commission_rate',
         'broker_commission_amount',
         'purchase_date',
+        'credit_days',
+        'due_date',
         'subtotal',
         'discount_type',
         'discount_value',
@@ -46,6 +48,8 @@ class Purchase extends Model
 
     protected $casts = [
         'purchase_date' => 'date',
+        'credit_days' => 'integer',
+        'due_date' => 'date',
         'subtotal' => 'decimal:2',
         'discount_value' => 'decimal:2',
         'discount_amount' => 'decimal:2',

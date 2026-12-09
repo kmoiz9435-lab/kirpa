@@ -206,6 +206,59 @@
         </section>
     </section>
 
+    {{-- Payment reminders (credit days / due date alerts) --}}
+    @if (!empty($paymentReminders['total_count']))
+        <section class="dashboard-section" aria-label="Payment due reminders">
+            <section class="card">
+                <div class="card-header">
+                    <div class="card-header-text">
+                        <h2 class="card-title">Payment Reminders</h2>
+                        <p class="card-subtitle">
+                            {{ $paymentReminders['urgent_count'] }} due/overdue &middot;
+                            Payable due: {{ number_format((float) $paymentReminders['payable_total'], 2) }} &middot;
+                            Receivable due: {{ number_format((float) $paymentReminders['receivable_total'], 2) }}
+                        </p>
+                    </div>
+                    <div class="card-actions">
+                        <a href="{{ route('payments.outgoing.create') }}" class="card-link">Make payment</a>
+                    </div>
+                </div>
+                <div class="table-responsive">
+                    <table class="data-table compact-table">
+                        <thead>
+                            <tr>
+                                <th scope="col">Reminder</th>
+                                <th scope="col">Invoice</th>
+                                <th scope="col">Party</th>
+                                <th scope="col">Due Date</th>
+                                <th scope="col" class="text-right">Due Amount</th>
+                                <th scope="col">Status</th>
+                                <th scope="col">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach ($paymentReminders['items'] as $rem)
+                                <tr>
+                                    <td><span class="type-badge type-badge--{{ $rem['type'] === 'receivable' ? 'in' : 'out' }}">{{ $rem['type'] === 'payable' ? 'Payable' : 'Receivable' }}</span></td>
+                                    <td><a href="{{ $rem['invoice_url'] }}" class="record-code">{{ $rem['invoice_number'] }}</a></td>
+                                    <td>{{ $rem['party_name'] }}</td>
+                                    <td class="numeric">{{ $rem['due_date_label'] }}</td>
+                                    <td class="text-right numeric"><strong>{{ number_format((float) $rem['due_amount'], 2) }}</strong></td>
+                                    <td>
+                                        <span class="stock-badge stock-badge--{{ $rem['status'] === 'overdue' ? 'out' : ($rem['status'] === 'due_today' ? 'low' : 'in') }}">
+                                            {{ $rem['badge'] }}
+                                        </span>
+                                    </td>
+                                    <td><a href="{{ $rem['action_url'] }}" class="btn btn-outline btn-sm">{{ $rem['action_label'] }}</a></td>
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        </section>
+    @endif
+
     {{-- Recent invoices --}}
     <section class="dashboard-section transactions-grid" aria-label="Recent transactions">
         <section class="card" aria-label="Recent sales">
