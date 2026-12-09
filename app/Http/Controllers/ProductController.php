@@ -55,10 +55,19 @@ class ProductController extends Controller
     {
         $this->authorize('create', Product::class);
 
+        $units = $this->unitOptions();
+        $defaultKgUnit = $units->first(function (Unit $unit) {
+            return strcasecmp((string) $unit->short_name, 'KG') === 0
+                || strcasecmp((string) $unit->unit_name, 'Kilogram') === 0;
+        });
+
         return view('products.create', [
-            'product' => new Product(['status' => Product::STATUS_ACTIVE]),
+            'product' => new Product([
+                'status' => Product::STATUS_ACTIVE,
+                'unit_id' => $defaultKgUnit?->id,
+            ]),
             'categories' => $this->categoryOptions(),
-            'units' => $this->unitOptions(),
+            'units' => $units,
         ]);
     }
 

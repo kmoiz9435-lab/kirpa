@@ -10,14 +10,16 @@
 @endpush
 
 @section('content')
-    <x-admin.page-header title="Edit Party" subtitle="Update contact details and opening balances without creating duplicates.">
-        <x-slot:actions>
-            <a href="{{ route('parties.show', $party) }}" class="btn btn-outline">View profile</a>
-            <a href="{{ route('parties.index') }}" class="btn btn-outline">&larr; Back to parties</a>
-        </x-slot:actions>
-    </x-admin.page-header>
+    <div class="party-compact-header">
+        <x-admin.page-header title="Edit Party" subtitle="Update contact details and opening balances.">
+            <x-slot:actions>
+                <a href="{{ route('parties.show', $party) }}" class="btn btn-outline btn-sm">View profile</a>
+                <a href="{{ route('parties.index') }}" class="btn btn-outline btn-sm">&larr; Back to parties</a>
+            </x-slot:actions>
+        </x-admin.page-header>
+    </div>
 
-    <section class="card party-form-card" aria-label="Edit party form">
+    <section class="card party-form-card party-form-card--compact" aria-label="Edit party form">
         <div class="card-body">
             @include('parties.partials._form')
         </div>

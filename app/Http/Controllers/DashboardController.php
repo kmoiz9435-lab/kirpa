@@ -2,12 +2,14 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\BrokerCommission;
 use App\Models\Party;
 use App\Models\Product;
 use App\Models\Purchase;
 use App\Models\PurchasePayment;
 use App\Models\Sale;
 use App\Models\SalePayment;
+use App\Services\BrokerLedgerService;
 use App\Services\CashAccountService;
 use App\Services\LedgerService;
 use App\Services\StockLedgerService;
@@ -23,6 +25,7 @@ class DashboardController extends Controller
         private readonly StockLedgerService $stock,
         private readonly StockValuationService $valuation,
         private readonly CashAccountService $cash,
+        private readonly BrokerLedgerService $brokerLedger,
     ) {
     }
 
@@ -39,6 +42,15 @@ class DashboardController extends Controller
         $purchaseTotal = $this->has('purchases') ? (float) Purchase::query()->where('status', 'confirmed')->sum('grand_total') : 0.0;
         $stockValue = $this->has('products', 'purchase_items', 'purchases') ? $this->valuation->totalValue() : 0.0;
 
+        $brokerPayables = $this->has('brokers', 'broker_commissions', 'broker_payments')
+            ? $this->brokerLedger->totalOutstandingPayable()
+            : 0.0;
+        $monthCommissions = $this->has('broker_commissions')
+            ? (float) BrokerCommission::query()->confirmed()
+                ->whereDate('commission_date', '>=', now()->startOfMonth()->toDateString())
+                ->sum('commission_amount')
+            : 0.0;
+
         $kpis = [
             ['key' => 'sales', 'label' => 'Total Sales', 'value' => number_format($salesTotal, 2), 'note' => 'Confirmed invoices', 'status' => 'Live'],
             ['key' => 'purchases', 'label' => 'Total Purchases', 'value' => number_format($purchaseTotal, 2), 'note' => 'Confirmed supplier bills', 'status' => 'Live'],
@@ -48,6 +60,7 @@ class DashboardController extends Controller
             ['key' => 'stock_value', 'label' => 'Total Stock Value', 'value' => number_format($stockValue, 2), 'note' => 'Weighted average costing', 'status' => 'Live'],
             ['key' => 'receivables', 'label' => 'Total Receivables', 'value' => number_format((float) ($ledgerTotals['receivables'] ?? 0), 2), 'note' => 'Customer outstanding', 'status' => 'Live'],
             ['key' => 'payables', 'label' => 'Total Payables', 'value' => number_format((float) ($ledgerTotals['payables'] ?? 0), 2), 'note' => 'Supplier outstanding', 'status' => 'Live'],
+            ['key' => 'broker_payables', 'label' => 'Broker Payables', 'value' => number_format($brokerPayables, 2), 'note' => 'Month comm: '.number_format($monthCommissions, 2), 'status' => 'Live'],
         ];
 
         $stockCounts = $this->has('products', 'product_stocks')

@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\StoreCashAccountRequest;
 use App\Http\Requests\UpdateCashAccountRequest;
+use App\Models\BrokerPayment;
 use App\Models\CashAccount;
 use App\Models\PurchasePayment;
 use App\Models\SalePayment;
@@ -12,6 +13,7 @@ use Illuminate\Contracts\View\View;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 class CashAccountController extends Controller
 {
@@ -68,7 +70,8 @@ class CashAccountController extends Controller
         $this->authorize('delete', $account);
 
         $used = SalePayment::query()->where('account_id', $account->id)->exists()
-            || PurchasePayment::query()->where('account_id', $account->id)->exists();
+            || PurchasePayment::query()->where('account_id', $account->id)->exists()
+            || (Schema::hasTable('broker_payments') && BrokerPayment::query()->where('account_id', $account->id)->exists());
 
         if ($used) {
             return redirect()->route('payments.accounts.index')->with(

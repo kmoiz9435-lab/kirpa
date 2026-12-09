@@ -2,6 +2,10 @@
 
 namespace App\Services;
 
+use App\Models\Broker;
+use App\Models\BrokerCommission;
+use App\Models\BrokerLedgerAdjustment;
+use App\Models\BrokerPayment;
 use App\Models\CashAccount;
 use App\Models\Category;
 use App\Models\ChartOfAccount;
@@ -20,6 +24,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -169,6 +174,8 @@ class ReportingService
             'total_products' => $stock['products'],
             'sales_orders' => $sales['count'],
             'purchase_orders' => $purchases['count'],
+            'broker_commissions' => $pnl['broker_commissions'] ?? 0.0,
+            'broker_payables' => app(BrokerLedgerService::class)->totalOutstandingPayable(),
             'sales_returns_available' => $this->returnsAvailable('sale'),
             'purchase_returns_available' => $this->returnsAvailable('purchase'),
         ];
@@ -940,7 +947,10 @@ class ReportingService
             $asOf = Carbon::parse($f['from'])->subDay()->toDateString();
             $receivedBefore = SalePayment::query()->whereIn('account_id', $accountIds)->whereDate('payment_date', '<=', $asOf)->sum('amount');
             $paidBefore = PurchasePayment::query()->whereIn('account_id', $accountIds)->whereDate('payment_date', '<=', $asOf)->sum('amount');
-            $openingBalance = round($opening + (float) $receivedBefore - (float) $paidBefore, 2);
+            $brokerBefore = Schema::hasTable('broker_payments')
+                ? BrokerPayment::query()->completed()->whereIn('account_id', $accountIds)->whereDate('payment_date', '<=', $asOf)->sum('amount')
+                : 0.0;
+            $openingBalance = round($opening + (float) $receivedBefore - (float) $paidBefore - (float) $brokerBefore, 2);
         }
 
         $received = SalePayment::query()->whereIn('account_id', $accountIds)
@@ -952,6 +962,13 @@ class ReportingService
             ->when(! empty($f['from']), fn ($q) => $q->whereDate('payment_date', '>=', $f['from']))
             ->when(! empty($f['to']), fn ($q) => $q->whereDate('payment_date', '<=', $f['to']))
             ->with('party')->get();
+
+        $brokerPaid = Schema::hasTable('broker_payments')
+            ? BrokerPayment::query()->completed()->whereIn('account_id', $accountIds)
+                ->when(! empty($f['from']), fn ($q) => $q->whereDate('payment_date', '>=', $f['from']))
+                ->when(! empty($f['to']), fn ($q) => $q->whereDate('payment_date', '<=', $f['to']))
+                ->with('broker')->get()
+            : collect();
 
         $rows = $received->map(fn (SalePayment $p) => [
             'date' => $p->payment_date?->format('Y-m-d'),
@@ -966,6 +983,14 @@ class ReportingService
             'ref' => $p->transaction_number ?: $p->reference ?: '—',
             'party' => $p->party?->party_name ?? '—',
             'type' => str_starts_with((string) $p->method, 'refund') ? 'Supplier Refund' : 'Payment',
+            'amount_in' => 0.0,
+            'amount_out' => round((float) $p->amount, 2),
+            'method' => $p->method,
+        ]))->concat($brokerPaid->map(fn (BrokerPayment $p) => [
+            'date' => $p->payment_date?->format('Y-m-d'),
+            'ref' => $p->transaction_number ?: $p->reference ?: '—',
+            'party' => ($p->broker?->broker_name ?? '—').' (Broker)',
+            'type' => 'Broker Payout',
             'amount_in' => 0.0,
             'amount_out' => round((float) $p->amount, 2),
             'method' => $p->method,
@@ -1058,7 +1083,15 @@ class ReportingService
             ->selectRaw('method, COUNT(*) cnt, COALESCE(SUM(amount),0) total')->groupBy('method')->get()
             ->map(fn ($r) => ['method' => $r->method, 'received_count' => 0, 'received_amount' => 0.0, 'paid_count' => (int) $r->cnt, 'paid_amount' => round((float) $r->total, 2)]);
 
-        $merged = $received->concat($paid)->groupBy('method')->map(function (Collection $items, string $method) {
+        $brokerPaid = Schema::hasTable('broker_payments')
+            ? BrokerPayment::query()->completed()
+                ->when(! empty($f['from']), fn ($q) => $q->whereDate('payment_date', '>=', $f['from']))
+                ->when(! empty($f['to']), fn ($q) => $q->whereDate('payment_date', '<=', $f['to']))
+                ->selectRaw('method, COUNT(*) cnt, COALESCE(SUM(amount),0) total')->groupBy('method')->get()
+                ->map(fn ($r) => ['method' => $r->method, 'received_count' => 0, 'received_amount' => 0.0, 'paid_count' => (int) $r->cnt, 'paid_amount' => round((float) $r->total, 2)])
+            : collect();
+
+        $merged = $received->concat($paid)->concat($brokerPaid)->groupBy('method')->map(function (Collection $items, string $method) {
             return [
                 'method' => $method,
                 'received_count' => $items->sum('received_count'),
@@ -1076,7 +1109,10 @@ class ReportingService
         $accounts = CashAccount::query()->orderBy('account_name')->get();
         $rows = $accounts->map(function (CashAccount $a) {
             $received = (float) SalePayment::query()->where('account_id', $a->id)->sum('amount');
-            $paid = (float) PurchasePayment::query()->where('account_id', $a->id)->sum('amount');
+            $paid = (float) PurchasePayment::query()->where('account_id', $a->id)->sum('amount')
+                + (Schema::hasTable('broker_payments')
+                    ? (float) BrokerPayment::query()->completed()->where('account_id', $a->id)->sum('amount')
+                    : 0.0);
             return [
                 'account' => $a->account_name,
                 'type' => $a->account_type,
@@ -1103,6 +1139,13 @@ class ReportingService
             ->when(! empty($f['to']), fn ($q) => $q->whereDate('payment_date', '<=', $f['to']))
             ->get(['payment_date', 'amount']);
 
+        $brokerPaid = Schema::hasTable('broker_payments')
+            ? BrokerPayment::query()->completed()
+                ->when(! empty($f['from']), fn ($q) => $q->whereDate('payment_date', '>=', $f['from']))
+                ->when(! empty($f['to']), fn ($q) => $q->whereDate('payment_date', '<=', $f['to']))
+                ->get(['payment_date', 'amount'])
+            : collect();
+
         $byDay = [];
 
         foreach ($received as $p) {
@@ -1110,6 +1153,10 @@ class ReportingService
             $byDay[$d]['in'] = ($byDay[$d]['in'] ?? 0) + (float) $p->amount;
         }
         foreach ($paid as $p) {
+            $d = $p->payment_date?->format('Y-m-d') ?? '';
+            $byDay[$d]['out'] = ($byDay[$d]['out'] ?? 0) + (float) $p->amount;
+        }
+        foreach ($brokerPaid as $p) {
             $d = $p->payment_date?->format('Y-m-d') ?? '';
             $byDay[$d]['out'] = ($byDay[$d]['out'] ?? 0) + (float) $p->amount;
         }
@@ -1191,24 +1238,48 @@ class ReportingService
             ->whereIn('journal_lines.chart_account_id', $expenseAccounts)
             ->whereDate('journal_entries.entry_date', '>=', $from)
             ->whereDate('journal_entries.entry_date', '<=', $to)
-            // exclude journal entries generated by the Expense module (counted once via `expenses`)
+            // exclude journal entries generated by Expense or Broker modules (counted once via domain records)
             ->where(function ($q) {
                 $q->whereNull('journal_entries.reference')
                     ->orWhere(fn ($w) => $w->where('journal_entries.reference', 'not like', 'expense:%')
                         ->where('journal_entries.reference', 'not like', 'expense_reversal:%')
+                        ->where('journal_entries.reference', 'not like', 'broker_commission:%')
+                        ->where('journal_entries.reference', 'not like', 'broker_commission_reversal:%')
+                        ->where('journal_entries.reference', 'not like', 'broker_payment:%')
+                        ->where('journal_entries.reference', 'not like', 'broker_payment_reversal:%')
+                        ->where('journal_entries.reference', 'not like', 'broker_adjustment:%')
                         ->where('journal_entries.reference', 'not like', 'sale_return%')
                         ->where('journal_entries.reference', 'not like', 'purchase_return%'));
             })
             ->sum(DB::raw('journal_lines.debit - journal_lines.credit')), 2);
 
+        $brokerCommissions = 0.0;
+        if (Schema::hasTable('broker_commissions')) {
+            $brokerCommissions = (float) BrokerCommission::query()
+                ->confirmed()
+                ->whereDate('commission_date', '>=', $from)
+                ->whereDate('commission_date', '<=', $to)
+                ->sum('commission_amount');
+
+            if (Schema::hasTable('broker_ledger_adjustments')) {
+                $brokerAdj = (float) DB::table('broker_ledger_adjustments')
+                    ->whereDate('adjustment_date', '>=', $from)
+                    ->whereDate('adjustment_date', '<=', $to)
+                    ->selectRaw("COALESCE(SUM(CASE WHEN direction = 'increase' THEN amount ELSE -amount END), 0) AS delta")
+                    ->value('delta');
+                $brokerCommissions += $brokerAdj;
+            }
+        }
+        $brokerCommissions = round($brokerCommissions, 2);
+
         $operatingExpenses = round($expenseRecords + $manualExpenseJournal, 2);
 
         // Expense-cost account '3000 Purchases' is not a P&L expense here; purchases affect inventory, not directly P&L.
-        $expensesTracked = $operatingExpenses > 0 || $expenseCount > 0 || JournalLine::query()
+        $expensesTracked = $operatingExpenses > 0 || $expenseCount > 0 || $brokerCommissions > 0 || JournalLine::query()
             ->whereIn('chart_account_id', $expenseAccounts)->exists();
 
         $grossProfit = round($revenue - $cogs, 2);
-        $netProfit = round($grossProfit - $operatingExpenses, 2);
+        $netProfit = round($grossProfit - $operatingExpenses - $brokerCommissions, 2);
 
         $incompleteReasons = [];
         if (! $costReliable) {
@@ -1229,6 +1300,7 @@ class ReportingService
             'cost_of_goods_sold' => $cogs,
             'gross_profit' => $grossProfit,
             'operating_expenses' => $operatingExpenses,
+            'broker_commissions' => $brokerCommissions,
             'net_profit' => $netProfit,
             'cost_reliable' => $costReliable,
             'expenses_tracked' => $expensesTracked,
@@ -1254,12 +1326,243 @@ class ReportingService
     }
 
     /* ======================================================================
+       Brokers
+       ====================================================================== */
+
+    public function brokerSummary(array $f, int $page = 1, int $perPage = 15): array
+    {
+        if (! Schema::hasTable('brokers')) {
+            return $this->finalizeCollection(collect(), []);
+        }
+
+        $brokers = Broker::query()
+            ->when(($f['search'] ?? '') !== '', fn (Builder $q) => $q->search($f['search']))
+            ->when(! empty($f['broker_id']), fn (Builder $q) => $q->where('id', (int) $f['broker_id']))
+            ->orderBy('broker_name')
+            ->get();
+
+        $commQuery = BrokerCommission::query()->confirmed();
+        if (! empty($f['from'])) {
+            $commQuery->whereDate('commission_date', '>=', $f['from']);
+        }
+        if (! empty($f['to'])) {
+            $commQuery->whereDate('commission_date', '<=', $f['to']);
+        }
+        $commStats = $commQuery
+            ->selectRaw('broker_id, COUNT(*) AS deal_count, COALESCE(SUM(deal_amount), 0) AS deal_volume, COALESCE(SUM(commission_amount), 0) AS commission_total, COALESCE(SUM(paid_amount), 0) AS paid_on_comm, COALESCE(SUM(due_amount), 0) AS due_on_comm')
+            ->groupBy('broker_id')
+            ->get()
+            ->keyBy('broker_id');
+
+        $payQuery = BrokerPayment::query()->completed();
+        if (! empty($f['from'])) {
+            $payQuery->whereDate('payment_date', '>=', $f['from']);
+        }
+        if (! empty($f['to'])) {
+            $payQuery->whereDate('payment_date', '<=', $f['to']);
+        }
+        $paidStats = $payQuery
+            ->selectRaw('broker_id, COALESCE(SUM(amount), 0) AS total_paid')
+            ->groupBy('broker_id')
+            ->pluck('total_paid', 'broker_id');
+
+        $brokerLedger = app(BrokerLedgerService::class);
+
+        $rows = $brokers->map(function (Broker $b) use ($commStats, $paidStats, $brokerLedger) {
+            $stat = $commStats->get($b->id);
+            $summary = $brokerLedger->summary($b);
+
+            return [
+                'broker_code' => $b->broker_code,
+                'broker_name' => $b->broker_name,
+                'applicable_on' => ucfirst($b->applicable_on),
+                'deals' => (int) ($stat->deal_count ?? 0),
+                'deal_volume' => round((float) ($stat->deal_volume ?? 0), 2),
+                'commission_earned' => round((float) ($stat->commission_total ?? 0), 2),
+                'paid_in_period' => round((float) ($paidStats[$b->id] ?? 0), 2),
+                'current_payable' => $summary['current_payable'],
+                'status' => $b->status,
+            ];
+        });
+
+        $summary = [
+            'deal_volume' => round((float) $rows->sum('deal_volume'), 2),
+            'commission_earned' => round((float) $rows->sum('commission_earned'), 2),
+            'paid_in_period' => round((float) $rows->sum('paid_in_period'), 2),
+            'current_payable' => round((float) $rows->sum('current_payable'), 2),
+        ];
+
+        $columns = [
+            'broker_code' => 'Code',
+            'broker_name' => 'Broker',
+            'applicable_on' => 'Scope',
+            'deals' => 'Deals',
+            'deal_volume' => 'Deal Volume',
+            'commission_earned' => 'Commission',
+            'paid_in_period' => 'Paid (Period)',
+            'current_payable' => 'Current Payable',
+            'status' => 'Status',
+        ];
+
+        return $this->paginateCollection($rows, $page, $perPage, $columns, $summary);
+    }
+
+    public function brokerCommissions(array $f, int $page = 1, int $perPage = 15): array
+    {
+        if (! Schema::hasTable('broker_commissions')) {
+            return $this->finalizeCollection(collect(), []);
+        }
+
+        $query = BrokerCommission::query()
+            ->with(['broker', 'sale', 'purchase', 'party'])
+            ->confirmed()
+            ->betweenDates($f['from'] ?? null, $f['to'] ?? null)
+            ->when(! empty($f['broker_id']), fn (Builder $q) => $q->where('broker_id', (int) $f['broker_id']))
+            ->when(! empty($f['payment_status']) && in_array($f['payment_status'], self::PAYMENT_STATUSES, true),
+                fn (Builder $q) => $q->where('payment_status', $f['payment_status']))
+            ->when(($f['search'] ?? '') !== '', fn (Builder $q) => $q->search($f['search']))
+            ->orderByDesc('commission_date')
+            ->orderByDesc('id');
+
+        $summaryQuery = clone $query;
+        $paginator = $query->paginate($perPage, ['*'], 'page', $page);
+
+        $rows = collect($paginator->items())->map(fn (BrokerCommission $c) => [
+            'commission_number' => $c->commission_number,
+            'date' => $c->commission_date?->format('Y-m-d'),
+            'broker' => $c->broker?->broker_name ?? '—',
+            'source' => $c->sourceLabel(),
+            'invoice' => $c->sourceInvoiceNumber(),
+            'party' => $c->party?->party_name ?? '—',
+            'deal_amount' => round((float) $c->deal_amount, 2),
+            'rate' => ucfirst($c->commission_type).' ('.number_format((float) $c->commission_rate, 2).')',
+            'commission' => round((float) $c->commission_amount, 2),
+            'paid' => round((float) $c->paid_amount, 2),
+            'due' => round((float) $c->due_amount, 2),
+            'payment_status' => $c->payment_status,
+        ]);
+
+        $all = $summaryQuery->reorder()->withoutEagerLoads()->get(['deal_amount', 'commission_amount', 'paid_amount', 'due_amount']);
+        $summary = [
+            'count' => $all->count(),
+            'deal_volume' => round((float) $all->sum('deal_amount'), 2),
+            'total_commission' => round((float) $all->sum('commission_amount'), 2),
+            'total_paid' => round((float) $all->sum('paid_amount'), 2),
+            'total_due' => round((float) $all->sum('due_amount'), 2),
+        ];
+
+        $columns = [
+            'commission_number' => 'Comm #',
+            'date' => 'Date',
+            'broker' => 'Broker',
+            'source' => 'Source',
+            'invoice' => 'Invoice',
+            'party' => 'Party',
+            'deal_amount' => 'Deal Amount',
+            'rate' => 'Rule',
+            'commission' => 'Commission',
+            'paid' => 'Paid',
+            'due' => 'Due',
+            'payment_status' => 'Status',
+        ];
+
+        return $this->wrapPaginator($paginator, $rows, $columns, $summary);
+    }
+
+    public function brokerPayments(array $f, int $page = 1, int $perPage = 15): array
+    {
+        if (! Schema::hasTable('broker_payments')) {
+            return $this->finalizeCollection(collect(), []);
+        }
+
+        $query = BrokerPayment::query()
+            ->with(['broker', 'account'])
+            ->completed()
+            ->betweenDates($f['from'] ?? null, $f['to'] ?? null)
+            ->when(! empty($f['broker_id']), fn (Builder $q) => $q->where('broker_id', (int) $f['broker_id']))
+            ->when(! empty($f['account_id']), fn (Builder $q) => $q->where('account_id', (int) $f['account_id']))
+            ->when(! empty($f['method']), fn (Builder $q) => $q->where('method', $f['method']))
+            ->when(($f['search'] ?? '') !== '', function (Builder $q) use ($f) {
+                $s = '%'.$f['search'].'%';
+                $q->where(function (Builder $w) use ($s) {
+                    $w->where('transaction_number', 'like', $s)
+                        ->orWhere('reference', 'like', $s)
+                        ->orWhereHas('broker', fn (Builder $b) => $b->where('broker_name', 'like', $s)->orWhere('broker_code', 'like', $s));
+                });
+            })
+            ->orderByDesc('payment_date')
+            ->orderByDesc('id');
+
+        $summary = [
+            'count' => (clone $query)->count(),
+            'total_paid' => round((float) (clone $query)->sum('amount'), 2),
+        ];
+
+        $paginator = $query->paginate($perPage, ['*'], 'page', $page);
+
+        $rows = collect($paginator->items())->map(fn (BrokerPayment $p) => [
+            'transaction_number' => $p->transaction_number,
+            'date' => $p->payment_date?->format('Y-m-d'),
+            'broker' => $p->broker?->broker_name ?? '—',
+            'method' => $p->method,
+            'account' => $p->account?->account_name ?? '—',
+            'amount' => round((float) $p->amount, 2),
+            'reference' => $p->reference ?? '—',
+            'status' => $p->status,
+        ]);
+
+        $columns = [
+            'transaction_number' => 'Voucher #',
+            'date' => 'Date',
+            'broker' => 'Broker',
+            'method' => 'Method',
+            'account' => 'Account',
+            'amount' => 'Amount',
+            'reference' => 'Reference',
+            'status' => 'Status',
+        ];
+
+        return $this->wrapPaginator($paginator, $rows, $columns, $summary);
+    }
+
+    public function brokerLedgerReport(Broker $broker, array $f, int $page = 1, int $perPage = 15): array
+    {
+        $ledger = app(BrokerLedgerService::class);
+        $rows = $ledger->transactions(
+            $broker,
+            $f['from'] ?? null,
+            $f['to'] ?? null,
+            $f['type'] ?: null,
+            $f['search'] ?: null
+        );
+
+        $summary = [
+            'debit' => round((float) $rows->sum('debit'), 2),
+            'credit' => round((float) $rows->sum('credit'), 2),
+            'current_payable' => $ledger->summary($broker)['current_payable'],
+        ];
+
+        $columns = [
+            'date' => 'Date',
+            'transaction_id' => 'Ref',
+            'type' => 'Type',
+            'description' => 'Description',
+            'debit' => 'Debit',
+            'credit' => 'Credit',
+            'running_balance' => 'Balance',
+        ];
+
+        return $this->paginateCollection($rows, $page, $perPage, $columns, $summary);
+    }
+
+    /* ======================================================================
        Helpers
        ====================================================================== */
 
     public function categories(): Collection { return Category::query()->orderBy('category_name')->get(['id', 'category_name']); }
     public function products(): Collection { return Product::query()->orderBy('product_name')->get(['id', 'product_name', 'sku']); }
     public function parties(): Collection { return Party::query()->orderBy('party_name')->get(['id', 'party_name', 'party_code', 'party_type']); }
+    public function brokers(): Collection { return Schema::hasTable('brokers') ? Broker::query()->orderBy('broker_name')->get(['id', 'broker_name', 'broker_code']) : collect(); }
     public function customers(): Collection { return Party::query()->whereIn('party_type', ['customer', 'both'])->orderBy('party_name')->get(['id', 'party_name', 'party_code']); }
     public function suppliers(): Collection { return Party::query()->whereIn('party_type', ['supplier', 'both'])->orderBy('party_name')->get(['id', 'party_name', 'party_code']); }
     public function accounts(): Collection { return CashAccount::query()->orderBy('account_name')->get(['id', 'account_name', 'account_type']); }

@@ -49,6 +49,11 @@ class Product extends Model
         return $this->belongsTo(Unit::class);
     }
 
+    public function productUnits(): HasMany
+    {
+        return $this->hasMany(ProductUnit::class);
+    }
+
     public function stock(): HasOne
     {
         return $this->hasOne(ProductStock::class);

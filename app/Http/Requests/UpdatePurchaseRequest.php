@@ -23,9 +23,19 @@ class UpdatePurchaseRequest extends FormRequest
                         ->where('status', 'active');
                 }),
             ],
+            'broker_id' => [
+                'nullable', 'integer',
+                Rule::exists('brokers', 'id')->where(function ($query) {
+                    $query->whereIn('applicable_on', ['purchases', 'both']);
+                }),
+            ],
+            'broker_commission_type' => ['nullable', Rule::in(['percent', 'fixed', 'per_unit'])],
+            'broker_commission_rate' => ['nullable', 'numeric', 'min:0', 'max:99999999.9999'],
             'purchase_date' => ['required', 'date', 'date_format:Y-m-d'],
             'discount_type' => ['required', Rule::in(['fixed', 'percent'])],
             'discount_value' => ['nullable', 'numeric', 'min:0', 'max:9999999999.99'],
+            'freight_charges' => ['nullable', 'numeric', 'min:0', 'max:9999999999.99'],
+            'other_charges' => ['nullable', 'numeric', 'min:0', 'max:9999999999.99'],
             'paid_amount' => ['nullable', 'numeric', 'min:0', 'max:9999999999.99'],
             'notes' => ['nullable', 'string', 'max:1000'],
             'items' => ['required', 'array', 'min:1', 'max:50'],
@@ -36,6 +46,8 @@ class UpdatePurchaseRequest extends FormRequest
             'items.*.quantity' => ['required', 'numeric', 'min:0.001', 'max:999999'],
             'items.*.purchase_price' => ['required', 'numeric', 'min:0', 'max:99999999.99'],
             'items.*.discount' => ['nullable', 'numeric', 'min:0', 'max:99999999.99'],
+            'items.*.unit_id' => ['nullable', 'integer', Rule::exists('units', 'id')],
+            'items.*.unit_name' => ['nullable', 'string', 'max:60'],
         ];
     }
 

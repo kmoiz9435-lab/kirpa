@@ -424,6 +424,29 @@ class PurchaseManagementTest extends TestCase
         $response->assertSee('assets/js/purchases.js', false);
         $this->assertSame(15, $paginator->perPage());
         $this->assertCount(15, $paginator->items());
+
+        $this->get(route('purchases.create'))
+            ->assertOk()
+            ->assertSee('purchase-totals-footer', false)
+            ->assertSee('purchase-footer-summary', false)
+            ->assertSee('freight_charges', false)
+            ->assertSee('other_charges', false)
+            ->assertSee('summaryCharges', false)
+            ->assertSee('js-party-search', false)
+            ->assertSee('js-broker-search', false)
+            ->assertSee('js-product-search', false)
+            ->assertSee('js-unit-select', false)
+            ->assertSee('partyCatalogData', false)
+            ->assertSee('productCatalogData', false)
+            ->assertDontSee('Invoice Details')
+            ->assertDontSee('id="productResults"', false);
+
+        $latest = Purchase::latest('id')->firstOrFail();
+        $this->get(route('purchases.edit', $latest))
+            ->assertOk()
+            ->assertSee('Page Product (PAGE-PRODUCT-SKU)')
+            ->assertSee('js-unit-select', false)
+            ->assertSee('purchase-totals-footer', false);
     }
 
     public function test_party_profile_shows_real_purchase_history(): void
@@ -463,6 +486,51 @@ class PurchaseManagementTest extends TestCase
         $this->assertStringContainsString('@media (max-width: 767px)', $css);
         $this->assertStringContainsString('@media (max-width: 575px)', $css);
         $this->assertStringContainsString('.purchase-table', $css);
+    }
+
+    public function test_freight_and_other_charges_are_saved_calculated_and_shown(): void
+    {
+        $supplier = $this->supplier(['opening_payable' => 0]);
+        $product = $this->product('Freight Product', 5, 100);
+
+        $this->post(route('purchases.store'), $this->payload(
+            $supplier,
+            [$this->line($product, 2, 100)],
+            [
+                'discount_type' => 'fixed',
+                'discount_value' => 20,
+                'freight_charges' => 150,
+                'other_charges' => 50,
+                'paid_amount' => 100,
+            ]
+        ))->assertSessionHasNoErrors();
+
+        $purchase = Purchase::firstOrFail();
+        // 200 subtotal - 20 discount + 150 freight + 50 other = 380 grand total; 100 paid = 280 due.
+        $this->assertSame('150.00', (string) $purchase->freight_charges);
+        $this->assertSame('50.00', (string) $purchase->other_charges);
+        $this->assertSame('380.00', (string) $purchase->grand_total);
+        $this->assertSame('280.00', (string) $purchase->due_amount);
+
+        $this->get(route('purchases.show', $purchase))
+            ->assertOk()
+            ->assertSee('Freight charges')
+            ->assertSee('150.00')
+            ->assertSee('Other charges')
+            ->assertSee('50.00')
+            ->assertSee('380.00');
+
+        $this->get(route('purchases.print', $purchase))
+            ->assertOk()
+            ->assertSee('Freight charges')
+            ->assertSee('Other charges')
+            ->assertSee('380.00');
+
+        $this->post(route('purchases.store'), $this->payload(
+            $supplier,
+            [$this->line($product, 1, 100)],
+            ['freight_charges' => -10]
+        ))->assertSessionHasErrors('freight_charges');
     }
 
     private function purchaseMovements(int $productId, string $referenceType): \Illuminate\Database\Eloquent\Collection

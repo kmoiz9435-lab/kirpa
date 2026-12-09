@@ -1,0 +1,161 @@
+/* ==========================================================================
+   TradeAxis BMS — Broker Management Styles
+   Loaded alongside admin.css, dashboard.css, and parties.css shared styles.
+   ========================================================================== */
+
+.broker-kpi-strip {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 14px;
+    margin-bottom: 20px;
+}
+
+.broker-kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+}
+
+.broker-payment-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.8fr) minmax(260px, 1fr);
+    gap: 20px;
+    align-items: start;
+}
+
+.broker-table {
+    min-width: 980px;
+}
+
+.broker-allocation-table {
+    min-width: 720px;
+}
+
+.total-list {
+    display: grid;
+    gap: 10px;
+    margin: 0;
+}
+
+.total-list > div {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid #f1f5f9;
+}
+
+.total-list dt {
+    font-size: 0.82rem;
+    color: var(--text-muted);
+    font-weight: 600;
+}
+
+.total-list dd {
+    margin: 0;
+    font-size: 0.92rem;
+    font-weight: 700;
+    color: var(--text-primary);
+    font-variant-numeric: tabular-nums;
+}
+
+.total-grand dt,
+.total-grand dd {
+    font-size: 1rem;
+    color: var(--color-primary);
+}
+
+.pay-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 3px 9px;
+    border-radius: 999px;
+    font-size: 0.74rem;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.pay-badge--paid {
+    background-color: #ecfdf5;
+    color: #047857;
+}
+
+.pay-badge--partial {
+    background-color: #fffbeb;
+    color: #b45309;
+}
+
+.pay-badge--unpaid {
+    background-color: #fef2f2;
+    color: #b91c1c;
+}
+
+.broker-ledger-summary {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 14px;
+    margin-bottom: 20px;
+}
+
+.broker-ledger-item {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 14px 16px;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-md);
+    background-color: var(--bg-surface);
+}
+
+.broker-ledger-item span {
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: var(--text-muted);
+}
+
+.broker-ledger-item strong {
+    font-size: 1.15rem;
+    font-weight: 700;
+    color: var(--text-primary);
+    font-variant-numeric: tabular-nums;
+}
+
+.broker-ledger-item--payable {
+    border-left: 4px solid #7c3aed;
+    background-color: var(--bg-subtle);
+}
+
+.form-control-static {
+    display: flex;
+    align-items: center;
+    background-color: var(--bg-subtle);
+}
+
+@media (max-width: 1023px) {
+    .broker-kpi-strip {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .broker-payment-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .broker-ledger-summary {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 767px) {
+    .broker-kpi-strip,
+    .broker-kpi-grid,
+    .broker-ledger-summary {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (max-width: 575px) {
+    .broker-kpi-strip {
+        grid-template-columns: 1fr;
+    }
+}

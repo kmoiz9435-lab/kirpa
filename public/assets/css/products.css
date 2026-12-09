@@ -316,8 +316,54 @@
    Product forms
    -------------------------------------------------------------------------- */
 
+.product-compact-header .page-header {
+    margin-bottom: 12px;
+}
+
 .product-form-card .card-body {
     padding: 24px;
+}
+
+.product-form-card--compact .card-body {
+    padding: 16px 18px;
+}
+
+.product-compact-rows {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.product-grid {
+    display: grid;
+    gap: 10px 12px;
+}
+
+.product-grid--4 {
+    grid-template-columns: minmax(180px, 1.4fr) minmax(150px, 1.1fr) minmax(140px, 1fr) minmax(120px, 0.85fr);
+}
+
+.product-grid--edit-meta {
+    grid-template-columns: minmax(200px, 2fr) minmax(130px, 0.8fr) minmax(130px, 0.8fr);
+}
+
+.product-form--compact .form-field {
+    gap: 4px;
+}
+
+.product-form--compact .form-label {
+    font-size: 0.76rem;
+}
+
+.product-form--compact .form-control {
+    min-height: 36px;
+    padding: 6px 10px;
+    font-size: 0.83rem;
+}
+
+.form-footer--compact {
+    margin-top: 14px;
+    padding-top: 12px;
 }
 
 .product-form-layout {
@@ -623,6 +669,11 @@ textarea.form-control {
         grid-template-columns: 1fr;
     }
 
+    .product-grid--4,
+    .product-grid--edit-meta {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
     .product-form-side {
         display: grid;
         grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -661,7 +712,9 @@ textarea.form-control {
         grid-template-columns: 1fr;
     }
 
-    .form-grid {
+    .form-grid,
+    .product-grid--4,
+    .product-grid--edit-meta {
         grid-template-columns: 1fr;
     }
 

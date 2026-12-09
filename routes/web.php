@@ -2,6 +2,10 @@
 
 use App\Http\Controllers\AccountingController;
 use App\Http\Controllers\Auth\LoginController;
+use App\Http\Controllers\BrokerCommissionController;
+use App\Http\Controllers\BrokerController;
+use App\Http\Controllers\BrokerLedgerController;
+use App\Http\Controllers\BrokerPaymentController;
 use App\Http\Controllers\CashAccountController;
 use App\Http\Controllers\CategoryController;
 use App\Http\Controllers\DashboardController;
@@ -40,6 +44,33 @@ Route::middleware('auth')->group(function () {
     Route::resource('categories', CategoryController::class);
     Route::resource('units', UnitController::class);
     Route::resource('parties', PartyController::class);
+
+    /* Brokers: master registry, commissions, payouts and ledger */
+    Route::prefix('brokers')->name('brokers.')->group(function () {
+        Route::prefix('commissions')->name('commissions.')->group(function () {
+            Route::get('/', [BrokerCommissionController::class, 'index'])->name('index');
+            Route::get('create', [BrokerCommissionController::class, 'create'])->name('create');
+            Route::post('/', [BrokerCommissionController::class, 'store'])->name('store');
+            Route::get('{commission}', [BrokerCommissionController::class, 'show'])->name('show');
+            Route::post('{commission}/cancel', [BrokerCommissionController::class, 'cancel'])->name('cancel');
+        });
+
+        Route::prefix('payments')->name('payments.')->group(function () {
+            Route::get('/', [BrokerPaymentController::class, 'index'])->name('index');
+            Route::get('create', [BrokerPaymentController::class, 'create'])->name('create');
+            Route::post('/', [BrokerPaymentController::class, 'store'])->name('store');
+            Route::get('{payment}', [BrokerPaymentController::class, 'show'])->name('show');
+            Route::get('{payment}/print', [BrokerPaymentController::class, 'print'])->name('print');
+            Route::post('{payment}/cancel', [BrokerPaymentController::class, 'cancel'])->name('cancel');
+        });
+
+        Route::get('{broker}/ledger', [BrokerLedgerController::class, 'show'])->name('ledger.show');
+        Route::get('{broker}/statement', [BrokerLedgerController::class, 'statement'])->name('ledger.statement');
+        Route::get('{broker}/export', [BrokerLedgerController::class, 'export'])->name('ledger.export');
+        Route::get('{broker}/adjust', [BrokerLedgerController::class, 'adjustmentForm'])->name('ledger.adjust');
+        Route::post('{broker}/adjust', [BrokerLedgerController::class, 'storeAdjustment'])->name('ledger.adjust.store');
+    });
+    Route::resource('brokers', BrokerController::class);
 
     Route::get('purchases/{purchase}/print', [PurchaseController::class, 'print'])->name('purchases.print');
     Route::post('purchases/{purchase}/cancel', [PurchaseController::class, 'cancel'])->name('purchases.cancel');

@@ -4,11 +4,13 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\StorePurchaseRequest;
 use App\Http\Requests\UpdatePurchaseRequest;
+use App\Models\Broker;
 use App\Models\CashAccount;
 use App\Models\Party;
 use App\Models\Product;
 use App\Models\Purchase;
 use App\Models\PurchasePayment;
+use App\Services\BrokerCommissionService;
 use App\Services\PurchaseCalculator;
 use App\Services\PurchaseStockService;
 use Illuminate\Contracts\View\View;
@@ -24,6 +26,7 @@ class PurchaseController extends Controller
     public function __construct(
         private readonly PurchaseCalculator $calculator,
         private readonly PurchaseStockService $stock,
+        private readonly BrokerCommissionService $commissions,
     ) {
     }
 
@@ -69,10 +72,13 @@ class PurchaseController extends Controller
                 'invoice_number' => Purchase::generateInvoiceNumber(),
                 'discount_type' => Purchase::DISCOUNT_FIXED,
                 'discount_value' => 0,
+                'freight_charges' => 0,
+                'other_charges' => 0,
                 'paid_amount' => 0,
                 'status' => Purchase::STATUS_CONFIRMED,
             ]),
             'parties' => $this->suppliers(),
+            'brokers' => $this->brokers(),
             'products' => $this->products(),
             'items' => collect(),
         ]);
@@ -87,7 +93,9 @@ class PurchaseController extends Controller
             $validated['items'],
             $validated['discount_type'],
             $validated['discount_value'] ?? 0,
-            $validated['paid_amount'] ?? 0
+            $validated['paid_amount'] ?? 0,
+            $validated['freight_charges'] ?? 0,
+            $validated['other_charges'] ?? 0
         );
         $userId = $request->user()?->id;
 
@@ -100,6 +108,8 @@ class PurchaseController extends Controller
                 'discount_type' => $calculated['discount_type'],
                 'discount_value' => $calculated['discount_value'],
                 'discount_amount' => $calculated['discount_amount'],
+                'freight_charges' => $calculated['freight_charges'],
+                'other_charges' => $calculated['other_charges'],
                 'grand_total' => $calculated['grand_total'],
                 'paid_amount' => $calculated['paid_amount'],
                 'due_amount' => $calculated['due_amount'],
@@ -118,6 +128,8 @@ class PurchaseController extends Controller
             // movement per item through the Step 3 stock system.
             $this->stock->apply($purchase->load('items'), $userId);
 
+            $this->commissions->syncFromPurchase($purchase->fresh('items'), $validated, $userId);
+
             return $purchase;
         });
 
@@ -130,7 +142,7 @@ class PurchaseController extends Controller
         $this->authorize('view', $purchase);
 
         return view('purchases.show', [
-            'purchase' => $purchase->load(['party', 'items.product.unit', 'payments']),
+            'purchase' => $purchase->load(['party', 'broker', 'brokerCommission', 'items.product.unit', 'payments']),
         ]);
     }
 
@@ -146,6 +158,7 @@ class PurchaseController extends Controller
         return view('purchases.edit', [
             'purchase' => $purchase->load('items.product.unit'),
             'parties' => $this->suppliers(),
+            'brokers' => $this->brokers($purchase->broker_id),
             'products' => $this->products(),
             'items' => $purchase->items,
         ]);
@@ -165,7 +178,9 @@ class PurchaseController extends Controller
             $validated['items'],
             $validated['discount_type'],
             $validated['discount_value'] ?? 0,
-            $validated['paid_amount'] ?? 0
+            $validated['paid_amount'] ?? 0,
+            $validated['freight_charges'] ?? 0,
+            $validated['other_charges'] ?? 0
         );
         $userId = $request->user()?->id;
         $oldPaid = (float) $purchase->paid_amount;
@@ -196,6 +211,8 @@ class PurchaseController extends Controller
                 'discount_type' => $calculated['discount_type'],
                 'discount_value' => $calculated['discount_value'],
                 'discount_amount' => $calculated['discount_amount'],
+                'freight_charges' => $calculated['freight_charges'],
+                'other_charges' => $calculated['other_charges'],
                 'grand_total' => $calculated['grand_total'],
                 'paid_amount' => $calculated['paid_amount'],
                 'due_amount' => $calculated['due_amount'],
@@ -213,6 +230,7 @@ class PurchaseController extends Controller
                 );
             }
 
+            $this->commissions->syncFromPurchase($purchase->fresh('items'), $validated, $userId);
         });
 
         return redirect()->route('purchases.show', $purchase)
@@ -231,6 +249,7 @@ class PurchaseController extends Controller
         DB::transaction(function () use ($purchase, $request) {
             $this->stock->reverse($purchase, $request->user()?->id);
             $purchase->update(['status' => Purchase::STATUS_CANCELLED]);
+            $this->commissions->syncFromPurchase($purchase->fresh(), ['broker_id' => $purchase->broker_id], $request->user()?->id);
         });
 
         return redirect()->route('purchases.show', $purchase)
@@ -242,7 +261,7 @@ class PurchaseController extends Controller
         $this->authorize('view', $purchase);
 
         return view('purchases.print', [
-            'purchase' => $purchase->load(['party', 'items.product.unit']),
+            'purchase' => $purchase->load(['party', 'broker', 'items.product.unit']),
         ]);
     }
 
@@ -270,14 +289,31 @@ class PurchaseController extends Controller
             ->whereIn('party_type', [Party::TYPE_SUPPLIER, Party::TYPE_BOTH])
             ->where('status', Party::STATUS_ACTIVE)
             ->orderBy('party_name')
-            ->get(['id', 'party_name', 'party_code']);
+            ->get(['id', 'party_name', 'party_code', 'mobile']);
+    }
+
+    private function brokers(?int $selectedId = null)
+    {
+        return Broker::query()
+            ->forDeals(Broker::APPLICABLE_PURCHASES)
+            ->where(function ($q) use ($selectedId) {
+                $q->where('status', Broker::STATUS_ACTIVE);
+                if ($selectedId) {
+                    $q->orWhere('id', $selectedId);
+                }
+            })
+            ->orderBy('broker_name')
+            ->get(['id', 'broker_name', 'broker_code', 'mobile', 'commission_type', 'default_commission_rate', 'status']);
     }
 
     private function products()
     {
         return Product::query()
             ->where('status', Product::STATUS_ACTIVE)
-            ->with('unit')
+            ->with([
+                'unit',
+                'productUnits' => fn ($q) => $q->where('status', 'active')->with('unit'),
+            ])
             ->orderBy('product_name')
             ->get(['id', 'product_name', 'sku', 'barcode', 'purchase_price', 'unit_id']);
     }

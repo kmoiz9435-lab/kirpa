@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Broker;
 use App\Models\CashAccount;
 use App\Models\Party;
 use App\Models\Product;
@@ -70,6 +71,11 @@ class ReportController extends Controller
         'daily-cash-flow' => ['title' => 'Daily Cash Flow Report', 'group' => 'Cash', 'model' => CashAccount::class, 'ability' => 'viewAny'],
         // Profit & Loss
         'profit-and-loss' => ['title' => 'Profit & Loss', 'group' => 'Finance', 'model' => Party::class, 'ability' => 'manageJournal'],
+        // Brokers
+        'broker-summary' => ['title' => 'Broker Summary Report', 'group' => 'Brokers', 'model' => Broker::class, 'ability' => 'viewAny'],
+        'broker-commissions' => ['title' => 'Broker Commission Report', 'group' => 'Brokers', 'model' => Broker::class, 'ability' => 'viewAny'],
+        'broker-payments' => ['title' => 'Broker Payment Report', 'group' => 'Brokers', 'model' => Broker::class, 'ability' => 'viewAny'],
+        'broker-ledger' => ['title' => 'Broker Ledger Report', 'group' => 'Brokers', 'model' => Broker::class, 'ability' => 'viewAny'],
     ];
 
     public function __construct(private readonly ReportingService $reporting)
@@ -139,6 +145,7 @@ class ReportController extends Controller
             'customers' => $this->reporting->customers(),
             'suppliers' => $this->reporting->suppliers(),
             'parties' => $this->reporting->parties(),
+            'brokers' => $this->reporting->brokers(),
             'accounts' => $this->reporting->accounts(),
             'paymentMethods' => $this->reporting->paymentMethods(),
             'exportUrl' => route('reports.export', array_merge(['report' => $report], $request->query())),
@@ -182,6 +189,7 @@ class ReportController extends Controller
 
         // validate explicit ints
         $partyId = $request->filled('party_id') ? $request->integer('party_id') : null;
+        $brokerId = $request->filled('broker_id') ? $request->integer('broker_id') : null;
         $productId = $request->filled('product_id') ? $request->integer('product_id') : null;
         $categoryId = $request->filled('category_id') ? $request->integer('category_id') : null;
         $accountId = $request->filled('account_id') ? $request->integer('account_id') : null;
@@ -196,6 +204,7 @@ class ReportController extends Controller
             'to' => $to,
             'search' => trim((string) $request->input('search', '')),
             'party_id' => $partyId,
+            'broker_id' => $brokerId,
             'product_id' => $productId,
             'category_id' => $categoryId,
             'account_id' => $accountId,
@@ -256,9 +265,27 @@ class ReportController extends Controller
             'payment-method' => $this->reporting->paymentMethodReport($f),
             'account-wise-balance' => $this->reporting->accountWiseBalance(),
             'daily-cash-flow' => $this->reporting->dailyCashFlow($f),
+            // Brokers
+            'broker-summary' => $this->reporting->brokerSummary($f, $page, $perPage),
+            'broker-commissions' => $this->reporting->brokerCommissions($f, $page, $perPage),
+            'broker-payments' => $this->reporting->brokerPayments($f, $page, $perPage),
+            'broker-ledger' => $this->brokerLedgerReport($f, $page, $perPage),
             // P&L handled separately
             default => abort(404),
         };
+    }
+
+    private function brokerLedgerReport(array $f, int $page, int $perPage): array
+    {
+        $brokerId = $f['broker_id'] ?? null;
+
+        if (! $brokerId) {
+            return ['rows' => [], 'columns' => [], 'summary' => [], 'needs_broker' => true];
+        }
+
+        $broker = Broker::query()->findOrFail($brokerId);
+
+        return $this->reporting->brokerLedgerReport($broker, $f, $page, $perPage);
     }
 
     private function profitAndLossReport(array $f): array

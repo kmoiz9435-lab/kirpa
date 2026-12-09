@@ -82,8 +82,9 @@ class SettingsPermissionsTest extends TestCase
         $this->assertDatabaseHas('permissions', ['slug' => 'module.dashboard']);
         $this->assertDatabaseHas('permissions', ['slug' => 'module.user-management']);
         $this->assertDatabaseHas('permissions', ['slug' => 'module.settings']);
-        // 14 module permissions
-        $this->assertSame(14, Permission::count());
+        $this->assertDatabaseHas('permissions', ['slug' => 'module.brokers']);
+        // 15 module permissions
+        $this->assertSame(15, Permission::count());
     }
 
     public function test_super_admin_has_all_permissions(): void

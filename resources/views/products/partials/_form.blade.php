@@ -6,8 +6,7 @@
 <form
     method="POST"
     action="{{ $isEdit ? route('products.update', $product) : route('products.store') }}"
-    enctype="multipart/form-data"
-    class="product-form js-product-form"
+    class="product-form product-form--compact js-product-form"
 >
     @csrf
     @if ($isEdit)
@@ -16,249 +15,200 @@
 
     @include('products.partials.flash')
 
-    <div class="product-form-layout">
-        <div class="product-form-main">
-            <section class="form-section">
-                <div class="form-section-heading">
-                    <h2 class="form-section-title">Product information</h2>
-                    <p class="form-section-subtitle">Core catalogue details used across the business.</p>
-                </div>
+    @if (! $isEdit)
+        <input type="hidden" name="status" value="active">
+    @endif
 
-                <div class="form-grid">
-                    <div class="form-field form-field--wide">
-                        <label for="product_name" class="form-label">Product name <span class="required" aria-hidden="true">*</span></label>
-                        <input
-                            type="text"
-                            id="product_name"
-                            name="product_name"
-                            class="form-control @error('product_name') is-invalid @enderror"
-                            value="{{ $value('product_name') }}"
-                            maxlength="150"
-                            autocomplete="off"
-                            required
-                            autofocus
-                        >
-                        @error('product_name') <p class="form-error">{{ $message }}</p> @enderror
-                    </div>
+    <div class="product-compact-rows">
+        <div class="product-grid product-grid--4">
+            <div class="form-field">
+                <label for="product_name" class="form-label">Product name <span class="required" aria-hidden="true">*</span></label>
+                <input
+                    type="text"
+                    id="product_name"
+                    name="product_name"
+                    class="form-control @error('product_name') is-invalid @enderror"
+                    value="{{ $value('product_name') }}"
+                    maxlength="150"
+                    autocomplete="off"
+                    placeholder="Product name"
+                    required
+                    autofocus
+                >
+                @error('product_name') <p class="form-error">{{ $message }}</p> @enderror
+            </div>
 
-                    <div class="form-field">
-                        <label for="sku" class="form-label">Item Code</label>
-                        <input
-                            type="text"
-                            id="sku"
-                            class="form-control"
-                            value="{{ $isEdit ? $product->sku : 'Auto generated on save' }}"
-                            readonly
-                            tabindex="-1"
-                            aria-readonly="true"
-                        >
-                        <p class="form-help">{{ $isEdit ? 'Item code is permanent and cannot be changed.' : 'A unique code (e.g. ITEM-0001) will be assigned automatically when you save.' }}</p>
-                    </div>
+            <div class="form-field">
+                <label for="category_id" class="form-label">Category <span class="required" aria-hidden="true">*</span></label>
+                <select
+                    id="category_id"
+                    name="category_id"
+                    class="form-control @error('category_id') is-invalid @enderror"
+                    required
+                >
+                    <option value="" disabled @selected(! $value('category_id'))>Select category</option>
+                    @foreach ($categories as $category)
+                        <option value="{{ $category->id }}" @selected((int) $value('category_id') === $category->id)>{{ $category->category_name }} ({{ $category->category_code }})@if ($category->status !== 'active') — inactive @endif</option>
+                    @endforeach
+                </select>
+                @error('category_id') <p class="form-error">{{ $message }}</p> @enderror
+            </div>
 
-                    <div class="form-field">
-                        <label for="category_id" class="form-label">Category <span class="required" aria-hidden="true">*</span></label>
-                        <select
-                            id="category_id"
-                            name="category_id"
-                            class="form-control @error('category_id') is-invalid @enderror"
-                            required
-                        >
-                            <option value="" disabled>Select a category</option>
-                            @foreach ($categories as $category)
-                                <option value="{{ $category->id }}" @selected((int) $value('category_id') === $category->id)>{{ $category->category_name }} ({{ $category->category_code }})@if ($category->status !== 'active') — inactive @endif</option>
-                            @endforeach
-                        </select>
-                        @error('category_id') <p class="form-error">{{ $message }}</p> @enderror
-                    </div>
+            <div class="form-field">
+                <label for="unit_id" class="form-label">Unit <span class="required" aria-hidden="true">*</span></label>
+                <select
+                    id="unit_id"
+                    name="unit_id"
+                    class="form-control @error('unit_id') is-invalid @enderror"
+                    required
+                >
+                    <option value="" disabled @selected(! $value('unit_id'))>Select unit</option>
+                    @foreach ($units as $unit)
+                        <option value="{{ $unit->id }}" @selected((int) $value('unit_id') === $unit->id)>{{ $unit->unit_name }} ({{ $unit->short_name }})@if ($unit->status !== 'active') — inactive @endif</option>
+                    @endforeach
+                </select>
+                @error('unit_id') <p class="form-error">{{ $message }}</p> @enderror
+            </div>
 
-                    <div class="form-field">
-                        <label for="unit_id" class="form-label">Unit <span class="required" aria-hidden="true">*</span></label>
-                        <select
-                            id="unit_id"
-                            name="unit_id"
-                            class="form-control @error('unit_id') is-invalid @enderror"
-                            required
-                        >
-                            <option value="" disabled>Select a unit</option>
-                            @foreach ($units as $unit)
-                                <option value="{{ $unit->id }}" @selected((int) $value('unit_id') === $unit->id)>{{ $unit->unit_name }} ({{ $unit->short_name }})@if ($unit->status !== 'active') — inactive @endif</option>
-                            @endforeach
-                        </select>
-                        @error('unit_id') <p class="form-error">{{ $message }}</p> @enderror
-                    </div>
-                </div>
-            </section>
-
-            <section class="form-section">
-                <div class="form-section-heading">
-                    <h2 class="form-section-title">Pricing &amp; stock</h2>
-                    <p class="form-section-subtitle">Amounts are stored with two decimals; quantities with three.</p>
-                </div>
-
-                <div class="form-grid">
-                    <div class="form-field">
-                        <label for="purchase_price" class="form-label">Purchase price <span class="required" aria-hidden="true">*</span></label>
-                        <input
-                            type="number"
-                            id="purchase_price"
-                            name="purchase_price"
-                            class="form-control @error('purchase_price') is-invalid @enderror"
-                            value="{{ $value('purchase_price') }}"
-                            step="0.01"
-                            min="0"
-                            inputmode="decimal"
-                            required
-                        >
-                        @error('purchase_price') <p class="form-error">{{ $message }}</p> @enderror
-                    </div>
-
-                    <div class="form-field">
-                        <label for="sale_price" class="form-label">Sale price <span class="required" aria-hidden="true">*</span></label>
-                        <input
-                            type="number"
-                            id="sale_price"
-                            name="sale_price"
-                            class="form-control @error('sale_price') is-invalid @enderror"
-                            value="{{ $value('sale_price') }}"
-                            step="0.01"
-                            min="0"
-                            inputmode="decimal"
-                            required
-                        >
-                        @error('sale_price') <p class="form-error">{{ $message }}</p> @enderror
-                    </div>
-
-                    <div class="form-field">
-                        <label for="minimum_stock" class="form-label">Minimum stock alert</label>
-                        <input
-                            type="number"
-                            id="minimum_stock"
-                            name="minimum_stock"
-                            class="form-control @error('minimum_stock') is-invalid @enderror"
-                            value="{{ $value('minimum_stock', 0) }}"
-                            step="0.001"
-                            min="0"
-                            inputmode="decimal"
-                        >
-                        @error('minimum_stock') <p class="form-error">{{ $message }}</p> @else <p class="form-help">Low-stock warning threshold.</p> @enderror
-                    </div>
-
-                    <div class="form-field">
-                        @if ($isEdit)
-                            <span class="form-label">Opening stock</span>
-                            <div class="form-control form-control-static">
-                                {{ number_format((float) $product->opening_stock, 3) }} {{ $product->unit?->unit_name }}
-                            </div>
-                            <p class="form-help">Locked after creation to preserve stock history.</p>
-                        @else
-                            <label for="opening_stock" class="form-label">Opening stock</label>
-                            <input
-                                type="number"
-                                id="opening_stock"
-                                name="opening_stock"
-                                class="form-control @error('opening_stock') is-invalid @enderror"
-                                value="{{ $value('opening_stock', 0) }}"
-                                step="0.001"
-                                min="0"
-                                inputmode="decimal"
-                            >
-                            @error('opening_stock') <p class="form-error">{{ $message }}</p> @else <p class="form-help">Initial quantity; recorded once as an opening movement.</p> @enderror
-                        @endif
-                    </div>
-
-                    <div class="form-field form-field--wide">
-                        <label for="description" class="form-label">Description</label>
-                        <textarea
-                            id="description"
-                            name="description"
-                            class="form-control @error('description') is-invalid @enderror"
-                            rows="4"
-                            maxlength="1000"
-                            placeholder="Optional notes about this product"
-                        >{{ $value('description') }}</textarea>
-                        @error('description') <p class="form-error">{{ $message }}</p> @enderror
-                    </div>
-                </div>
-            </section>
+            <div class="form-field">
+                <label for="sku" class="form-label">Item code</label>
+                <input
+                    type="text"
+                    id="sku"
+                    class="form-control form-control-static"
+                    value="{{ $isEdit ? $product->sku : 'Auto on save' }}"
+                    readonly
+                    tabindex="-1"
+                    aria-readonly="true"
+                >
+            </div>
         </div>
 
-        <aside class="product-form-side">
-            <section class="form-section">
-                <div class="form-section-heading">
-                    <h2 class="form-section-title">Product image</h2>
-                    <p class="form-section-subtitle">JPG, PNG or WEBP up to 2 MB.</p>
-                </div>
+        <div class="product-grid product-grid--4">
+            <div class="form-field">
+                <label for="purchase_price" class="form-label">Purchase price <span class="required" aria-hidden="true">*</span></label>
+                <input
+                    type="number"
+                    id="purchase_price"
+                    name="purchase_price"
+                    class="form-control @error('purchase_price') is-invalid @enderror"
+                    value="{{ $value('purchase_price') }}"
+                    step="0.01"
+                    min="0"
+                    placeholder="0.00"
+                    inputmode="decimal"
+                    required
+                >
+                @error('purchase_price') <p class="form-error">{{ $message }}</p> @enderror
+            </div>
 
-                <div class="image-upload">
-                    <img
-                        id="imagePreview"
-                        class="image-preview"
-                        src="{{ $product->image_url ?: asset('assets/images/product-placeholder.svg') }}"
-                        data-placeholder="{{ asset('assets/images/product-placeholder.svg') }}"
-                        alt="Product image preview"
-                    >
-                    <label for="product_image" class="btn btn-outline btn-sm image-upload-btn">Choose image</label>
+            <div class="form-field">
+                <label for="sale_price" class="form-label">Sale price <span class="required" aria-hidden="true">*</span></label>
+                <input
+                    type="number"
+                    id="sale_price"
+                    name="sale_price"
+                    class="form-control @error('sale_price') is-invalid @enderror"
+                    value="{{ $value('sale_price') }}"
+                    step="0.01"
+                    min="0"
+                    placeholder="0.00"
+                    inputmode="decimal"
+                    required
+                >
+                @error('sale_price') <p class="form-error">{{ $message }}</p> @enderror
+            </div>
+
+            <div class="form-field">
+                @if ($isEdit)
+                    <span class="form-label">Opening stock</span>
+                    <div class="form-control form-control-static" title="Locked after creation">
+                        {{ number_format((float) $product->opening_stock, 3) }} {{ $product->unit?->short_name ?? $product->unit?->unit_name }}
+                    </div>
+                @else
+                    <label for="opening_stock" class="form-label">Opening stock</label>
                     <input
-                        type="file"
-                        id="product_image"
-                        name="product_image"
-                        class="sr-only"
-                        accept="image/jpeg,image/png,image/webp"
+                        type="number"
+                        id="opening_stock"
+                        name="opening_stock"
+                        class="form-control @error('opening_stock') is-invalid @enderror"
+                        value="{{ $value('opening_stock', 0) }}"
+                        step="0.001"
+                        min="0"
+                        inputmode="decimal"
                     >
-                    <p class="form-help" id="imageFileName">No file selected</p>
-                    @error('product_image') <p class="form-error">{{ $message }}</p> @enderror
+                    @error('opening_stock') <p class="form-error">{{ $message }}</p> @enderror
+                @endif
+            </div>
 
-                    @if ($isEdit && $product->product_image)
-                        <label class="checkbox-field">
-                            <input type="checkbox" name="remove_image" value="1" class="js-remove-image">
-                            <span>Remove current image</span>
-                        </label>
-                    @endif
-                </div>
-            </section>
+            <div class="form-field">
+                <label for="minimum_stock" class="form-label">Min. stock alert</label>
+                <input
+                    type="number"
+                    id="minimum_stock"
+                    name="minimum_stock"
+                    class="form-control @error('minimum_stock') is-invalid @enderror"
+                    value="{{ $value('minimum_stock', 0) }}"
+                    step="0.001"
+                    min="0"
+                    inputmode="decimal"
+                >
+                @error('minimum_stock') <p class="form-error">{{ $message }}</p> @enderror
+            </div>
+        </div>
 
-            <section class="form-section">
-                <div class="form-section-heading">
-                    <h2 class="form-section-title">Status</h2>
-                </div>
+        @if ($isEdit)
+            <div class="product-grid product-grid--edit-meta">
                 <div class="form-field">
-                    <label for="status" class="form-label">Product status</label>
+                    <label for="description" class="form-label">Description</label>
+                    <input
+                        type="text"
+                        id="description"
+                        name="description"
+                        class="form-control @error('description') is-invalid @enderror"
+                        value="{{ $value('description') }}"
+                        maxlength="1000"
+                        placeholder="Optional notes"
+                    >
+                    @error('description') <p class="form-error">{{ $message }}</p> @enderror
+                </div>
+
+                <div class="form-field">
+                    <label for="status" class="form-label">Status</label>
                     <select id="status" name="status" class="form-control @error('status') is-invalid @enderror">
                         <option value="active" @selected($value('status') === 'active')>Active</option>
                         <option value="inactive" @selected($value('status') === 'inactive')>Inactive</option>
                     </select>
-                    @error('status') <p class="form-error">{{ $message }}</p> @else <p class="form-help">Inactive products stay in the catalogue but are not offered for sale.</p> @enderror
+                    @error('status') <p class="form-error">{{ $message }}</p> @enderror
                 </div>
-            </section>
 
-            @if ($isEdit)
-                <section class="form-section stock-summary">
-                    <div class="form-section-heading">
-                        <h2 class="form-section-title">Current stock</h2>
-                        <p class="form-section-subtitle">Read-only inventory position.</p>
+                <div class="form-field">
+                    <span class="form-label">On hand</span>
+                    <div class="form-control form-control-static">
+                        {{ number_format((float) ($product->stock?->quantity ?? 0), 3) }} {{ $product->unit?->short_name ?? '' }}
                     </div>
-                    <dl class="stock-summary-list">
-                        <div>
-                            <dt>On hand</dt>
-                            <dd>{{ number_format((float) ($product->stock?->quantity ?? 0), 3) }}</dd>
-                        </div>
-                        <div>
-                            <dt>Opening</dt>
-                            <dd>{{ number_format((float) $product->opening_stock, 3) }}</dd>
-                        </div>
-                        <div>
-                            <dt>Minimum</dt>
-                            <dd>{{ number_format((float) $product->minimum_stock, 3) }}</dd>
-                        </div>
-                    </dl>
-                </section>
-            @endif
-        </aside>
+                </div>
+            </div>
+        @else
+            <div class="form-field">
+                <label for="description" class="form-label">Description</label>
+                <input
+                    type="text"
+                    id="description"
+                    name="description"
+                    class="form-control @error('description') is-invalid @enderror"
+                    value="{{ $value('description') }}"
+                    maxlength="1000"
+                    placeholder="Optional notes about this product"
+                >
+                @error('description') <p class="form-error">{{ $message }}</p> @enderror
+            </div>
+        @endif
     </div>
 
-    <div class="form-footer">
-        <a href="{{ route('products.index') }}" class="btn btn-outline">Cancel</a>
-        <button type="submit" class="btn btn-primary js-submit-btn">
+    <div class="form-footer form-footer--compact">
+        <a href="{{ route('products.index') }}" class="btn btn-outline btn-sm">Cancel</a>
+        <button type="submit" class="btn btn-primary btn-sm js-submit-btn">
             <span class="submit-label">{{ $isEdit ? 'Save changes' : 'Create product' }}</span>
         </button>
     </div>

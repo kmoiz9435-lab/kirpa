@@ -6,6 +6,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class Purchase extends Model
 {
@@ -22,11 +23,17 @@ class Purchase extends Model
     protected $fillable = [
         'invoice_number',
         'party_id',
+        'broker_id',
+        'broker_commission_type',
+        'broker_commission_rate',
+        'broker_commission_amount',
         'purchase_date',
         'subtotal',
         'discount_type',
         'discount_value',
         'discount_amount',
+        'freight_charges',
+        'other_charges',
         'grand_total',
         'paid_amount',
         'due_amount',
@@ -42,14 +49,28 @@ class Purchase extends Model
         'subtotal' => 'decimal:2',
         'discount_value' => 'decimal:2',
         'discount_amount' => 'decimal:2',
+        'freight_charges' => 'decimal:2',
+        'other_charges' => 'decimal:2',
         'grand_total' => 'decimal:2',
         'paid_amount' => 'decimal:2',
         'due_amount' => 'decimal:2',
+        'broker_commission_rate' => 'decimal:4',
+        'broker_commission_amount' => 'decimal:2',
     ];
 
     public function party(): BelongsTo
     {
         return $this->belongsTo(Party::class);
+    }
+
+    public function broker(): BelongsTo
+    {
+        return $this->belongsTo(Broker::class);
+    }
+
+    public function brokerCommission(): HasOne
+    {
+        return $this->hasOne(BrokerCommission::class, 'purchase_id');
     }
 
     public function items(): HasMany

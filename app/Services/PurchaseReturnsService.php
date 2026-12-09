@@ -414,5 +414,9 @@ class PurchaseReturnsService
 
             $item->update(['returned_quantity' => round($itemReturned, 3)]);
         }
+
+        if ($purchase->broker_id && \Illuminate\Support\Facades\Schema::hasTable('broker_commissions')) {
+            app(BrokerCommissionService::class)->syncAfterReturn($purchase->fresh(), \App\Models\BrokerCommission::SOURCE_PURCHASE, auth()->id());
+        }
     }
 }

@@ -11,7 +11,7 @@ use Illuminate\Support\Str;
 class RolesAndPermissionsSeeder extends Seeder
 {
     public const MODULES = [
-        'Dashboard', 'Products', 'Categories', 'Units', 'Parties', 'Purchases', 'Sales', 'Stock',
+        'Dashboard', 'Products', 'Categories', 'Units', 'Parties', 'Brokers', 'Purchases', 'Sales', 'Stock',
         'Payments', 'Party Ledger', 'Accounting', 'Reports', 'User Management', 'Settings',
     ];
 
@@ -47,10 +47,10 @@ class RolesAndPermissionsSeeder extends Seeder
         }
 
         // Convenience subsets for non-admin roles
-        $this->grant('manager', ['dashboard','products','categories','units','parties','purchases','sales','stock','payments','party-ledger','accounting','reports'], $permissionIds);
-        $this->grant('accountant', ['dashboard','purchases','sales','payments','party-ledger','accounting','reports'], $permissionIds);
-        $this->grant('sales-staff', ['dashboard','sales','parties','products','payments'], $permissionIds);
-        $this->grant('purchase-staff', ['dashboard','purchases','parties','products','payments'], $permissionIds);
+        $this->grant('manager', ['dashboard','products','categories','units','parties','brokers','purchases','sales','stock','payments','party-ledger','accounting','reports'], $permissionIds);
+        $this->grant('accountant', ['dashboard','brokers','purchases','sales','payments','party-ledger','accounting','reports'], $permissionIds);
+        $this->grant('sales-staff', ['dashboard','sales','parties','brokers','products','payments'], $permissionIds);
+        $this->grant('purchase-staff', ['dashboard','purchases','parties','brokers','products','payments'], $permissionIds);
         $this->grant('inventory-staff', ['dashboard','products','categories','units','stock'], $permissionIds);
     }
 

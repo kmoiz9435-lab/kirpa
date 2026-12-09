@@ -20,6 +20,7 @@ class UpdatePartyRequest extends FormRequest
             'whatsapp' => $this->filled('whatsapp') ? trim((string) $this->input('whatsapp')) : null,
             'email' => $this->filled('email') ? trim((string) $this->input('email')) : null,
             'city' => $this->filled('city') ? trim((string) $this->input('city')) : null,
+            'status' => $this->filled('status') ? $this->input('status') : ($this->route('party')?->status ?? 'active'),
         ]);
     }
 

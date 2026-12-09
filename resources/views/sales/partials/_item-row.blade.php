@@ -1,32 +1,71 @@
+@php
+    $rowProductId = $item?->product_id ? (int) $item->product_id : null;
+    $rowProduct = $rowProductId ? ($productsById[$rowProductId] ?? null) : null;
+    $fallbackProduct = ($item instanceof \App\Models\SaleItem) ? $item->product : null;
+    $rowProductLabel = $rowProduct
+        ? $rowProduct['label']
+        : ($fallbackProduct ? ($fallbackProduct->product_name . ($fallbackProduct->sku ? ' (' . $fallbackProduct->sku . ')' : '')) : '');
+    $rowUnits = $rowProduct['units'] ?? [];
+    $rowUnitId = $item?->unit_id ? (int) $item->unit_id : ($rowProduct['unit_id'] ?? null);
+    $rowUnitName = $item?->unit_name ?? ($rowProduct['unit_name'] ?? '');
+    $rowQty = $item?->quantity ?? 1;
+    $rowPrice = $item?->sale_price ?? 0;
+    $rowDiscount = $item?->discount ?? 0;
+    $rowTotal = isset($item->total)
+        ? (float) $item->total
+        : max(0, ((float) $rowQty * (float) $rowPrice) - (float) $rowDiscount);
+@endphp
 <tr class="js-item-row" data-index="{{ $index }}">
+    <td class="excel-rownum js-row-num">{{ is_numeric($index) ? ((int) $index + 1) : 1 }}</td>
+    <td class="excel-cell-product">
+        <div class="excel-product-box">
+            <input type="search"
+                   class="form-control excel-input js-product-search"
+                   value="{{ $rowProductLabel }}"
+                   placeholder="Search name, SKU or barcode..."
+                   autocomplete="off"
+                   aria-label="Product">
+            <input type="hidden"
+                   name="items[{{ $index }}][product_id]"
+                   class="js-product-id"
+                   value="{{ $rowProductId ?? '' }}">
+        </div>
+    </td>
     <td>
-        <select class="form-control js-product-select" name="items[{{ $index }}][product_id]" required>
-            <option value="" disabled @selected(! $item || ! $item->product_id)>Select product</option>
-            @foreach ($products as $product)
-                <option
-                    value="{{ $product->id }}"
-                    data-price="{{ $product->sale_price }}"
-                    data-unit="{{ $product->unit?->short_name ?? '' }}"
-                    @selected($item && (int) $item->product_id === $product->id)
-                >{{ $product->product_name }} ({{ $product->sku }})@if ($product->barcode) — {{ $product->barcode }}@endif</option>
-            @endforeach
+        <select name="items[{{ $index }}][unit_id]"
+                class="form-control excel-input js-unit-select"
+                aria-label="Unit">
+            @if ($rowUnits !== [])
+                @foreach ($rowUnits as $u)
+                    <option value="{{ $u['id'] }}"
+                            data-unit-name="{{ $u['name'] }}"
+                            data-factor="{{ $u['factor'] }}"
+                            @selected((int) $rowUnitId === (int) $u['id'])>{{ $u['short'] ?: $u['name'] }}</option>
+                @endforeach
+            @elseif ($rowUnitName !== '')
+                <option value="{{ $rowUnitId ?? '' }}" data-unit-name="{{ $rowUnitName }}" selected>{{ $rowUnitName }}</option>
+            @else
+                <option value="">Unit</option>
+            @endif
         </select>
-    </td>
-    <td class="text-center"><span class="item-unit js-item-unit">{{ $item?->product?->unit?->short_name ?? '' }}</span></td>
-    <td>
-        <input type="number" name="items[{{ $index }}][quantity]" class="form-control js-qty"
-               value="{{ $item ? $item->quantity : 1 }}" step="0.001" min="0.001" required inputmode="decimal">
+        <input type="hidden" name="items[{{ $index }}][unit_name]" class="js-unit-name" value="{{ $rowUnitName }}">
     </td>
     <td>
-        <input type="number" name="items[{{ $index }}][sale_price]" class="form-control js-price"
-               value="{{ $item ? $item->sale_price : 0 }}" step="0.01" min="0" required inputmode="decimal">
+        <input type="number" name="items[{{ $index }}][quantity]" class="form-control excel-input excel-num js-qty"
+               value="{{ $rowQty }}" step="0.001" min="0.001" required inputmode="decimal" aria-label="Quantity">
     </td>
     <td>
-        <input type="number" name="items[{{ $index }}][discount]" class="form-control js-discount"
-               value="{{ $item ? $item->discount : 0 }}" step="0.01" min="0" inputmode="decimal">
+        <input type="number" name="items[{{ $index }}][sale_price]" class="form-control excel-input excel-num js-price"
+               value="{{ $rowPrice }}" step="0.01" min="0" required inputmode="decimal" aria-label="Sale price">
     </td>
-    <td class="text-right numeric js-line-total">{{ number_format($item ? (float) $item->total : 0, 2) }}</td>
+    <td>
+        <input type="number" name="items[{{ $index }}][discount]" class="form-control excel-input excel-num js-discount"
+               value="{{ $rowDiscount }}" step="0.01" min="0" inputmode="decimal" aria-label="Item discount">
+    </td>
+    <td class="text-right numeric excel-cell-total">
+        <span class="excel-total-box js-line-total">{{ number_format($rowTotal, 2) }}</span>
+    </td>
     <td class="text-center">
-        <button type="button" class="btn btn-sm btn-danger js-remove-item" aria-label="Remove product row">&times;</button>
+        <button type="button" class="btn btn-sm btn-danger excel-remove-btn js-remove-item" aria-label="Remove product row">&times;</button>
     </td>
 </tr>

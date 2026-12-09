@@ -35,4 +35,9 @@ class CashAccount extends Model
     {
         return $this->hasMany(PurchasePayment::class);
     }
+
+    public function brokerPayments(): HasMany
+    {
+        return $this->hasMany(BrokerPayment::class, 'account_id');
+    }
 }

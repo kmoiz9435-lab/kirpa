@@ -92,6 +92,13 @@ class ProductManagementTest extends TestCase
         $response->assertSee($product->product_name);
         $response->assertSee($product->sku);
         $response->assertSee(route('products.create'), false);
+
+        $kgId = Unit::query()->where('short_name', 'KG')->value('id');
+        $this->get(route('products.create'))
+            ->assertOk()
+            ->assertSee('value="'.$kgId.'" selected', false)
+            ->assertDontSee('id="product_image"', false)
+            ->assertDontSee('Product information');
     }
 
     public function test_product_can_be_created_with_auto_item_code_opening_stock_and_one_real_ledger_entry(): void

@@ -2,10 +2,88 @@
     $isEdit = $sale->exists;
     $value = fn (string $field, mixed $default = null) => old($field, $default ?? $sale->{$field});
     $discountType = (string) $value('discount_type', 'fixed');
+    $brokerCommType = (string) $value('broker_commission_type', 'percent');
+
+    $productCatalogData = $products->map(function ($product) {
+        $baseName = $product->unit?->unit_name ?? 'Unit';
+        $baseShort = $product->unit?->short_name ?? $baseName;
+
+        $units = [];
+        if ($product->unit_id) {
+            $units[] = [
+                'id' => (int) $product->unit_id,
+                'name' => $baseName,
+                'short' => $baseShort,
+                'factor' => 1.0,
+                'is_base' => true,
+            ];
+        }
+
+        foreach (($product->productUnits ?? []) as $extra) {
+            if ($extra->is_base || (int) $extra->unit_id === (int) $product->unit_id) {
+                continue;
+            }
+            $uName = $extra->unit_name ?: ($extra->unit?->unit_name ?? 'Unit');
+            $uShort = $extra->unit_short_name ?: ($extra->unit?->short_name ?? $uName);
+            $factor = (float) $extra->conversion_factor;
+            $units[] = [
+                'id' => (int) $extra->unit_id,
+                'name' => $uName,
+                'short' => $factor > 0 && $factor !== 1.0 ? ($uShort . ' (' . rtrim(rtrim(number_format($factor, 3, '.', ''), '0'), '.') . ' ' . $baseShort . ')') : $uShort,
+                'factor' => $factor,
+                'is_base' => false,
+            ];
+        }
+
+        return [
+            'id' => (int) $product->id,
+            'name' => $product->product_name,
+            'sku' => $product->sku ?? '',
+            'barcode' => $product->barcode ?? '',
+            'price' => (float) $product->sale_price,
+            'stock' => (float) ($product->stock?->quantity ?? 0),
+            'unit_id' => $product->unit_id ? (int) $product->unit_id : null,
+            'unit_name' => $baseName,
+            'unit_short' => $baseShort,
+            'label' => $product->product_name . ' (' . $product->sku . ')' . ($product->barcode ? ' — ' . $product->barcode : ''),
+            'units' => $units,
+        ];
+    })->values();
+
+    $productsById = $productCatalogData->keyBy('id')->all();
+
+    $oldItems = old('items');
+    $rows = is_array($oldItems) && count($oldItems) > 0
+        ? collect(array_values($oldItems))->map(fn ($row) => (object) $row)
+        : $items;
+
+    $partyCatalogData = $parties->map(fn ($party) => [
+        'id' => (int) $party->id,
+        'name' => $party->party_name,
+        'code' => $party->party_code ?? '',
+        'mobile' => $party->mobile ?? '',
+        'label' => $party->party_name . ' (' . $party->party_code . ')',
+    ])->values();
+    $selectedPartyId = $value('party_id') ? (int) $value('party_id') : '';
+    $selectedParty = $selectedPartyId ? $partyCatalogData->firstWhere('id', $selectedPartyId) : null;
+    $selectedPartyLabel = $selectedParty['label'] ?? '';
+
+    $brokerCatalogData = collect($brokers ?? [])->map(fn ($broker) => [
+        'id' => (int) $broker->id,
+        'name' => $broker->broker_name,
+        'code' => $broker->broker_code ?? '',
+        'mobile' => $broker->mobile ?? '',
+        'commission_type' => $broker->commission_type ?? 'percent',
+        'default_commission_rate' => (float) ($broker->default_commission_rate ?? 0),
+        'label' => $broker->broker_name . ' (' . $broker->broker_code . ')',
+    ])->values();
+    $selectedBrokerId = $value('broker_id') ? (int) $value('broker_id') : '';
+    $selectedBroker = $selectedBrokerId ? $brokerCatalogData->firstWhere('id', $selectedBrokerId) : null;
+    $selectedBrokerLabel = $selectedBroker['label'] ?? '';
 @endphp
 
 <form method="POST" action="{{ $isEdit ? route('sales.update', $sale) : route('sales.store') }}"
-      class="sale-form js-sale-form">
+      class="sale-form invoice-form--compact js-sale-form">
     @csrf
     @if ($isEdit)
         @method('PUT')
@@ -13,167 +91,209 @@
 
     @include('sales.partials.flash')
 
-    <div class="sale-form-grid">
-        <div class="sale-form-main">
-            <section class="card" aria-label="Sale header">
-                <div class="card-header">
-                    <div class="card-header-text">
-                        <h2 class="card-title">Invoice Details</h2>
-                        <p class="card-subtitle">Customer, invoice number and sale date.</p>
-                    </div>
-                </div>
-                <div class="card-body">
-                    <div class="form-grid">
-                        <div class="form-field">
-                            <label for="party_id" class="form-label">Customer <span class="required" aria-hidden="true">*</span></label>
-                            <select id="party_id" name="party_id" class="form-control @error('party_id') is-invalid @enderror" required>
-                                <option value="" disabled>Select customer</option>
-                                @foreach ($parties as $party)
-                                    <option value="{{ $party->id }}" @selected((int) $value('party_id') === $party->id)>{{ $party->party_name }} ({{ $party->party_code }})</option>
-                                @endforeach
-                            </select>
-                            @error('party_id') <p class="form-error">{{ $message }}</p> @else <p class="form-help">Active customers and both-type parties only.</p> @enderror
-                        </div>
+    <script type="application/json" id="partyCatalogData">@json($partyCatalogData)</script>
+    <script type="application/json" id="brokerCatalogData">@json($brokerCatalogData)</script>
+    <script type="application/json" id="productCatalogData">@json($productCatalogData)</script>
 
-                        <div class="form-field">
-                            <label for="invoice_number" class="form-label">Invoice number</label>
-                            <div class="form-control form-control-static"><code class="record-code">{{ $sale->invoice_number }}</code></div>
-                            <p class="form-help">Generated automatically and locked.</p>
+    <div class="invoice-form-stack">
+        <section class="card" aria-label="Sale header">
+            <div class="card-body card-body--compact">
+                <div class="invoice-header-row-top">
+                    <div class="form-field">
+                        <label for="partySearch" class="form-label">Customer <span class="required" aria-hidden="true">*</span></label>
+                        <div class="search-combo">
+                            <input type="search" id="partySearch"
+                                   class="form-control search-combo-input js-party-search @error('party_id') is-invalid @enderror"
+                                   value="{{ $selectedPartyLabel }}"
+                                   placeholder="Search customer name, code or mobile..."
+                                   autocomplete="off" required>
+                            <input type="hidden" id="party_id" name="party_id" value="{{ $selectedPartyId }}">
+                            <span class="search-combo-caret" aria-hidden="true">&#9662;</span>
                         </div>
-
-                        <div class="form-field">
-                            <label for="sale_date" class="form-label">Sale date <span class="required" aria-hidden="true">*</span></label>
-                            <input type="date" id="sale_date" name="sale_date"
-                                   class="form-control @error('sale_date') is-invalid @enderror"
-                                   value="{{ $value('sale_date', now()->toDateString()) }}" required>
-                            @error('sale_date') <p class="form-error">{{ $message }}</p> @enderror
-                        </div>
+                        @error('party_id') <p class="form-error">{{ $message }}</p> @enderror
                     </div>
 
-                    <div class="form-field form-field--wide">
+                    <div class="form-field">
+                        <label for="sale_date" class="form-label">Sale date <span class="required" aria-hidden="true">*</span></label>
+                        <input type="date" id="sale_date" name="sale_date"
+                               class="form-control @error('sale_date') is-invalid @enderror"
+                               value="{{ $value('sale_date', now()->toDateString()) }}" required>
+                        @error('sale_date') <p class="form-error">{{ $message }}</p> @enderror
+                    </div>
+
+                    <div class="form-field">
                         <label for="notes" class="form-label">Notes</label>
-                        <textarea id="notes" name="notes" rows="2" maxlength="1000"
-                                  class="form-control @error('notes') is-invalid @enderror"
-                                  placeholder="Optional invoice notes">{{ $value('notes') }}</textarea>
+                        <input type="text" id="notes" name="notes" maxlength="1000"
+                               class="form-control @error('notes') is-invalid @enderror"
+                               value="{{ $value('notes') }}"
+                               placeholder="Optional invoice / gari notes">
                         @error('notes') <p class="form-error">{{ $message }}</p> @enderror
                     </div>
-                </div>
-            </section>
-
-            <section class="card" aria-label="Sale items">
-                <div class="card-header">
-                    <div class="card-header-text">
-                        <h2 class="card-title">Products</h2>
-                        <p class="card-subtitle">Search by name, SKU or barcode, then add each product.</p>
-                    </div>
-                </div>
-
-                <div class="product-picker">
-                    <div class="filter-field filter-field--search">
-                        <label for="productSearch" class="sr-only">Search products</label>
-                        <input type="search" id="productSearch" class="filter-input filter-input--search"
-                               placeholder="Search product name, SKU or barcode" autocomplete="off">
-                    </div>
-                    <select id="productResults" class="form-control product-results" size="4" aria-label="Matching products"></select>
-                    <button type="button" class="btn btn-outline btn-sm" id="addProductBtn">Add selected product</button>
-                </div>
-
-                <select id="productCatalog" hidden aria-hidden="true">
-                    @foreach ($products as $product)
-                        <option value="{{ $product->id }}"
-                                data-price="{{ $product->sale_price }}"
-                                data-unit="{{ $product->unit?->short_name ?? '' }}"
-                                data-label="{{ $product->product_name }} ({{ $product->sku }})@if ($product->barcode) — {{ $product->barcode }}@endif">
-                            {{ $product->product_name }} ({{ $product->sku }})
-                        </option>
-                    @endforeach
-                </select>
-
-                <div class="table-responsive">
-                    <table class="data-table item-table">
-                        <thead>
-                            <tr>
-                                <th scope="col">Product</th>
-                                <th scope="col">Unit</th>
-                                <th scope="col">Quantity</th>
-                                <th scope="col">Sale Price</th>
-                                <th scope="col">Item Discount</th>
-                                <th scope="col" class="text-right">Line Total</th>
-                                <th scope="col" class="col-remove">&nbsp;</th>
-                            </tr>
-                        </thead>
-                        <tbody id="itemRows">
-                            @forelse ($items as $index => $item)
-                                @include('sales.partials._item-row', ['index' => $index, 'item' => $item])
-                            @empty
-                                @include('sales.partials._item-row', ['index' => 0, 'item' => null])
-                            @endforelse
-                        </tbody>
-                    </table>
-                </div>
-                @error('items') <p class="form-error item-error">{{ $message }}</p> @enderror
-
-                <template id="itemRowTemplate">
-                    @include('sales.partials._item-row', ['index' => '__INDEX__', 'item' => null])
-                </template>
-            </section>
-        </div>
-
-        <aside class="sale-form-side">
-            <section class="card" aria-label="Sale totals">
-                <div class="card-header">
-                    <div class="card-header-text">
-                        <h2 class="card-title">Totals &amp; Payment</h2>
-                        <p class="card-subtitle">Recalculated from the product rows.</p>
-                    </div>
-                </div>
-                <div class="card-body">
-                    <dl class="total-list">
-                        <div><dt>Subtotal</dt><dd id="summarySubtotal">0.00</dd></div>
-                    </dl>
 
                     <div class="form-field">
-                        <label for="discount_type" class="form-label">Discount type</label>
-                        <select id="discount_type" name="discount_type" class="form-control js-discount-type">
-                            <option value="fixed" @selected($discountType === 'fixed')>Fixed amount</option>
-                            <option value="percent" @selected($discountType === 'percent')>Percentage</option>
+                        <span class="form-label">Invoice #</span>
+                        <div class="form-control form-control-static invoice-code-box">
+                            <code class="record-code">{{ $sale->invoice_number }}</code>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="form-grid form-grid--3 invoice-broker-row">
+                    <div class="form-field">
+                        <label for="brokerSearch" class="form-label">Broker (Optional)</label>
+                        <div class="search-combo">
+                            <input type="search" id="brokerSearch"
+                                   class="form-control search-combo-input js-broker-search @error('broker_id') is-invalid @enderror"
+                                   value="{{ $selectedBrokerLabel }}"
+                                   placeholder="Search broker or leave blank..."
+                                   autocomplete="off">
+                            <input type="hidden" id="broker_id" name="broker_id" value="{{ $selectedBrokerId }}">
+                            <span class="search-combo-caret" aria-hidden="true">&#9662;</span>
+                        </div>
+                        @error('broker_id') <p class="form-error">{{ $message }}</p> @enderror
+                    </div>
+
+                    <div class="form-field">
+                        <label for="broker_commission_type" class="form-label">Commission type</label>
+                        <select id="broker_commission_type" name="broker_commission_type" class="form-control js-broker-type @error('broker_commission_type') is-invalid @enderror">
+                            <option value="percent" @selected($brokerCommType === 'percent')>Percentage (%)</option>
+                            <option value="fixed" @selected($brokerCommType === 'fixed')>Fixed amount</option>
+                            <option value="per_unit" @selected($brokerCommType === 'per_unit')>Per unit</option>
                         </select>
+                        @error('broker_commission_type') <p class="form-error">{{ $message }}</p> @enderror
                     </div>
 
                     <div class="form-field">
-                        <label for="discount_value" class="form-label">Discount value</label>
-                        <input type="number" id="discount_value" name="discount_value"
-                               class="form-control js-discount-value @error('discount_value') is-invalid @enderror"
-                               value="{{ $value('discount_value', 0) }}" step="0.01" min="0" inputmode="decimal">
-                        @error('discount_value') <p class="form-error">{{ $message }}</p> @enderror
+                        <label for="broker_commission_rate" class="form-label">Commission rate</label>
+                        <input type="number" id="broker_commission_rate" name="broker_commission_rate"
+                               class="form-control js-broker-rate @error('broker_commission_rate') is-invalid @enderror"
+                               value="{{ $value('broker_commission_rate', 0) }}" step="0.01" min="0" inputmode="decimal">
+                        @error('broker_commission_rate') <p class="form-error">{{ $message }}</p> @enderror
                     </div>
-
-                    <dl class="total-list total-list--result">
-                        <div><dt>Discount</dt><dd id="summaryDiscount">0.00</dd></div>
-                        <div class="total-grand"><dt>Grand total</dt><dd id="summaryGrandTotal">0.00</dd></div>
-                    </dl>
-
-                    <div class="form-field">
-                        <label for="paid_amount" class="form-label">Paid amount</label>
-                        <input type="number" id="paid_amount" name="paid_amount"
-                               class="form-control js-paid @error('paid_amount') is-invalid @enderror"
-                               value="{{ $value('paid_amount', 0) }}" step="0.01" min="0" inputmode="decimal">
-                        @error('paid_amount') <p class="form-error">{{ $message }}</p> @else <p class="form-help">Leave as 0 for a credit sale.</p> @enderror
-                    </div>
-
-                    <dl class="total-list total-list--result">
-                        <div><dt>Due amount</dt><dd id="summaryDue">0.00</dd></div>
-                        <div><dt>Payment status</dt><dd><span id="summaryPaymentStatus" class="pay-badge pay-badge--unpaid">Unpaid</span></dd></div>
-                    </dl>
                 </div>
-            </section>
-        </aside>
-    </div>
+            </div>
+        </section>
 
-    <div class="form-footer">
-        <a href="{{ route('sales.index') }}" class="btn btn-outline">Cancel</a>
-        <button type="submit" class="btn btn-primary js-submit-btn">
-            <span class="submit-label">{{ $isEdit ? 'Save changes' : 'Record sale' }}</span>
-        </button>
+        <section class="card" aria-label="Sale items">
+            <div class="table-responsive excel-table-wrap">
+                <table class="data-table item-table excel-item-table">
+                    <thead>
+                        <tr>
+                            <th scope="col" class="col-rownum text-center">#</th>
+                            <th scope="col" class="col-product">Product</th>
+                            <th scope="col" class="col-unit">Unit</th>
+                            <th scope="col" class="col-qty">Quantity</th>
+                            <th scope="col" class="col-price">Sale Price</th>
+                            <th scope="col" class="col-discount">Item Discount</th>
+                            <th scope="col" class="col-total text-right">Line Total</th>
+                            <th scope="col" class="col-remove">&nbsp;</th>
+                        </tr>
+                    </thead>
+                    <tbody id="itemRows">
+                        @forelse ($rows as $index => $item)
+                            @include('sales.partials._item-row', ['index' => $index, 'item' => $item, 'productsById' => $productsById])
+                        @empty
+                            @include('sales.partials._item-row', ['index' => 0, 'item' => null, 'productsById' => $productsById])
+                        @endforelse
+                    </tbody>
+                </table>
+            </div>
+            @error('items') <p class="form-error item-error">{{ $message }}</p> @enderror
+
+            <div class="excel-sheet-bar">
+                <button type="button" class="btn btn-outline btn-sm" id="addRowBtn">+ Add row</button>
+                <span class="excel-sheet-hint">Search name, SKU or barcode inside Product &middot; Press Enter to move or add next row</span>
+            </div>
+
+            <template id="itemRowTemplate">
+                @include('sales.partials._item-row', ['index' => '__INDEX__', 'item' => null, 'productsById' => $productsById])
+            </template>
+        </section>
+
+        <section class="card sale-totals-footer" aria-label="Sale totals">
+            <div class="card-body card-body--compact">
+                <div class="sale-footer-layout">
+                    <div class="sale-footer-inputs">
+                        <div class="form-field">
+                            <label for="discount_type" class="form-label">Discount type</label>
+                            <select id="discount_type" name="discount_type" class="form-control js-discount-type">
+                                <option value="fixed" @selected($discountType === 'fixed')>Fixed amount</option>
+                                <option value="percent" @selected($discountType === 'percent')>Percentage (%)</option>
+                            </select>
+                        </div>
+
+                        <div class="form-field">
+                            <label for="discount_value" class="form-label">Discount value</label>
+                            <input type="number" id="discount_value" name="discount_value"
+                                   class="form-control js-discount-value @error('discount_value') is-invalid @enderror"
+                                   value="{{ $value('discount_value', 0) }}" step="0.01" min="0" inputmode="decimal">
+                            @error('discount_value') <p class="form-error">{{ $message }}</p> @enderror
+                        </div>
+
+                        <div class="form-field">
+                            <label for="freight_charges" class="form-label">Freight charges</label>
+                            <input type="number" id="freight_charges" name="freight_charges"
+                                   class="form-control js-freight-charges @error('freight_charges') is-invalid @enderror"
+                                   value="{{ $value('freight_charges', 0) }}" step="0.01" min="0" inputmode="decimal">
+                            @error('freight_charges') <p class="form-error">{{ $message }}</p> @enderror
+                        </div>
+
+                        <div class="form-field">
+                            <label for="other_charges" class="form-label">Other charges</label>
+                            <input type="number" id="other_charges" name="other_charges"
+                                   class="form-control js-other-charges @error('other_charges') is-invalid @enderror"
+                                   value="{{ $value('other_charges', 0) }}" step="0.01" min="0" inputmode="decimal">
+                            @error('other_charges') <p class="form-error">{{ $message }}</p> @enderror
+                        </div>
+
+                        <div class="form-field">
+                            <label for="paid_amount" class="form-label">Paid amount (0 = credit)</label>
+                            <input type="number" id="paid_amount" name="paid_amount"
+                                   class="form-control js-paid @error('paid_amount') is-invalid @enderror"
+                                   value="{{ $value('paid_amount', 0) }}" step="0.01" min="0" inputmode="decimal">
+                            @error('paid_amount') <p class="form-error">{{ $message }}</p> @enderror
+                        </div>
+                    </div>
+
+                    <div class="sale-footer-summary">
+                        <div class="summary-chip">
+                            <span>Subtotal</span>
+                            <strong id="summarySubtotal">0.00</strong>
+                        </div>
+                        <div class="summary-chip">
+                            <span>Discount</span>
+                            <strong id="summaryDiscount">0.00</strong>
+                        </div>
+                        <div class="summary-chip">
+                            <span>Charges</span>
+                            <strong id="summaryCharges">{{ number_format((float) $value('freight_charges', 0) + (float) $value('other_charges', 0), 2) }}</strong>
+                        </div>
+                        <div class="summary-chip summary-chip--primary">
+                            <span>Grand total</span>
+                            <strong id="summaryGrandTotal">0.00</strong>
+                        </div>
+                        <div class="summary-chip">
+                            <span>Due amount</span>
+                            <strong id="summaryDue">0.00</strong>
+                        </div>
+                        <div class="summary-chip">
+                            <span>Broker comm.</span>
+                            <strong id="summaryBrokerCommission">{{ number_format((float) ($sale->broker_commission_amount ?? 0), 2) }}</strong>
+                        </div>
+                        <div class="summary-chip summary-chip--status">
+                            <span>Status</span>
+                            <span id="summaryPaymentStatus" class="pay-badge pay-badge--unpaid">Unpaid</span>
+                        </div>
+                    </div>
+
+                    <div class="sale-footer-actions">
+                        <a href="{{ route('sales.index') }}" class="btn btn-outline btn-sm">Cancel</a>
+                        <button type="submit" class="btn btn-primary btn-sm js-submit-btn">
+                            <span class="submit-label">{{ $isEdit ? 'Save changes' : 'Record sale' }}</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
     </div>
 </form>

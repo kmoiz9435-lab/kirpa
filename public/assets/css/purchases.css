@@ -285,6 +285,163 @@
     align-items: start;
 }
 
+.purchase-compact-header .page-header {
+    margin-bottom: 12px;
+}
+
+.purchase-form-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.purchase-header-row-top {
+    display: grid;
+    grid-template-columns: minmax(210px, 1.45fr) minmax(145px, 0.9fr) minmax(180px, 1.35fr) 138px;
+    gap: 10px 12px;
+    align-items: end;
+}
+
+.purchase-broker-row {
+    margin-top: 10px;
+}
+
+.invoice-code-box {
+    min-height: 34px !important;
+    padding: 4px 10px !important;
+    justify-content: center;
+}
+
+.search-combo {
+    position: relative;
+}
+
+.search-combo-input {
+    padding-right: 26px !important;
+}
+
+.search-combo-caret {
+    position: absolute;
+    right: 9px;
+    top: 50%;
+    transform: translateY(-50%);
+    font-size: 0.72rem;
+    color: var(--text-muted);
+    pointer-events: none;
+}
+
+.purchase-form--compact .card-header--compact {
+    padding: 10px 16px;
+}
+
+.purchase-form--compact .card-body--compact {
+    padding: 12px 16px;
+}
+
+.purchase-form--compact .form-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px 12px;
+}
+
+.purchase-form--compact .form-grid--3 {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.purchase-form--compact .form-field {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+}
+
+.purchase-form--compact .form-label {
+    font-size: 0.75rem;
+}
+
+.purchase-form--compact .form-control {
+    min-height: 34px;
+    padding: 5px 9px;
+    font-size: 0.82rem;
+}
+
+.purchase-form--compact textarea.form-control--textarea-compact {
+    min-height: 34px;
+    height: 34px;
+    padding: 6px 9px;
+    overflow-y: hidden;
+}
+
+.product-picker--compact {
+    padding: 10px 16px;
+    gap: 10px;
+}
+
+.product-results--compact {
+    height: 52px;
+}
+
+.purchase-footer-layout {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 14px 18px;
+}
+
+.purchase-footer-inputs {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(112px, 145px));
+    gap: 10px 10px;
+    flex: 0 1 auto;
+}
+
+.purchase-footer-summary {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px 16px;
+    padding: 8px 14px;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-sm);
+    background-color: var(--bg-subtle);
+    flex: 1 1 auto;
+}
+
+.summary-chip {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 72px;
+}
+
+.summary-chip > span:first-child {
+    font-size: 0.7rem;
+    font-weight: 600;
+    color: var(--text-muted);
+    white-space: nowrap;
+}
+
+.summary-chip strong {
+    font-size: 0.92rem;
+    font-weight: 700;
+    color: var(--text-primary);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.summary-chip--primary strong {
+    font-size: 1.05rem;
+    color: var(--color-primary);
+}
+
+.purchase-footer-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+}
+
 .purchase-form-main,
 .purchase-form-side {
     display: flex;
@@ -384,38 +541,247 @@ textarea.form-control {
     height: 84px;
 }
 
-.item-table {
-    min-width: 700px;
+.excel-table-wrap {
+    overflow-x: auto;
 }
 
-.item-table thead th {
-    padding: 9px 10px;
+.excel-item-table {
+    min-width: 760px;
+    border-collapse: collapse;
+    table-layout: fixed;
+}
+
+.excel-item-table thead th {
+    padding: 8px 8px;
     font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--text-secondary);
+    background-color: #f8fafc;
+    border-bottom: 1px solid #cbd5e1;
+    border-right: 1px solid #e2e8f0;
 }
 
-.item-table tbody td {
-    padding: 8px 10px;
-    border-bottom: 1px solid #f1f5f9;
+.excel-item-table thead th:last-child {
+    border-right: 0;
 }
 
-.item-table .form-control {
-    min-height: 34px;
-    padding: 6px 8px;
-    font-size: 0.8rem;
+.excel-item-table tbody td {
+    padding: 4px 5px;
+    border-bottom: 1px solid #cbd5e1;
+    border-right: 1px solid #e2e8f0;
+    background-color: #fff;
+    vertical-align: middle;
 }
 
-.item-unit {
-    font-size: 0.78rem;
+.excel-item-table tbody td:last-child {
+    border-right: 0;
+}
+
+.excel-item-table tbody tr:hover td {
+    background-color: #f8fafc;
+}
+
+.excel-item-table .col-rownum {
+    width: 38px;
+}
+
+.excel-item-table .col-product {
+    width: 34%;
+    min-width: 240px;
+}
+
+.excel-item-table .col-unit {
+    width: 122px;
+}
+
+.excel-item-table .col-qty {
+    width: 96px;
+}
+
+.excel-item-table .col-price {
+    width: 118px;
+}
+
+.excel-item-table .col-discount {
+    width: 108px;
+}
+
+.excel-item-table .col-total {
+    width: 114px;
+}
+
+.excel-item-table .col-remove {
+    width: 42px;
+}
+
+.excel-rownum {
+    text-align: center;
+    font-size: 0.76rem;
+    font-weight: 600;
+    color: var(--text-muted);
+    background-color: #f8fafc !important;
+    font-variant-numeric: tabular-nums;
+}
+
+.excel-product-box {
+    position: relative;
+}
+
+.excel-item-table .excel-input {
+    width: 100%;
+    height: 32px;
+    min-height: 32px;
+    padding: 4px 8px;
+    border: 1px solid #cbd5e1;
+    border-radius: 4px;
+    background-color: #fff;
+    font-size: 0.82rem;
+    color: var(--text-primary);
+    box-shadow: none;
+}
+
+.excel-item-table .excel-input:focus {
+    outline: none;
+    border-color: var(--color-primary);
+    box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.16);
+}
+
+.excel-item-table .excel-num {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+}
+
+.excel-cell-total {
+    background-color: #f8fafc !important;
+}
+
+.excel-total-box {
+    display: block;
+    width: 100%;
+    padding: 5px 8px;
+    border: 1px solid #e2e8f0;
+    border-radius: 4px;
+    background-color: #f8fafc;
+    font-size: 0.82rem;
+    font-weight: 700;
+    color: var(--text-primary);
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+}
+
+.excel-remove-btn {
+    width: 30px;
+    height: 30px;
+    padding: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.excel-sheet-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 8px 12px;
+    background-color: #f8fafc;
+    border-top: 1px solid #e2e8f0;
+}
+
+.excel-sheet-hint {
+    font-size: 0.74rem;
     color: var(--text-muted);
 }
 
-.js-line-total {
-    font-weight: 700;
+.excel-product-menu {
+    position: fixed;
+    z-index: 1600;
+    overflow-y: auto;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    background-color: #fff;
+    box-shadow: 0 12px 28px rgba(15, 23, 42, 0.16);
+    padding: 4px;
+}
+
+.excel-product-option {
+    width: 100%;
+    border: 0;
+    border-radius: 4px;
+    background: transparent;
+    padding: 7px 9px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    text-align: left;
+    cursor: pointer;
     color: var(--text-primary);
 }
 
-.item-table .col-remove {
-    width: 52px;
+.excel-product-option:hover,
+.excel-product-option.is-active {
+    background-color: #eff6ff;
+}
+
+.excel-product-option.is-selected {
+    background-color: #dbeafe;
+}
+
+.excel-option-main {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    min-width: 0;
+}
+
+.excel-option-main strong {
+    font-size: 0.82rem;
+    font-weight: 600;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.excel-option-meta {
+    font-size: 0.72rem;
+    color: var(--text-muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.excel-option-side {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+}
+
+.excel-option-tag {
+    padding: 1px 6px;
+    border-radius: 999px;
+    background-color: #f1f5f9;
+    color: var(--text-muted);
+    font-size: 0.68rem;
+    font-weight: 600;
+}
+
+.excel-option-price {
+    font-size: 0.76rem;
+    font-weight: 600;
+    color: var(--color-primary);
+    font-variant-numeric: tabular-nums;
+}
+
+.excel-product-empty {
+    padding: 10px 12px;
+    font-size: 0.8rem;
+    color: var(--text-muted);
+    text-align: center;
 }
 
 .total-list {
@@ -603,10 +969,30 @@ textarea.form-control {
    Responsive behaviour
    -------------------------------------------------------------------------- */
 
+@media (max-width: 1279px) {
+    .purchase-footer-inputs {
+        grid-template-columns: repeat(3, minmax(130px, 1fr));
+        width: 100%;
+    }
+}
+
 @media (max-width: 1023px) {
     .purchase-form-grid,
     .purchase-profile-grid {
         grid-template-columns: 1fr;
+    }
+
+    .purchase-header-row-top {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .purchase-form--compact .form-grid--3 {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .purchase-footer-inputs {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        width: 100%;
     }
 }
 
@@ -630,8 +1016,20 @@ textarea.form-control {
     }
 
     .purchase-form-grid .form-grid,
+    .purchase-form--compact .form-grid,
+    .purchase-form--compact .form-grid--3,
+    .purchase-header-row-top,
+    .purchase-footer-inputs,
     .detail-grid {
         grid-template-columns: 1fr;
+    }
+
+    .purchase-footer-actions {
+        width: 100%;
+    }
+
+    .purchase-footer-actions .btn {
+        flex: 1 1 auto;
     }
 
     .purchase-form-grid .form-field--wide {

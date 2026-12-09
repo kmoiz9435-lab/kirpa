@@ -23,9 +23,20 @@ class StoreSaleRequest extends FormRequest
                         ->where('status', 'active');
                 }),
             ],
+            'broker_id' => [
+                'nullable', 'integer',
+                Rule::exists('brokers', 'id')->where(function ($query) {
+                    $query->whereIn('applicable_on', ['sales', 'both'])
+                        ->where('status', 'active');
+                }),
+            ],
+            'broker_commission_type' => ['nullable', Rule::in(['percent', 'fixed', 'per_unit'])],
+            'broker_commission_rate' => ['nullable', 'numeric', 'min:0', 'max:99999999.9999'],
             'sale_date' => ['required', 'date', 'date_format:Y-m-d'],
             'discount_type' => ['required', Rule::in(['fixed', 'percent'])],
             'discount_value' => ['nullable', 'numeric', 'min:0', 'max:9999999999.99'],
+            'freight_charges' => ['nullable', 'numeric', 'min:0', 'max:9999999999.99'],
+            'other_charges' => ['nullable', 'numeric', 'min:0', 'max:9999999999.99'],
             'paid_amount' => ['nullable', 'numeric', 'min:0', 'max:9999999999.99'],
             'notes' => ['nullable', 'string', 'max:1000'],
             'items' => ['required', 'array', 'min:1', 'max:50'],

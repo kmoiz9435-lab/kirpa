@@ -459,6 +459,29 @@ class SalesManagementTest extends TestCase
         $response->assertSee('assets/js/sales.js', false);
         $this->assertSame(15, $paginator->perPage());
         $this->assertCount(15, $paginator->items());
+
+        $this->get(route('sales.create'))
+            ->assertOk()
+            ->assertSee('sale-totals-footer', false)
+            ->assertSee('sale-footer-summary', false)
+            ->assertSee('freight_charges', false)
+            ->assertSee('other_charges', false)
+            ->assertSee('summaryCharges', false)
+            ->assertSee('js-party-search', false)
+            ->assertSee('js-broker-search', false)
+            ->assertSee('js-product-search', false)
+            ->assertSee('js-unit-select', false)
+            ->assertSee('partyCatalogData', false)
+            ->assertSee('productCatalogData', false)
+            ->assertDontSee('Invoice Details')
+            ->assertDontSee('id="productResults"', false);
+
+        $latest = Sale::latest('id')->firstOrFail();
+        $this->get(route('sales.edit', $latest))
+            ->assertOk()
+            ->assertSee('Page Sale Product (PAGE-SALE-PRODUCT-SKU)')
+            ->assertSee('js-unit-select', false)
+            ->assertSee('sale-totals-footer', false);
     }
 
     public function test_party_profile_shows_real_sale_history(): void
@@ -498,5 +521,50 @@ class SalesManagementTest extends TestCase
         $this->assertStringContainsString('@media (max-width: 767px)', $css);
         $this->assertStringContainsString('@media (max-width: 575px)', $css);
         $this->assertStringContainsString('.sale-table', $css);
+    }
+
+    public function test_freight_and_other_charges_are_saved_calculated_and_shown_on_sales(): void
+    {
+        $customer = $this->customer(['opening_receivable' => 0]);
+        $product = $this->product('Freight Sale Product', 10, 100);
+
+        $this->post(route('sales.store'), $this->payload(
+            $customer,
+            [$this->line($product, 2, 100)],
+            [
+                'discount_type' => 'fixed',
+                'discount_value' => 20,
+                'freight_charges' => 120,
+                'other_charges' => 30,
+                'paid_amount' => 100,
+            ]
+        ))->assertSessionHasNoErrors();
+
+        $sale = Sale::firstOrFail();
+        // 200 subtotal - 20 discount + 120 freight + 30 other = 330 grand total; 100 paid = 230 due.
+        $this->assertSame('120.00', (string) $sale->freight_charges);
+        $this->assertSame('30.00', (string) $sale->other_charges);
+        $this->assertSame('330.00', (string) $sale->grand_total);
+        $this->assertSame('230.00', (string) $sale->due_amount);
+
+        $this->get(route('sales.show', $sale))
+            ->assertOk()
+            ->assertSee('Freight charges')
+            ->assertSee('120.00')
+            ->assertSee('Other charges')
+            ->assertSee('30.00')
+            ->assertSee('330.00');
+
+        $this->get(route('sales.print', $sale))
+            ->assertOk()
+            ->assertSee('Freight charges')
+            ->assertSee('Other charges')
+            ->assertSee('330.00');
+
+        $this->post(route('sales.store'), $this->payload(
+            $customer,
+            [$this->line($product, 1, 100)],
+            ['freight_charges' => -5]
+        ))->assertSessionHasErrors('freight_charges');
     }
 }

@@ -23,6 +23,9 @@
             <tr><td>Less: Cost of Goods Sold (COGS)</td><td class="text-right numeric">−{{ number_format($pnl['cost_of_goods_sold'], 2) }}</td></tr>
             <tr class="pnl-subtotal"><td><strong>Gross Profit</strong></td><td class="text-right numeric"><strong>{{ number_format($pnl['gross_profit'], 2) }}</strong></td></tr>
             <tr><td>Less: Operating Expenses</td><td class="text-right numeric">−{{ number_format($pnl['operating_expenses'], 2) }}</td></tr>
+            @if (($pnl['broker_commissions'] ?? 0) != 0)
+                <tr><td>Less: Broker Commissions</td><td class="text-right numeric">−{{ number_format($pnl['broker_commissions'], 2) }}</td></tr>
+            @endif
             <tr class="pnl-total"><td><strong>Net Profit</strong></td><td class="text-right numeric"><strong>{{ number_format($pnl['net_profit'], 2) }}</strong></td></tr>
         </tbody>
     </table>
@@ -32,6 +35,7 @@
         <span class="badge {{ $pnl['expenses_tracked'] ? 'badge-success' : 'badge-neutral' }}">Expenses tracked: {{ $pnl['expenses_tracked'] ? 'yes' : 'no' }}</span>
         <span class="badge">Total recorded expenses: {{ number_format($pnl['total_expenses'] ?? $pnl['operating_expenses'], 2) }}</span>
         <span class="badge">Expense count: {{ $pnl['expense_count'] ?? 0 }}</span>
+        <span class="badge">Broker commissions: {{ number_format($pnl['broker_commissions'] ?? 0, 2) }}</span>
     </div>
 
     @if (! empty($pnl['expense_category_breakdown']))
@@ -53,7 +57,8 @@
             <li><strong>Cost of Goods Sold:</strong> sold quantity × existing weighted-average cost (never sale price), net of inventory/COGS reversal on approved sales returns. Return journals are excluded from the operating-expense calculation.</li>
             <li><strong>Gross Profit:</strong> Sales Revenue − COGS.</li>
             <li><strong>Operating Expenses:</strong> actual <em>Expense Management</em> records (not cancelled, in period) + manual expense-account accounting entries; <strong>expense-generated journal entries excluded (no double counting)</strong>; purchase invoices are inventory, not P&amp;L; supplier payments are not expenses.</li>
-            <li><strong>Net Profit:</strong> Gross Profit − Operating Expenses.</li>
+            <li><strong>Broker Commissions:</strong> confirmed broker commissions and broker ledger adjustments in period; <strong>broker-generated journal entries excluded (no double counting)</strong>.</li>
+            <li><strong>Net Profit:</strong> Gross Profit − Operating Expenses − Broker Commissions.</li>
             <li><strong>Historical accuracy:</strong> old sales/purchases/payments not modified; no historical expenses invented; periods without recorded expenses flagged incomplete.</li>
         </ul>
     </div>

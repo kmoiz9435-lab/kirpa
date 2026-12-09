@@ -324,6 +324,15 @@ class PartyManagementTest extends TestCase
         }
         $response->assertSee('Add New Party');
         $response->assertSee(route('parties.create'), false);
+
+        $this->get(route('parties.create'))
+            ->assertOk()
+            ->assertSee('party-form-card--compact', false)
+            ->assertSee('form-grid--4', false)
+            ->assertSee('<option value="both" selected>', false)
+            ->assertDontSee('name="whatsapp"', false)
+            ->assertDontSee('name="email"', false)
+            ->assertDontSee('name="city"', false);
     }
 
     public function test_unauthorized_access_is_blocked_when_public_workspace_is_disabled(): void

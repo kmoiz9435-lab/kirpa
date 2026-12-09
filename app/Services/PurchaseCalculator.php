@@ -11,8 +11,14 @@ use Illuminate\Validation\ValidationException;
  */
 class PurchaseCalculator
 {
-    public function calculate(array $items, string $discountType, mixed $discountValue, mixed $paidAmount): array
-    {
+    public function calculate(
+        array $items,
+        string $discountType,
+        mixed $discountValue,
+        mixed $paidAmount,
+        mixed $freightCharges = 0,
+        mixed $otherCharges = 0,
+    ): array {
         $normalizedItems = [];
         $subtotal = 0.0;
 
@@ -67,7 +73,10 @@ class PurchaseCalculator
             : min($discountValue, $subtotal);
 
         $discountAmount = round(min($discountAmount, $subtotal), 2);
-        $grandTotal = round(max(0, $subtotal - $discountAmount), 2);
+        $freight = round(max(0, (float) ($freightCharges ?? 0)), 2);
+        $other = round(max(0, (float) ($otherCharges ?? 0)), 2);
+        $chargesTotal = round($freight + $other, 2);
+        $grandTotal = round(max(0, $subtotal - $discountAmount + $chargesTotal), 2);
         $paidAmount = round(max(0, (float) $paidAmount), 2);
 
         if ($paidAmount > $grandTotal) {
@@ -87,6 +96,9 @@ class PurchaseCalculator
             'discount_type' => $discountType,
             'discount_value' => $discountValue,
             'discount_amount' => $discountAmount,
+            'freight_charges' => $freight,
+            'other_charges' => $other,
+            'charges_total' => $chargesTotal,
             'grand_total' => $grandTotal,
             'paid_amount' => $paidAmount,
             'due_amount' => $dueAmount,

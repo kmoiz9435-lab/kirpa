@@ -41,6 +41,7 @@
         'customers' => $customers,
         'suppliers' => $suppliers,
         'parties' => $parties,
+        'brokers' => $brokers ?? [],
         'accounts' => $accounts,
         'paymentMethods' => $paymentMethods,
     ])
@@ -63,6 +64,8 @@
                 @include('reports.partials.profit-and-loss', ['pnl' => $pnl])
             @elseif (($extra['needs_party'] ?? false))
                 <x-admin.empty-state title="Select a party" description="Choose a party above to view this report." />
+            @elseif (($extra['needs_broker'] ?? false))
+                <x-admin.empty-state title="Select a broker" description="Choose a broker above to view this report." />
             @else
                 {{-- Summary totals --}}
                 @if (! empty($summary))

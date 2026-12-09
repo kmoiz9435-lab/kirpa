@@ -4,7 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Sale Invoice {{ $sale->invoice_number }} — TradeAxis BMS</title>
-    <link rel="stylesheet" href="{{ asset('assets/css/sale-print.css') }}">
+    <link rel="stylesheet" href="{{ asset('assets/css/sale-print.css') }}?v={{ filemtime(public_path('assets/css/sale-print.css')) }}">
 </head>
 <body>
     <div class="invoice-sheet">
@@ -22,11 +22,24 @@
             <div>
                 <h3>Customer</h3>
                 <p><strong>{{ $sale->party?->party_name ?? '—' }}</strong></p>
-                <p>{{ $sale->party?->party_code }}</p>
-                <p>{{ $sale->party?->address }}</p>
-                <p>{{ $sale->party?->city }}</p>
-                <p>Mobile: {{ $sale->party?->mobile }}</p>
-                <p>Email: {{ $sale->party?->email ?: '—' }}</p>
+                @if ($sale->party?->party_code)
+                    <p>{{ $sale->party->party_code }}</p>
+                @endif
+                @if ($sale->party?->address)
+                    <p>{{ $sale->party->address }}</p>
+                @endif
+                @if ($sale->party?->city)
+                    <p>{{ $sale->party->city }}</p>
+                @endif
+                @if ($sale->party?->mobile)
+                    <p>Mobile: {{ $sale->party->mobile }}</p>
+                @endif
+                @if ($sale->party?->email)
+                    <p>Email: {{ $sale->party->email }}</p>
+                @endif
+                @if ($sale->broker)
+                    <p>Broker: {{ $sale->broker->broker_name }} ({{ number_format((float) $sale->broker_commission_amount, 2) }})</p>
+                @endif
             </div>
             <div class="invoice-amounts">
                 <p><span>Grand total</span><strong>{{ number_format((float) $sale->grand_total, 2) }}</strong></p>
@@ -54,7 +67,7 @@
                         <td>{{ $index + 1 }}</td>
                         <td>{{ $item->product?->product_name ?? '—' }}</td>
                         <td>{{ $item->product?->sku ?? '—' }}</td>
-                        <td>{{ $item->product?->unit?->short_name ?? '—' }}</td>
+                        <td>{{ $item->unit_name ?: ($item->product?->unit?->short_name ?? '—') }}</td>
                         <td class="num">{{ number_format((float) $item->quantity, 3) }}</td>
                         <td class="num">{{ number_format((float) $item->sale_price, 2) }}</td>
                         <td class="num">{{ number_format((float) $item->discount, 2) }}</td>
@@ -67,6 +80,12 @@
         <section class="invoice-totals">
             <div><span>Subtotal</span><span>{{ number_format((float) $sale->subtotal, 2) }}</span></div>
             <div><span>Discount ({{ $sale->discount_type === 'percent' ? $sale->discount_value.'%' : 'fixed' }})</span><span>{{ number_format((float) $sale->discount_amount, 2) }}</span></div>
+            @if ((float) ($sale->freight_charges ?? 0) > 0)
+                <div><span>Freight charges</span><span>{{ number_format((float) $sale->freight_charges, 2) }}</span></div>
+            @endif
+            @if ((float) ($sale->other_charges ?? 0) > 0)
+                <div><span>Other charges</span><span>{{ number_format((float) $sale->other_charges, 2) }}</span></div>
+            @endif
             <div class="invoice-grand"><span>Grand total</span><span>{{ number_format((float) $sale->grand_total, 2) }}</span></div>
             <div><span>Paid amount</span><span>{{ number_format((float) $sale->paid_amount, 2) }}</span></div>
             <div><span>Due amount</span><span>{{ number_format((float) $sale->due_amount, 2) }}</span></div>

@@ -57,6 +57,18 @@
             </div>
         @endif
 
+        @if (($group ?? '') === 'Brokers')
+            <div class="field">
+                <label class="field-label" for="broker_id">Broker</label>
+                <select name="broker_id" id="broker_id" class="field-input">
+                    <option value="">All brokers</option>
+                    @foreach (($brokers ?? []) as $brk)
+                        <option value="{{ $brk->id }}" @selected((string) ($filters['broker_id'] ?? '') === (string) $brk->id)>{{ $brk->broker_name }} ({{ $brk->broker_code }})</option>
+                    @endforeach
+                </select>
+            </div>
+        @endif
+
         @if (in_array($report ?? '', ['sales-product-wise', 'sales-category-wise', 'purchases-product-wise', 'purchases-category-wise', 'stock-current', 'stock-valuation', 'stock-low', 'stock-out-of-stock', 'stock-category-wise', 'stock-in', 'stock-out', 'stock-movements'], true))
             <div class="field">
                 <label class="field-label" for="category_id">Category</label>
@@ -105,7 +117,7 @@
             </div>
         @endif
 
-        @if (in_array($report ?? '', ['payments-received', 'payments-paid'], true))
+        @if (in_array($report ?? '', ['payments-received', 'payments-paid', 'broker-payments'], true))
             <div class="field">
                 <label class="field-label" for="method">Method</label>
                 <select name="method" id="method" class="field-input">
@@ -122,6 +134,18 @@
                     @foreach (($accounts ?? []) as $acc)
                         <option value="{{ $acc->id }}" @selected((string) ($filters['account_id'] ?? '') === (string) $acc->id)>{{ $acc->account_name }}</option>
                     @endforeach
+                </select>
+            </div>
+        @endif
+
+        @if (($report ?? '') === 'broker-commissions')
+            <div class="field">
+                <label class="field-label" for="payment_status">Payment Status</label>
+                <select name="payment_status" id="payment_status" class="field-input">
+                    <option value="">All statuses</option>
+                    <option value="paid" @selected(($filters['payment_status'] ?? '') === 'paid')>Paid</option>
+                    <option value="partial" @selected(($filters['payment_status'] ?? '') === 'partial')>Partial</option>
+                    <option value="unpaid" @selected(($filters['payment_status'] ?? '') === 'unpaid')>Unpaid</option>
                 </select>
             </div>
         @endif

@@ -57,7 +57,7 @@ class PartyController extends Controller
 
         return view('parties.create', [
             'party' => new Party([
-                'party_type' => Party::TYPE_CUSTOMER,
+                'party_type' => Party::TYPE_BOTH,
                 'status' => Party::STATUS_ACTIVE,
                 'opening_receivable' => 0,
                 'opening_payable' => 0,
