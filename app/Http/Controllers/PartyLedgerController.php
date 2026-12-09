@@ -89,7 +89,9 @@ class PartyLedgerController extends Controller
             }
         }
 
-        $books = $this->books($party);
+        $books = $party->party_type === Party::TYPE_BOTH
+            ? ['all', 'receivable', 'payable']
+            : $this->books($party);
         $book = in_array($request->input('book'), $books, true) ? $request->input('book') : ($books[0] ?? 'receivable');
         $from = $request->date('from')?->format('Y-m-d') ?? now()->startOfMonth()->toDateString();
         $to = $request->date('to')?->format('Y-m-d') ?? now()->toDateString();

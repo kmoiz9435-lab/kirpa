@@ -19,7 +19,7 @@
             @if (count($books) > 1)
                 <select name="book" class="statement-input" aria-label="Select book">
                     @foreach ($books as $option)
-                        <option value="{{ $option }}" @selected($book === $option)>{{ ucfirst($option) }}</option>
+                        <option value="{{ $option }}" @selected($book === $option)>{{ $option === 'all' ? 'All (Combined)' : ucfirst($option) }}</option>
                     @endforeach
                 </select>
             @endif
@@ -44,7 +44,7 @@
             </div>
             <div class="statement-title">
                 <h2>Party Statement</h2>
-                <p>{{ ucfirst($statement['book']) }} ledger</p>
+                <p>{{ $statement['book'] === 'all' ? 'Combined (Sale & Purchase) ledger' : ucfirst($statement['book']).' ledger' }}</p>
                 <p>{{ $from }} to {{ $to }}</p>
             </div>
         </header>
@@ -103,6 +103,15 @@
                     <tr><td colspan="7" class="statement-empty">No transactions in this period.</td></tr>
                 @endforelse
             </tbody>
+            <tfoot>
+                <tr class="statement-closing">
+                    <td colspan="3"><strong>Net Balance ({{ $statement['closing'] > 0 ? 'Receivable' : ($statement['closing'] < 0 ? 'Payable' : 'Settled') }})</strong></td>
+                    <td class="num"><strong>{{ number_format($statement['total_debit'], 2) }}</strong></td>
+                    <td class="num"><strong>{{ number_format($statement['total_credit'], 2) }}</strong></td>
+                    <td class="num"><strong>{{ number_format($statement['closing'], 2) }}</strong></td>
+                    <td></td>
+                </tr>
+            </tfoot>
         </table>
 
         <footer class="statement-footer">

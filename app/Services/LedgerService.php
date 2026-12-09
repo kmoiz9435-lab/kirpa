@@ -238,7 +238,8 @@ class LedgerService
 
     public function statement(Party $party, string $book, ?string $from, ?string $to): array
     {
-        $all = $this->transactions($party, $book);
+        $isCombined = $book === 'all';
+        $all = $this->transactions($party, $isCombined ? null : $book);
 
         $opening = 0.0;
         foreach ($all as $row) {
@@ -248,11 +249,12 @@ class LedgerService
             if ($to && $row['date_key'] > $to) {
                 continue;
             }
-            $opening += $book === self::BOOK_RECEIVABLE
+            $opening += ($isCombined || $book === self::BOOK_RECEIVABLE)
                 ? $row['debit'] - $row['credit']
                 : $row['credit'] - $row['debit'];
         }
 
+        $running = round($opening, 2);
         $rows = $all->filter(function (array $row) use ($from, $to) {
             // The opening row belongs to the opening balance, not the period.
             if ($from && $row['date_key'] === '0000-00-00') return false;
@@ -260,11 +262,17 @@ class LedgerService
             if ($to && $row['date_key'] > $to) return false;
 
             return true;
+        })->map(function (array $row) use ($isCombined, $book, &$running) {
+            if ($isCombined) {
+                $running = round($running + $row['debit'] - $row['credit'], 2);
+                $row['running_balance'] = $running;
+            }
+            return $row;
         })->values();
 
         $totalDebit = (float) $rows->sum('debit');
         $totalCredit = (float) $rows->sum('credit');
-        $closing = round($opening + ($book === self::BOOK_RECEIVABLE
+        $closing = round($opening + (($isCombined || $book === self::BOOK_RECEIVABLE)
             ? $totalDebit - $totalCredit
             : $totalCredit - $totalDebit), 2);
 
