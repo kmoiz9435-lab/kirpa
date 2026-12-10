@@ -58,7 +58,7 @@ class PartyLedgerController extends Controller
         $to = $request->date('to')?->format('Y-m-d');
         $type = trim((string) $request->input('type', ''));
         $search = trim((string) $request->input('search', ''));
-        $groupPending = $request->boolean('group_pending', true);
+        $groupPending = $request->boolean('group_pending', false);
 
         $statement = $this->ledger->statement(
             $party,
@@ -114,7 +114,7 @@ class PartyLedgerController extends Controller
         $from = $request->date('from')?->format('Y-m-d');
         $to = $request->date('to')?->format('Y-m-d');
         $search = trim((string) $request->input('search', ''));
-        $groupPending = $request->boolean('group_pending', true);
+        $groupPending = $request->boolean('group_pending', false);
 
         return view('ledger.statement', [
             'party' => $party,
@@ -151,7 +151,7 @@ class PartyLedgerController extends Controller
         $to = $request->date('to')?->format('Y-m-d');
         $type = trim((string) $request->input('type', ''));
         $search = trim((string) $request->input('search', ''));
-        $groupPending = $request->boolean('group_pending', true);
+        $groupPending = $request->boolean('group_pending', false);
 
         $statement = $this->ledger->statement(
             $party,

@@ -544,12 +544,14 @@ class LedgerService
             $invoice->invoice_number,
             $invoice->id,
             [
+                'invoice_no' => $invoice->invoice_number,
                 'detail' => $detail,
                 'detail_base' => $detailBase,
                 'notes' => $notesText,
                 'sub_detail' => implode(' · ', $metaParts),
                 'url' => $isSale ? route('sales.show', $invoice) : route('purchases.show', $invoice),
                 'truck_no' => $invoice->truck_no ? trim((string) $invoice->truck_no) : null,
+                'credit_days' => $invoice->credit_days !== null ? (int) $invoice->credit_days : null,
                 'due_date' => $invoice->due_date?->format('Y-m-d'),
                 'due_date_short' => $invoice->due_date?->format('d-M'),
                 'weight' => $totalWeight,
@@ -617,6 +619,7 @@ class LedgerService
             $payment->transaction_number ?: $payment->reference,
             $payment->id,
             [
+                'invoice_no' => ($invoiceNumber !== 'sale' && $invoiceNumber !== 'purchase') ? $invoiceNumber : ($payment->transaction_number ?: ''),
                 'detail' => $detail,
                 'sub_detail' => implode(' · ', $subParts),
                 'url' => $invoiceModel
@@ -735,8 +738,10 @@ class LedgerService
             'sub_detail' => null,
             'url' => null,
             'truck_no' => null,
+            'credit_days' => null,
             'due_date' => null,
             'due_date_short' => null,
+            'invoice_no' => null,
             'weight' => null,
             'unit_name' => null,
             'rate' => null,

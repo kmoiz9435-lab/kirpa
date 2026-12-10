@@ -37,7 +37,17 @@ class CompanyService
 
         $disk = Storage::disk(config('products.image_disk', 'public'));
 
-        return $disk->exists($logo) ? $disk->url($logo) : null;
+        if (! $disk->exists($logo)) {
+            return null;
+        }
+
+        $contents = $disk->get($logo);
+        if ($contents !== null) {
+            $mime = $disk->mimeType($logo) ?: 'image/png';
+            return 'data:'.$mime.';base64,'.base64_encode($contents);
+        }
+
+        return $disk->url($logo);
     }
 
     /** Money formatting using company currency label. */

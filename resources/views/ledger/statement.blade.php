@@ -3,7 +3,7 @@
 
     $isPayableBook = $book === LedgerService::BOOK_PAYABLE;
     $opening = (float) $statement['opening'];
-    $showOpeningRow = ! ($statement['has_sub_filter'] ?? false) && (abs($opening) >= 0.005 || $from !== null);
+    $showOpeningRow = ! ($statement['has_sub_filter'] ?? false);
     $openDebit = $isPayableBook ? ($opening < 0 ? abs($opening) : 0.0) : ($opening > 0 ? $opening : 0.0);
     $openCredit = $isPayableBook ? ($opening > 0 ? $opening : 0.0) : ($opening < 0 ? abs($opening) : 0.0);
 
@@ -12,9 +12,8 @@
         ? ($closing > 0 ? 'Payable' : ($closing < 0 ? 'Receivable' : 'Settled'))
         : ($closing > 0 ? 'Receivable' : ($closing < 0 ? 'Payable' : 'Settled'));
 
-    $regularRows = $statement['regular_rows'] ?? collect($statement['rows']);
-    $pendingRows = $statement['pending_rows'] ?? collect();
-    $hasAnyRows = $showOpeningRow || $regularRows->isNotEmpty() || $pendingRows->isNotEmpty();
+    $allRows = collect($statement['rows'] ?? []);
+    $hasAnyRows = $showOpeningRow || $allRows->isNotEmpty();
 
     $companyName = isset($company) ? $company->name() : app(\App\Services\CompanyService::class)->name();
 @endphp
@@ -46,15 +45,10 @@
             <input type="search" name="search" class="statement-input" value="{{ $search ?? '' }}" placeholder="Search detail / truck no" aria-label="Search">
             <input type="date" name="from" class="statement-input" value="{{ $from }}" aria-label="From date">
             <input type="date" name="to" class="statement-input" value="{{ $to }}" aria-label="To date">
-            <label class="statement-check" title="Group unpaid / pending soda entries in red at the bottom">
-                <input type="hidden" name="group_pending" value="0">
-                <input type="checkbox" name="group_pending" value="1" @checked($groupPending ?? true) onchange="this.form.submit()">
-                <span>Pending Soda</span>
-            </label>
             <button type="submit" class="statement-button">Apply</button>
             <button type="button" class="statement-button" onclick="window.print()">Print / Save as PDF</button>
-            <a class="statement-button statement-button--link" href="{{ route('ledger.export', array_merge(['party' => $party], array_filter(['book' => $book, 'from' => $from, 'to' => $to, 'search' => $search ?? null, 'group_pending' => ($groupPending ?? true) ? '1' : '0']))) }}">Export CSV</a>
-            <a class="statement-button statement-button--link" href="{{ route('ledger.show', array_merge(['party' => $party], array_filter(['book' => $book, 'from' => $from, 'to' => $to, 'search' => $search ?? null, 'group_pending' => ($groupPending ?? true) ? '1' : '0']))) }}">Back to ledger</a>
+            <a class="statement-button statement-button--link" href="{{ route('ledger.export', array_merge(['party' => $party], array_filter(['book' => $book, 'from' => $from, 'to' => $to, 'search' => $search ?? null]))) }}">Export CSV</a>
+            <a class="statement-button statement-button--link" href="{{ route('ledger.show', array_merge(['party' => $party], array_filter(['book' => $book, 'from' => $from, 'to' => $to, 'search' => $search ?? null]))) }}">Back to ledger</a>
         </form>
     </div>
 
@@ -84,9 +78,11 @@
         <table class="khata-table">
             <thead>
                 <tr>
+                    <th class="col-inv">INV NO</th>
                     <th class="col-date">DATE</th>
                     <th class="col-detail">DETAIL</th>
                     <th class="col-truck">TRUCK NO</th>
+                    <th class="col-due">DUE DATE</th>
                     <th class="num col-weight">WEIGHT</th>
                     <th class="num col-rate">RATE</th>
                     <th class="num col-debit">DEBIT</th>
@@ -97,9 +93,11 @@
             <tbody>
                 @if ($showOpeningRow)
                     <tr class="khata-row khata-row--opening">
+                        <td class="col-inv"></td>
                         <td class="col-date"></td>
                         <td class="col-detail">OPENING BALANCE</td>
                         <td class="col-truck"></td>
+                        <td class="col-due"></td>
                         <td class="num col-weight"></td>
                         <td class="num col-rate"></td>
                         <td class="num col-debit">{{ $openDebit > 0 ? number_format($openDebit, 2) : '' }}</td>
@@ -108,14 +106,23 @@
                     </tr>
                 @endif
 
-                @foreach ($regularRows as $row)
+                @foreach ($allRows as $row)
                     @php
-                        $isRowPending = ! empty($row['is_pending_soda']);
-                        $truckCell = $row['truck_no'] ?: ($isRowPending && $row['due_date_short'] ? $row['due_date_short'] : '');
+                        $invoiceCell = $row['invoice_no'] ?? $row['reference'] ?? '';
+                        $truckCell = $row['truck_no'] ?? '';
+                        $dueParts = [];
+                        if (! empty($row['due_date_short'])) {
+                            $dueParts[] = $row['due_date_short'];
+                        }
+                        if (isset($row['credit_days']) && $row['credit_days'] !== null) {
+                            $dueParts[] = $row['credit_days'].'d';
+                        }
+                        $dueCell = implode(' · ', $dueParts);
                         $weightFormatted = LedgerService::formatWeight($row['weight']);
                         $rowBalance = (float) $row['running_balance'];
                     @endphp
-                    <tr class="khata-row {{ $isRowPending ? 'khata-row--pending' : '' }}">
+                    <tr class="khata-row">
+                        <td class="col-inv">{{ $invoiceCell }}</td>
                         <td class="col-date">{{ $row['display_date'] ?: $row['date'] }}</td>
                         <td class="col-detail">
                             <span>{{ strtoupper($row['detail']) }}</span>
@@ -124,6 +131,7 @@
                             @endif
                         </td>
                         <td class="col-truck">{{ $truckCell }}</td>
+                        <td class="col-due">{{ $dueCell }}</td>
                         <td class="num col-weight">{{ $weightFormatted }}</td>
                         <td class="num col-rate">{{ $row['rate'] !== null ? number_format((float) $row['rate'], 2) : '' }}</td>
                         <td class="num col-debit">{{ $row['debit'] > 0 ? number_format($row['debit'], 2) : '' }}</td>
@@ -132,52 +140,13 @@
                     </tr>
                 @endforeach
 
-                @if ($pendingRows->isNotEmpty())
-                    <tr class="khata-row khata-row--spacer">
-                        <td colspan="7"></td>
-                        <td class="num col-balance">{{ LedgerService::formatBalance((float) $statement['regular_closing']) }}</td>
-                    </tr>
-                    <tr class="khata-row khata-row--pending-header">
-                        <td class="col-date"></td>
-                        <td class="col-detail">PENDING SODA</td>
-                        <td class="col-truck"></td>
-                        <td class="num col-weight"></td>
-                        <td class="num col-rate"></td>
-                        <td class="num col-debit"></td>
-                        <td class="num col-credit"></td>
-                        <td class="num col-balance">{{ LedgerService::formatBalance((float) $statement['regular_closing']) }}</td>
-                    </tr>
-                    @foreach ($pendingRows as $row)
-                        @php
-                            $truckCell = $row['truck_no'] ?: ($row['due_date_short'] ?? '');
-                            $weightFormatted = LedgerService::formatWeight($row['weight']);
-                            $rowBalance = (float) $row['running_balance'];
-                        @endphp
-                        <tr class="khata-row khata-row--pending">
-                            <td class="col-date">{{ $row['display_date'] ?: $row['date'] }}</td>
-                            <td class="col-detail">
-                                <span>{{ strtoupper($row['detail']) }}</span>
-                                @if (! empty($row['unit_name']) && $weightFormatted !== '')
-                                    <span class="khata-unit-tag">{{ strtoupper($row['unit_name']) }}</span>
-                                @endif
-                            </td>
-                            <td class="col-truck">{{ $truckCell }}</td>
-                            <td class="num col-weight">{{ $weightFormatted }}</td>
-                            <td class="num col-rate">{{ $row['rate'] !== null ? number_format((float) $row['rate'], 2) : '' }}</td>
-                            <td class="num col-debit">{{ $row['debit'] > 0 ? number_format($row['debit'], 2) : '' }}</td>
-                            <td class="num col-credit">{{ $row['credit'] > 0 ? number_format($row['credit'], 2) : '' }}</td>
-                            <td class="num col-balance {{ $rowBalance < 0 ? 'is-negative' : '' }}">{{ LedgerService::formatBalance($rowBalance) }}</td>
-                        </tr>
-                    @endforeach
-                @endif
-
                 @if (! $hasAnyRows)
-                    <tr><td colspan="8" class="statement-empty">No transactions in this period.</td></tr>
+                    <tr><td colspan="10" class="statement-empty">No transactions in this period.</td></tr>
                 @endif
             </tbody>
             <tfoot>
                 <tr class="khata-total-row">
-                    <td colspan="5">NET CLOSING BALANCE ({{ strtoupper($closingLabel) }})</td>
+                    <td colspan="7">NET CLOSING BALANCE ({{ strtoupper($closingLabel) }})</td>
                     <td class="num col-debit">{{ number_format((float) $statement['total_debit'], 2) }}</td>
                     <td class="num col-credit">{{ number_format((float) $statement['total_credit'], 2) }}</td>
                     <td class="num col-balance {{ $closing < 0 ? 'is-negative' : '' }}">{{ LedgerService::formatBalance($closing) }}</td>
@@ -189,9 +158,6 @@
             <div><span>Opening</span><strong>{{ LedgerService::formatBalance($opening) }}</strong></div>
             <div><span>Total Debit</span><strong>{{ number_format((float) $statement['total_debit'], 2) }}</strong></div>
             <div><span>Total Credit</span><strong>{{ number_format((float) $statement['total_credit'], 2) }}</strong></div>
-            @if ($pendingRows->isNotEmpty())
-                <div class="is-pending"><span>Pending Soda Items</span><strong>{{ $pendingRows->count() }}</strong></div>
-            @endif
             <div class="is-closing"><span>Closing ({{ $closingLabel }})</span><strong>{{ LedgerService::formatBalance($closing) }}</strong></div>
         </section>
 

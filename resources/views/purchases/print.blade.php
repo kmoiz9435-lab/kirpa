@@ -44,7 +44,7 @@
                     <p>Email: {{ $purchase->party->email }}</p>
                 @endif
                 @if ($purchase->broker)
-                    <p>Broker: {{ $purchase->broker->broker_name }} ({{ number_format((float) $purchase->broker_commission_amount, 2) }})</p>
+                    <p>Broker: {{ $purchase->broker->broker_name }}</p>
                 @endif
             </div>
             <div class="invoice-amounts">

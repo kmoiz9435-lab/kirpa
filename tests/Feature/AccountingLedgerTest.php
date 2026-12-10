@@ -410,4 +410,47 @@ class AccountingLedgerTest extends TestCase
         $this->assertStringContainsString('@media (max-width: 575px)', $css);
         $this->assertStringContainsString('.ledger-table', $css);
     }
+
+    public function test_chart_of_accounts_can_create_bank_account_with_opening_balance_and_toggle_status(): void
+    {
+        $this->post(route('accounting.chart.store'), [
+            'code' => '1120',
+            'name' => 'HBL Main Bank',
+            'account_category' => 'bank',
+            'opening_balance' => 250000,
+            'bank_name' => 'HBL',
+            'account_number' => 'PK12HBL000123456',
+        ])->assertSessionHasNoErrors()->assertRedirect(route('accounting.chart.index'));
+
+        $chartAccount = ChartOfAccount::where('code', '1120')->firstOrFail();
+        $this->assertSame('HBL Main Bank', $chartAccount->name);
+        $this->assertSame('asset', $chartAccount->account_type);
+        $this->assertSame('active', $chartAccount->status);
+
+        $cashAccount = CashAccount::where('account_name', 'HBL Main Bank')->firstOrFail();
+        $this->assertSame('bank', $cashAccount->account_type);
+        $this->assertSame(250000.0, (float) $cashAccount->opening_balance);
+        $this->assertSame('HBL', $cashAccount->bank_name);
+        $this->assertSame('PK12HBL000123456', $cashAccount->account_number);
+
+        $entry = JournalEntry::where('reference', 'opening_account:'.$chartAccount->id)->firstOrFail();
+        $this->assertSame(250000.0, (float) $entry->lines()->sum('debit'));
+        $this->assertSame(250000.0, (float) $entry->lines()->sum('credit'));
+
+        $this->get(route('accounting.chart.index'))
+            ->assertOk()
+            ->assertSee('1120')
+            ->assertSee('HBL Main Bank')
+            ->assertSee('250,000.00');
+
+        $this->patch(route('accounting.chart.toggle', $chartAccount))
+            ->assertSessionHasNoErrors()
+            ->assertRedirect(route('accounting.chart.index'));
+        $this->assertSame('inactive', $chartAccount->fresh()->status);
+
+        $this->patch(route('accounting.chart.toggle', $chartAccount))
+            ->assertSessionHasNoErrors()
+            ->assertRedirect(route('accounting.chart.index'));
+        $this->assertSame('active', $chartAccount->fresh()->status);
+    }
 }

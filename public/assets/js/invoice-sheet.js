@@ -877,7 +877,7 @@
 
             if (current.length === 1) {
                 clearRowProduct(row, false);
-                row.querySelector('.js-qty').value = 1;
+                row.querySelector('.js-qty').value = 3200;
                 row.querySelector('.js-price').value = 0;
                 row.querySelector('.js-discount').value = 0;
                 row.querySelector('.js-product-search')?.classList.remove('is-invalid');

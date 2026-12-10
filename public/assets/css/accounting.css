@@ -41,7 +41,7 @@
 .ledger-detail-link { color: var(--text-primary); text-decoration: none; }
 .ledger-detail-link:hover { color: var(--color-primary); text-decoration: underline; }
 .ledger-unit { font-size: 0.72rem; font-weight: 600; color: var(--text-muted); margin-left: 2px; }
-.ledger-negative { color: #b91c1c !important; }
+.ledger-negative { color: var(--text-primary) !important; }
 .ledger-row-opening td { background-color: #f8fafc; font-weight: 600; }
 .ledger-row-pending-heading td { background-color: #fef2f2; color: #b91c1c; font-weight: 800; letter-spacing: 0.03em; border-top: 2px solid #fecaca; border-bottom: 1px solid #fecaca; }
 .ledger-pending-sub { font-weight: 500; font-size: 0.76rem; color: #dc2626; letter-spacing: 0; margin-left: 6px; }

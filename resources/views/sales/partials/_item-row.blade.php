@@ -8,7 +8,7 @@
     $rowUnits = $rowProduct['units'] ?? [];
     $rowUnitId = $item?->unit_id ? (int) $item->unit_id : ($rowProduct['unit_id'] ?? null);
     $rowUnitName = $item?->unit_name ?? ($rowProduct['unit_name'] ?? '');
-    $rowQty = $item?->quantity ?? 1;
+    $rowQty = $item?->quantity ?? 3200;
     $rowPrice = $item?->sale_price ?? 0;
     $rowDiscount = $item?->discount ?? 0;
     $rowTotal = isset($item->total)

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\StoreJournalEntryRequest;
+use App\Models\CashAccount;
 use App\Models\ChartOfAccount;
 use App\Models\JournalEntry;
 use App\Models\JournalLine;
@@ -13,6 +14,8 @@ use Illuminate\Contracts\View\View;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 
 class AccountingController extends Controller
 {
@@ -45,7 +48,117 @@ class AccountingController extends Controller
                 'balance' => $this->journals->accountBalance($account->id),
             ]);
 
-        return view('accounting.chart', ['accounts' => $accounts]);
+        $numericCodes = ChartOfAccount::query()->pluck('code')
+            ->filter(fn ($c) => ctype_digit((string) $c))
+            ->map(fn ($c) => (int) $c);
+        $suggestedCode = (string) ($numericCodes->isNotEmpty() ? ((int) floor($numericCodes->max() / 10) * 10 + 10) : 1110);
+        while (ChartOfAccount::query()->where('code', $suggestedCode)->exists()) {
+            $suggestedCode = (string) ((int) $suggestedCode + 10);
+        }
+
+        return view('accounting.chart', [
+            'accounts' => $accounts,
+            'suggestedCode' => $suggestedCode,
+        ]);
+    }
+
+    public function storeChartAccount(Request $request): RedirectResponse
+    {
+        $this->authorize('manageJournal', Party::class);
+
+        $validated = $request->validate([
+            'code' => ['required', 'string', 'max:20', 'unique:chart_of_accounts,code'],
+            'name' => ['required', 'string', 'max:120'],
+            'account_category' => ['required', Rule::in(['bank', 'cash', 'asset', 'liability', 'equity', 'income', 'expense'])],
+            'opening_balance' => ['nullable', 'numeric', 'min:0', 'max:9999999999.99'],
+            'bank_name' => ['nullable', 'string', 'max:120'],
+            'account_number' => ['nullable', 'string', 'max:80'],
+        ]);
+
+        $category = (string) $validated['account_category'];
+        $accountType = in_array($category, ['bank', 'cash'], true) ? 'asset' : $category;
+        $openingBalance = round((float) ($validated['opening_balance'] ?? 0), 2);
+        $name = trim((string) $validated['name']);
+        $code = trim((string) $validated['code']);
+
+        DB::transaction(function () use ($code, $name, $category, $accountType, $openingBalance, $validated, $request) {
+            $account = ChartOfAccount::create([
+                'code' => $code,
+                'name' => $name,
+                'account_type' => $accountType,
+                'status' => 'active',
+            ]);
+
+            if (in_array($category, ['bank', 'cash'], true)) {
+                $existingCash = CashAccount::query()
+                    ->whereRaw('LOWER(account_name) = ?', [mb_strtolower($name)])
+                    ->exists();
+                if (! $existingCash) {
+                    CashAccount::create([
+                        'account_name' => $name,
+                        'account_type' => $category === 'bank' ? CashAccount::TYPE_BANK : CashAccount::TYPE_CASH,
+                        'opening_balance' => $openingBalance,
+                        'bank_name' => trim((string) ($validated['bank_name'] ?? '')) ?: ($category === 'bank' ? $name : null),
+                        'account_number' => trim((string) ($validated['account_number'] ?? '')) ?: null,
+                        'status' => CashAccount::STATUS_ACTIVE,
+                    ]);
+                }
+            }
+
+            if ($openingBalance > 0) {
+                $offset = ChartOfAccount::query()
+                    ->where('id', '!=', $account->id)
+                    ->where('code', '5000')
+                    ->first()
+                    ?? ChartOfAccount::query()
+                        ->where('id', '!=', $account->id)
+                        ->where('account_type', 'equity')
+                        ->first()
+                    ?? ChartOfAccount::create([
+                        'code' => '5000',
+                        'name' => 'Capital',
+                        'account_type' => 'equity',
+                        'status' => 'active',
+                    ]);
+
+                $isDebitNormal = in_array($accountType, ['asset', 'expense'], true);
+
+                $this->journals->create([
+                    'entry_date' => now()->toDateString(),
+                    'description' => 'Opening balance for '.$code.' '.$name,
+                    'reference' => 'opening_account:'.$account->id,
+                    'lines' => [
+                        [
+                            'chart_account_id' => $account->id,
+                            'debit' => $isDebitNormal ? $openingBalance : 0,
+                            'credit' => $isDebitNormal ? 0 : $openingBalance,
+                            'description' => 'Opening balance',
+                        ],
+                        [
+                            'chart_account_id' => $offset->id,
+                            'debit' => $isDebitNormal ? 0 : $openingBalance,
+                            'credit' => $isDebitNormal ? $openingBalance : 0,
+                            'description' => 'Opening balance offset',
+                        ],
+                    ],
+                ], $request->user()?->id);
+            }
+        });
+
+        return redirect()->route('accounting.chart.index')
+            ->with('success', 'Account "'.$name.'" was created'.($openingBalance > 0 ? ' with opening balance '.number_format($openingBalance, 2).'.' : '.'));
+    }
+
+    public function toggleChartAccount(ChartOfAccount $account): RedirectResponse
+    {
+        $this->authorize('manageJournal', Party::class);
+
+        $account->update([
+            'status' => $account->status === 'active' ? 'inactive' : 'active',
+        ]);
+
+        return redirect()->route('accounting.chart.index')
+            ->with('success', 'Account '.$account->code.' status updated.');
     }
 
     public function journalsIndex(): View
