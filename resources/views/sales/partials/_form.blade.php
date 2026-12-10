@@ -122,11 +122,20 @@
                     </div>
 
                     <div class="form-field">
-                        <label for="notes" class="form-label">Notes</label>
+                        <label for="truck_no" class="form-label">Truck / Gari No</label>
+                        <input type="text" id="truck_no" name="truck_no" maxlength="60"
+                               class="form-control @error('truck_no') is-invalid @enderror"
+                               value="{{ $value('truck_no') }}"
+                               placeholder="e.g. TLA-123">
+                        @error('truck_no') <p class="form-error">{{ $message }}</p> @enderror
+                    </div>
+
+                    <div class="form-field">
+                        <label for="notes" class="form-label">Notes / Hawala</label>
                         <input type="text" id="notes" name="notes" maxlength="1000"
                                class="form-control @error('notes') is-invalid @enderror"
                                value="{{ $value('notes') }}"
-                               placeholder="Optional invoice / gari notes">
+                               placeholder="Optional hawala / deal notes">
                         @error('notes') <p class="form-error">{{ $message }}</p> @enderror
                     </div>
 
@@ -138,7 +147,7 @@
                     </div>
                 </div>
 
-                <div class="invoice-row-5 invoice-broker-row">
+                <div class="invoice-row-6 invoice-broker-row">
                     <div class="form-field">
                         <label for="brokerSearch" class="form-label">Broker (Optional)</label>
                         <div class="search-combo">
@@ -186,6 +195,17 @@
                                class="form-control js-due-date @error('due_date') is-invalid @enderror"
                                value="{{ old('due_date', $sale->due_date?->format('Y-m-d')) }}">
                         @error('due_date') <p class="form-error">{{ $message }}</p> @enderror
+                    </div>
+
+                    <div class="form-field">
+                        <span class="form-label">Ledger flag</span>
+                        <label class="invoice-check-box" for="is_pending_soda">
+                            <input type="hidden" name="is_pending_soda" value="0">
+                            <input type="checkbox" id="is_pending_soda" name="is_pending_soda" value="1"
+                                   @checked((bool) old('is_pending_soda', $sale->is_pending_soda))>
+                            <span>Pending Soda</span>
+                        </label>
+                        @error('is_pending_soda') <p class="form-error">{{ $message }}</p> @enderror
                     </div>
                 </div>
             </div>

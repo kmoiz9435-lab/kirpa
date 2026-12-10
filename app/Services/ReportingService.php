@@ -888,23 +888,46 @@ class ReportingService
 
     private function partyLedger(Party $party, ?string $book, array $f, int $page, int $perPage): array
     {
-        $rows = $this->ledger->transactions(
+        $selectedBook = $book ?? ($party->party_type === Party::TYPE_BOTH ? LedgerService::BOOK_ALL : ($party->party_type === Party::TYPE_SUPPLIER ? LedgerService::BOOK_PAYABLE : LedgerService::BOOK_RECEIVABLE));
+        $statement = $this->ledger->statement(
             $party,
-            $book,
+            $selectedBook,
             $f['from'] ?? null,
             $f['to'] ?? null,
+            false,
             $f['type'] ?? null,
             $f['search'] ?? null
         );
 
+        $rows = $statement['rows']->map(function (array $row) {
+            $row['truck_no'] = $row['truck_no'] ?: ($row['is_pending_soda'] && $row['due_date_short'] ? $row['due_date_short'] : '—');
+            $row['description'] = $row['detail'] !== $row['description']
+                ? $row['detail'].' ('.$row['description'].')'
+                : $row['description'];
+
+            return $row;
+        });
+
         $totals = [
-            'debit' => round((float) $rows->sum('debit'), 2),
-            'credit' => round((float) $rows->sum('credit'), 2),
+            'debit' => $statement['total_debit'],
+            'credit' => $statement['total_credit'],
+            'closing' => $statement['closing'],
         ];
 
         $summary = $this->ledger->summary($party);
 
-        $columns = ['date' => 'Date', 'transaction_id' => 'Ref', 'type' => 'Type', 'description' => 'Description', 'debit' => 'Debit', 'credit' => 'Credit', 'running_balance' => 'Balance'];
+        $columns = [
+            'date' => 'Date',
+            'transaction_id' => 'Ref',
+            'type' => 'Type',
+            'description' => 'Detail',
+            'truck_no' => 'Truck No',
+            'weight' => 'Weight',
+            'rate' => 'Rate',
+            'debit' => 'Debit',
+            'credit' => 'Credit',
+            'running_balance' => 'Balance',
+        ];
 
         $paged = $this->paginateCollection($rows, $page, $perPage, $columns, $totals);
         $paged['ledger_summary'] = $summary;

@@ -20,7 +20,13 @@ class Setting extends Model
         $row = static::query()->first();
 
         if (! $row) {
-            $row = static::create(['currency' => 'PKR', 'date_format' => 'd M Y', 'timezone' => 'Asia/Karachi']);
+            $row = static::create([
+                'company_name' => 'SINDH SHAHBAZ INDUSTRIES',
+                'company_address' => 'Plot No# F-10 Near Labour Colony SITE area Hyderabad.',
+                'currency' => 'PKR',
+                'date_format' => 'd M Y',
+                'timezone' => 'Asia/Karachi',
+            ]);
         }
 
         return $row;

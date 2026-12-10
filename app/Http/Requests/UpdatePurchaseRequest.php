@@ -32,6 +32,8 @@ class UpdatePurchaseRequest extends FormRequest
             'broker_commission_type' => ['nullable', Rule::in(['percent', 'fixed', 'per_unit'])],
             'broker_commission_rate' => ['nullable', 'numeric', 'min:0', 'max:99999999.9999'],
             'purchase_date' => ['required', 'date', 'date_format:Y-m-d'],
+            'truck_no' => ['nullable', 'string', 'max:60'],
+            'is_pending_soda' => ['nullable', 'boolean'],
             'credit_days' => ['nullable', 'integer', 'min:0', 'max:3650'],
             'due_date' => ['nullable', 'date', 'date_format:Y-m-d'],
             'discount_type' => ['required', Rule::in(['fixed', 'percent'])],

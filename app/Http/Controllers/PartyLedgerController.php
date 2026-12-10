@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Requests\StoreLedgerAdjustmentRequest;
 use App\Models\LedgerAdjustment;
 use App\Models\Party;
+use App\Services\CompanyService;
 use App\Services\LedgerService;
 use Illuminate\Contracts\View\View;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
@@ -17,8 +18,10 @@ class PartyLedgerController extends Controller
 {
     use AuthorizesRequests;
 
-    public function __construct(private readonly LedgerService $ledger)
-    {
+    public function __construct(
+        private readonly LedgerService $ledger,
+        private readonly CompanyService $company,
+    ) {
     }
 
     public function index(Request $request): View
@@ -49,26 +52,41 @@ class PartyLedgerController extends Controller
     {
         $this->authorize('ledgerView', $party);
 
-        $book = in_array($request->input('book'), ['receivable', 'payable'], true) ? $request->input('book') : null;
+        $books = $this->booksWithCombined($party);
+        $book = in_array($request->input('book'), $books, true) ? $request->input('book') : ($books[0] ?? 'receivable');
         $from = $request->date('from')?->format('Y-m-d');
         $to = $request->date('to')?->format('Y-m-d');
         $type = trim((string) $request->input('type', ''));
         $search = trim((string) $request->input('search', ''));
+        $groupPending = $request->boolean('group_pending', true);
 
-        $transactions = $this->ledger->transactions($party, $book, $from, $to, $type !== '' ? $type : null, $search !== '' ? $search : null);
+        $statement = $this->ledger->statement(
+            $party,
+            $book,
+            $from,
+            $to,
+            $groupPending,
+            $type !== '' ? $type : null,
+            $search !== '' ? $search : null
+        );
 
         return view('ledger.show', [
             'party' => $party,
             'summary' => $this->ledger->summary($party),
-            'rows' => $transactions,
-            'books' => $this->books($party),
+            'statement' => $statement,
+            'rows' => $statement['rows'],
+            'regularRows' => $statement['regular_rows'],
+            'pendingRows' => $statement['pending_rows'],
+            'books' => $books,
             'book' => $book,
             'types' => $this->ledger->labels(),
             'from' => $from,
             'to' => $to,
             'type' => $type,
             'search' => $search,
-            'hasFilters' => $book || $from || $to || $type !== '' || $search !== '',
+            'groupPending' => $groupPending,
+            'hasFilters' => ($request->filled('book') && $book !== ($books[0] ?? 'receivable'))
+                || $from || $to || $type !== '' || $search !== '' || ! $groupPending,
         ]);
     }
 
@@ -85,57 +103,135 @@ class PartyLedgerController extends Controller
                     'book' => $request->input('book'),
                     'from' => $request->input('from'),
                     'to' => $request->input('to'),
-                ]));
+                    'search' => $request->input('search'),
+                    'group_pending' => $request->has('group_pending') ? $request->input('group_pending') : null,
+                ], fn ($v) => $v !== null && $v !== ''));
             }
         }
 
-        $books = $party->party_type === Party::TYPE_BOTH
-            ? ['all', 'receivable', 'payable']
-            : $this->books($party);
+        $books = $this->booksWithCombined($party);
         $book = in_array($request->input('book'), $books, true) ? $request->input('book') : ($books[0] ?? 'receivable');
-        $from = $request->date('from')?->format('Y-m-d') ?? now()->startOfMonth()->toDateString();
-        $to = $request->date('to')?->format('Y-m-d') ?? now()->toDateString();
+        $from = $request->date('from')?->format('Y-m-d');
+        $to = $request->date('to')?->format('Y-m-d');
+        $search = trim((string) $request->input('search', ''));
+        $groupPending = $request->boolean('group_pending', true);
 
         return view('ledger.statement', [
             'party' => $party,
+            'company' => $this->company,
             'allParties' => Party::query()->orderBy('party_name')->get(['id', 'party_name', 'party_code', 'party_type']),
             'summary' => $this->ledger->summary($party),
             'books' => $books,
-            'statement' => $this->ledger->statement($party, $book, $from, $to),
+            'statement' => $this->ledger->statement(
+                $party,
+                $book,
+                $from,
+                $to,
+                $groupPending,
+                null,
+                $search !== '' ? $search : null
+            ),
             'book' => $book,
             'from' => $from,
             'to' => $to,
+            'search' => $search,
+            'groupPending' => $groupPending,
             'labels' => $this->ledger->labels(),
         ]);
     }
 
-    /** CSV (Excel-compatible) export of the filtered party ledger. */
+    /** CSV (Excel-compatible) export of the detailed party ledger. */
     public function export(Party $party, Request $request): Response
     {
         $this->authorize('ledgerView', $party);
 
-        $book = in_array($request->input('book'), ['receivable', 'payable'], true) ? $request->input('book') : null;
+        $books = $this->booksWithCombined($party);
+        $book = in_array($request->input('book'), $books, true) ? $request->input('book') : ($books[0] ?? 'receivable');
         $from = $request->date('from')?->format('Y-m-d');
         $to = $request->date('to')?->format('Y-m-d');
         $type = trim((string) $request->input('type', ''));
         $search = trim((string) $request->input('search', ''));
+        $groupPending = $request->boolean('group_pending', true);
 
-        $rows = $this->ledger->transactions(
-            $party, $book, $from, $to,
+        $statement = $this->ledger->statement(
+            $party,
+            $book,
+            $from,
+            $to,
+            $groupPending,
             $type !== '' ? $type : null,
             $search !== '' ? $search : null
         );
 
         $stream = fopen('php://temp', 'r+');
         fwrite($stream, "\xEF\xBB\xBF");
-        fputcsv($stream, ['Date', 'Transaction ID', 'Book', 'Type', 'Description', 'Debit', 'Credit', 'Running Balance', 'Reference']);
+        fputcsv($stream, [
+            'Date',
+            'Detail',
+            'Truck No',
+            'Weight',
+            'Unit',
+            'Rate',
+            'Debit',
+            'Credit',
+            'Balance',
+            'Status',
+            'Description',
+            'Reference',
+            'Transaction ID',
+        ]);
 
-        foreach ($rows as $row) {
+        if (! $statement['has_sub_filter'] && (abs((float) $statement['opening']) >= 0.005 || $from !== null)) {
+            $open = (float) $statement['opening'];
+            $isPayableBook = $book === LedgerService::BOOK_PAYABLE;
+            $openDebit = $isPayableBook ? ($open < 0 ? abs($open) : 0.0) : ($open > 0 ? $open : 0.0);
+            $openCredit = $isPayableBook ? ($open > 0 ? $open : 0.0) : ($open < 0 ? abs($open) : 0.0);
+
             fputcsv($stream, [
-                $row['date'], $row['transaction_id'], ucfirst($row['book']),
-                $this->ledger->labels()[$row['type']] ?? ucfirst($row['type']),
-                $row['description'], $row['debit'], $row['credit'], $row['running_balance'], $row['reference'],
+                '',
+                'OPENING BALANCE',
+                '',
+                '',
+                '',
+                '',
+                $openDebit > 0 ? $openDebit : '',
+                $openCredit > 0 ? $openCredit : '',
+                LedgerService::formatBalance($open),
+                'Opening',
+                'Opening balance',
+                'Opening balance',
+                'OPEN',
             ]);
+        }
+
+        $writeRow = function (array $row, string $statusLabel) use ($stream): void {
+            $truckOrDue = $row['truck_no'] ?: ($row['is_pending_soda'] && $row['due_date_short'] ? $row['due_date_short'] : '');
+            fputcsv($stream, [
+                $row['display_date'] ?: $row['date'],
+                $row['detail'],
+                $truckOrDue,
+                $row['weight'] !== null ? $row['weight'] : '',
+                $row['unit_name'] ?? '',
+                $row['rate'] !== null ? $row['rate'] : '',
+                $row['debit'] > 0 ? $row['debit'] : '',
+                $row['credit'] > 0 ? $row['credit'] : '',
+                LedgerService::formatBalance((float) $row['running_balance']),
+                $statusLabel,
+                $row['description'],
+                $row['reference'],
+                $row['transaction_id'],
+            ]);
+        };
+
+        foreach ($statement['regular_rows'] as $row) {
+            $writeRow($row, ! empty($row['is_pending_soda']) ? 'Pending Soda' : ucfirst((string) $row['book']));
+        }
+
+        if ($statement['pending_rows']->isNotEmpty()) {
+            fputcsv($stream, ['', 'PENDING SODA', '', '', '', '', '', '', '', '', '', '', '']);
+            foreach ($statement['pending_rows'] as $row) {
+                $writeRow($row, 'Pending Soda');
+            }
         }
 
         rewind($stream);
@@ -173,9 +269,22 @@ class PartyLedgerController extends Controller
 
     private function books(Party $party): array
     {
-        if ($party->party_type === Party::TYPE_CUSTOMER) return ['receivable'];
-        if ($party->party_type === Party::TYPE_SUPPLIER) return ['payable'];
+        if ($party->party_type === Party::TYPE_CUSTOMER) {
+            return ['receivable'];
+        }
+        if ($party->party_type === Party::TYPE_SUPPLIER) {
+            return ['payable'];
+        }
 
         return ['receivable', 'payable'];
+    }
+
+    private function booksWithCombined(Party $party): array
+    {
+        if ($party->party_type === Party::TYPE_BOTH) {
+            return [LedgerService::BOOK_ALL, LedgerService::BOOK_RECEIVABLE, LedgerService::BOOK_PAYABLE];
+        }
+
+        return $this->books($party);
     }
 }

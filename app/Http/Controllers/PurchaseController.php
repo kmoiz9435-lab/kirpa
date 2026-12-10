@@ -110,6 +110,7 @@ class PurchaseController extends Controller
                 'invoice_number' => Purchase::generateInvoiceNumber(),
                 'party_id' => $validated['party_id'],
                 'purchase_date' => $validated['purchase_date'],
+                'truck_no' => filled($validated['truck_no'] ?? null) ? trim((string) $validated['truck_no']) : null,
                 'credit_days' => $schedule['credit_days'],
                 'due_date' => $schedule['due_date'],
                 'subtotal' => $calculated['subtotal'],
@@ -124,6 +125,7 @@ class PurchaseController extends Controller
                 'payment_status' => $calculated['payment_status'],
                 'notes' => $validated['notes'] ?? null,
                 'status' => Purchase::STATUS_CONFIRMED,
+                'is_pending_soda' => (bool) ($validated['is_pending_soda'] ?? false),
             ]);
 
             foreach ($calculated['items'] as $item) {
@@ -220,6 +222,7 @@ class PurchaseController extends Controller
             $purchase->update([
                 'party_id' => $validated['party_id'],
                 'purchase_date' => $validated['purchase_date'],
+                'truck_no' => filled($validated['truck_no'] ?? null) ? trim((string) $validated['truck_no']) : null,
                 'credit_days' => $schedule['credit_days'],
                 'due_date' => $schedule['due_date'],
                 'subtotal' => $calculated['subtotal'],
@@ -232,6 +235,7 @@ class PurchaseController extends Controller
                 'paid_amount' => $calculated['paid_amount'],
                 'due_amount' => $calculated['due_amount'],
                 'payment_status' => $calculated['payment_status'],
+                'is_pending_soda' => (bool) ($validated['is_pending_soda'] ?? false),
                 'notes' => $validated['notes'] ?? null,
             ]);
 

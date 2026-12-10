@@ -28,6 +28,7 @@ class Purchase extends Model
         'broker_commission_rate',
         'broker_commission_amount',
         'purchase_date',
+        'truck_no',
         'credit_days',
         'due_date',
         'subtotal',
@@ -42,6 +43,7 @@ class Purchase extends Model
         'payment_status',
         'notes',
         'status',
+        'is_pending_soda',
         'return_status',
         'returned_amount',
     ];
@@ -60,6 +62,7 @@ class Purchase extends Model
         'due_amount' => 'decimal:2',
         'broker_commission_rate' => 'decimal:4',
         'broker_commission_amount' => 'decimal:2',
+        'is_pending_soda' => 'boolean',
     ];
 
     public function party(): BelongsTo
@@ -102,6 +105,7 @@ class Purchase extends Model
 
         return $query->where(function (Builder $builder) use ($term) {
             $builder->where('invoice_number', 'like', '%'.$term.'%')
+                ->orWhere('truck_no', 'like', '%'.$term.'%')
                 ->orWhereHas('party', fn (Builder $party) => $party
                     ->where('party_name', 'like', '%'.$term.'%')
                     ->orWhere('party_code', 'like', '%'.$term.'%'));

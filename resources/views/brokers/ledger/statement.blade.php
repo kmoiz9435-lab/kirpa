@@ -8,12 +8,14 @@
 </head>
 <body>
     <div class="statement-sheet">
+        @php $company = app(\App\Services\CompanyService::class); @endphp
         <header class="statement-header">
             <div class="statement-brand">
-                <div class="statement-mark">TA</div>
+                <div class="statement-mark">{{ strtoupper(substr($company->name(), 0, 2)) }}</div>
                 <div>
-                    <h1>TradeAxis</h1>
-                    <p>Business Management System</p>
+                    <h1>{{ $company->name() }}</h1>
+                    @if ($company->address())<p>{{ $company->address() }}</p>@endif
+                    @if ($company->phone())<p>Phone: {{ $company->phone() }}</p>@endif
                 </div>
             </div>
             <div class="statement-title">

@@ -51,6 +51,9 @@
                     @if ($dueState)
                         <span class="due-pill due-pill--{{ $dueState['status'] }}">{{ $dueState['badge'] }}</span>
                     @endif
+                    @if ($sale->is_pending_soda)
+                        <span class="due-pill due-pill--overdue">Pending Soda</span>
+                    @endif
                 </div>
 
                 <dl class="invoice-meta-grid">
@@ -89,6 +92,13 @@
                                     <span class="invoice-meta-sub">{{ $sale->credit_days }} credit day{{ $sale->credit_days === 1 ? '' : 's' }}</span>
                                 @endif
                             </dd>
+                        </div>
+                    @endif
+
+                    @if ($sale->truck_no)
+                        <div>
+                            <dt>Truck / Gari No</dt>
+                            <dd>{{ $sale->truck_no }}</dd>
                         </div>
                     @endif
 

@@ -15,7 +15,7 @@
 
 .invoice-header-row-top {
     display: grid;
-    grid-template-columns: minmax(210px, 1.45fr) minmax(145px, 0.9fr) minmax(180px, 1.35fr) 138px;
+    grid-template-columns: minmax(200px, 1.35fr) minmax(135px, 0.85fr) minmax(125px, 0.85fr) minmax(160px, 1.2fr) 132px;
     gap: 10px 12px;
     align-items: end;
 }
@@ -29,6 +29,36 @@
     grid-template-columns: minmax(170px, 1.35fr) minmax(130px, 0.9fr) minmax(110px, 0.8fr) minmax(95px, 0.7fr) minmax(135px, 0.95fr);
     gap: 10px 12px;
     align-items: end;
+}
+
+.invoice-row-6 {
+    display: grid;
+    grid-template-columns: minmax(165px, 1.3fr) minmax(120px, 0.85fr) minmax(105px, 0.75fr) minmax(90px, 0.65fr) minmax(130px, 0.9fr) minmax(125px, 0.85fr);
+    gap: 10px 12px;
+    align-items: end;
+}
+
+.invoice-check-box {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    min-height: 34px;
+    padding: 5px 10px;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-sm);
+    background-color: var(--bg-subtle);
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--text-primary);
+    cursor: pointer;
+    user-select: none;
+}
+
+.invoice-check-box input[type="checkbox"] {
+    width: 15px;
+    height: 15px;
+    accent-color: #b91c1c;
+    cursor: pointer;
 }
 
 .due-pill {
@@ -579,7 +609,8 @@
         grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 
-    .invoice-row-5 {
+    .invoice-row-5,
+    .invoice-row-6 {
         grid-template-columns: repeat(3, minmax(0, 1fr));
     }
 
@@ -595,6 +626,7 @@
 @media (max-width: 767px) {
     .invoice-header-row-top,
     .invoice-row-5,
+    .invoice-row-6,
     .invoice-form--compact .form-grid--3,
     .invoice-footer-inputs,
     .sale-footer-inputs,

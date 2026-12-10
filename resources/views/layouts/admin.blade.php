@@ -37,8 +37,8 @@
             {{-- Subtle Base Footer --}}
             <footer class="app-footer">
                 <div class="footer-inner">
-                    <span>&copy; {{ date('Y') }} General Trading BMS. All rights reserved.</span>
-                    <span class="footer-meta">Laravel {{ app()->version() }} &middot; Base Admin Layout</span>
+                    <span>&copy; {{ date('Y') }} {{ app(\App\Services\CompanyService::class)->name() }}. All rights reserved.</span>
+                    <span class="footer-meta">Powered by ProWave Technologies &middot; +923259385085</span>
                 </div>
             </footer>
         </div>

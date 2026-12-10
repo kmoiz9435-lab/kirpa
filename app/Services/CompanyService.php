@@ -17,13 +17,13 @@ class CompanyService
 
     public function name(): string
     {
-        return $this->current()->company_name ?: 'TradeAxis';
+        return $this->current()->company_name ?: 'SINDH SHAHBAZ INDUSTRIES';
     }
 
     public function currency(): string { return $this->current()->currency ?: 'PKR'; }
     public function dateFormat(): string { return $this->current()->date_format ?: 'd M Y'; }
     public function timezone(): string { return $this->current()->timezone ?: 'Asia/Karachi'; }
-    public function address(): ?string { return $this->current()->company_address; }
+    public function address(): ?string { return $this->current()->company_address ?: 'Plot No# F-10 Near Labour Colony SITE area Hyderabad.'; }
     public function phone(): ?string { return $this->current()->company_phone; }
     public function email(): ?string { return $this->current()->company_email; }
     public function website(): ?string { return $this->current()->company_website; }
