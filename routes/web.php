@@ -131,6 +131,7 @@ Route::middleware('auth')->group(function () {
         Route::get('/', [AccountingController::class, 'dashboard'])->name('dashboard');
         Route::get('chart', [AccountingController::class, 'chartIndex'])->name('chart.index');
         Route::post('chart', [AccountingController::class, 'storeChartAccount'])->name('chart.store');
+        Route::patch('chart/{account}', [AccountingController::class, 'updateChartAccount'])->name('chart.update');
         Route::patch('chart/{account}/toggle', [AccountingController::class, 'toggleChartAccount'])->name('chart.toggle');
         Route::get('journals', [AccountingController::class, 'journalsIndex'])->name('journals.index');
         Route::get('journals/create', [AccountingController::class, 'journalForm'])->name('journals.create');

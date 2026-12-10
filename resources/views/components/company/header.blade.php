@@ -4,13 +4,13 @@
 @endphp
 
 <div class="invoice-brand">
-    <div class="invoice-brand-mark" aria-hidden="true">
-        @if ($company->logoUrl())
-            <img src="{{ $company->logoUrl() }}" alt="{{ $company->name() }}" style="max-width:100%;max-height:100%;object-fit:contain;">
-        @else
+    @if ($company->logoUrl())
+        <img src="{{ $company->logoUrl() }}" alt="{{ $company->name() }}" style="max-height:58px;max-width:160px;object-fit:contain;display:block;flex-shrink:0;">
+    @else
+        <div class="invoice-brand-mark" aria-hidden="true">
             {{ strtoupper(substr($company->name(), 0, 2)) }}
-        @endif
-    </div>
+        </div>
+    @endif
     <div>
         <h1>{{ $company->name() }}</h1>
         @if ($company->address())<p>{{ $company->address() }}</p>@endif

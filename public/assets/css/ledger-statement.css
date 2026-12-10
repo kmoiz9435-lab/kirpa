@@ -121,7 +121,7 @@ body {
 .khata-table {
     width: 100%;
     border-collapse: collapse;
-    table-layout: fixed;
+    table-layout: auto;
     border: 1px solid #cbd5e1;
 }
 
@@ -148,16 +148,16 @@ body {
     text-align: center;
 }
 
-.khata-table .col-inv { width: 9%; white-space: nowrap; }
-.khata-table .col-date { width: 8.5%; white-space: nowrap; }
-.khata-table .col-detail { width: 23.5%; overflow-wrap: anywhere; }
-.khata-table .col-truck { width: 9%; text-align: center; overflow-wrap: anywhere; }
-.khata-table .col-due { width: 10%; text-align: center; white-space: nowrap; }
-.khata-table .col-weight { width: 8.5%; }
-.khata-table .col-rate { width: 6.5%; }
-.khata-table .col-debit { width: 8.5%; }
-.khata-table .col-credit { width: 8.5%; }
-.khata-table .col-balance { width: 8%; }
+.khata-table .col-inv { width: 8%; white-space: nowrap; }
+.khata-table .col-date { width: 8%; white-space: nowrap; }
+.khata-table .col-detail { width: 18%; overflow-wrap: anywhere; }
+.khata-table .col-truck { width: 7%; text-align: center; overflow-wrap: anywhere; }
+.khata-table .col-due { width: 9%; text-align: center; white-space: nowrap; }
+.khata-table .col-weight { width: 7.5%; }
+.khata-table .col-rate { width: 6%; }
+.khata-table .col-debit { width: 11.5%; }
+.khata-table .col-credit { width: 11.5%; }
+.khata-table .col-balance { width: 13.5%; }
 
 .khata-table tbody td {
     padding: 5px 5px;

@@ -149,6 +149,38 @@ class AccountingController extends Controller
             ->with('success', 'Account "'.$name.'" was created'.($openingBalance > 0 ? ' with opening balance '.number_format($openingBalance, 2).'.' : '.'));
     }
 
+    public function updateChartAccount(Request $request, ChartOfAccount $account): RedirectResponse
+    {
+        $this->authorize('manageJournal', Party::class);
+
+        $validated = $request->validate([
+            'code' => ['required', 'string', 'max:32', 'unique:chart_of_accounts,code,'.$account->id],
+            'name' => ['required', 'string', 'max:120'],
+            'account_type' => ['required', 'in:asset,liability,equity,income,expense'],
+            'status' => ['required', 'in:active,inactive'],
+        ]);
+
+        $oldName = $account->name;
+        $newName = trim($validated['name']);
+
+        DB::transaction(function () use ($account, $validated, $oldName, $newName): void {
+            $account->update([
+                'code' => trim($validated['code']),
+                'name' => $newName,
+                'account_type' => $validated['account_type'],
+                'status' => $validated['status'],
+            ]);
+
+            if ($oldName !== $newName) {
+                CashAccount::whereRaw('LOWER(account_name) = ?', [strtolower($oldName)])
+                    ->update(['account_name' => $newName]);
+            }
+        });
+
+        return redirect()->route('accounting.chart.index')
+            ->with('success', 'Account "'.$newName.'" was updated.');
+    }
+
     public function toggleChartAccount(ChartOfAccount $account): RedirectResponse
     {
         $this->authorize('manageJournal', Party::class);

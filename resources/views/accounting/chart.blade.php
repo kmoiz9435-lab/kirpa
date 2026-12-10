@@ -114,13 +114,38 @@
                             <td>{{ ucfirst($row['account']->account_type) }}</td>
                             <td><span class="status-badge status-badge--{{ $row['account']->status }}">{{ ucfirst($row['account']->status) }}</span></td>
                             <td class="text-right numeric">{{ number_format($row['balance'], 2) }}</td>
-                            <td class="text-right">
+                            <td class="text-right" style="white-space:nowrap;">
+                                <button type="button" class="btn btn-outline btn-sm"
+                                        onclick="var el = document.getElementById('edit-account-{{ $row['account']->id }}'); el.style.display = el.style.display === 'none' ? 'table-row' : 'none';">
+                                    Edit
+                                </button>
                                 <form method="POST" action="{{ route('accounting.chart.toggle', $row['account']) }}" style="display:inline;">
                                     @csrf
                                     @method('PATCH')
                                     <button type="submit" class="btn btn-outline btn-sm">
                                         {{ $row['account']->status === 'active' ? 'Deactivate' : 'Activate' }}
                                     </button>
+                                </form>
+                            </td>
+                        </tr>
+                        <tr id="edit-account-{{ $row['account']->id }}" style="display:none; background:#f8fafc;">
+                            <td colspan="6">
+                                <form method="POST" action="{{ route('accounting.chart.update', $row['account']) }}" style="display:flex; flex-wrap:wrap; gap:8px; align-items:center;">
+                                    @csrf
+                                    @method('PATCH')
+                                    <input type="text" name="code" class="form-control" value="{{ $row['account']->code }}" required maxlength="32" style="width:110px;" aria-label="Account code">
+                                    <input type="text" name="name" class="form-control" value="{{ $row['account']->name }}" required maxlength="120" style="flex:1; min-width:180px;" aria-label="Account name">
+                                    <select name="account_type" class="form-control" style="width:130px;" aria-label="Account type">
+                                        @foreach (['asset' => 'Asset', 'liability' => 'Liability', 'equity' => 'Equity', 'income' => 'Income', 'expense' => 'Expense'] as $typeVal => $typeLabel)
+                                            <option value="{{ $typeVal }}" @selected($row['account']->account_type === $typeVal)>{{ $typeLabel }}</option>
+                                        @endforeach
+                                    </select>
+                                    <select name="status" class="form-control" style="width:115px;" aria-label="Status">
+                                        <option value="active" @selected($row['account']->status === 'active')>Active</option>
+                                        <option value="inactive" @selected($row['account']->status === 'inactive')>Inactive</option>
+                                    </select>
+                                    <button type="submit" class="btn btn-primary btn-sm">Save</button>
+                                    <button type="button" class="btn btn-outline btn-sm" onclick="document.getElementById('edit-account-{{ $row['account']->id }}').style.display='none';">Cancel</button>
                                 </form>
                             </td>
                         </tr>
