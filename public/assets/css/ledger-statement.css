@@ -2,7 +2,7 @@
    TradeAxis BMS — Khata / Spreadsheet Style Printable Party Statement
    ========================================================================== */
 
-@page { size: A4 portrait; margin: 10mm; }
+@page { size: A4 portrait; margin: 0; }
 
 * { box-sizing: border-box; }
 
