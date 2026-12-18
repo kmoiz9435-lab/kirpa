@@ -1,6 +1,6 @@
 @extends('layouts.admin')
 
-@section('title', 'Stock Valuation — TradeAxis BMS')
+@section('title', 'Stock Valuation — ProWave Technologies')
 @section('page_title', 'Stock')
 @section('page_subtitle', 'Weighted average valuation')
 

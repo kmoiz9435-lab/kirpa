@@ -137,13 +137,6 @@
                                placeholder="Optional hawala / deal notes">
                         @error('notes') <p class="form-error">{{ $message }}</p> @enderror
                     </div>
-
-                    <div class="form-field">
-                        <span class="form-label">Invoice #</span>
-                        <div class="form-control form-control-static invoice-code-box">
-                            <code class="record-code">{{ $purchase->invoice_number }}</code>
-                        </div>
-                    </div>
                 </div>
 
                 <div class="invoice-row-6 invoice-broker-row">
@@ -219,7 +212,13 @@
                             <th scope="col" class="col-product">Product</th>
                             <th scope="col" class="col-unit">Unit</th>
                             <th scope="col" class="col-qty">Quantity</th>
+                            <th scope="col" class="col-qty">Gross Wt</th>
+                            <th scope="col" class="col-qty">Tare</th>
+                            <th scope="col" class="col-qty">Claim</th>
+                            <th scope="col" class="col-qty">Net Wt</th>
+                            <th scope="col" class="col-unit">Rate Type</th>
                             <th scope="col" class="col-price">Purchase Price</th>
+                            <th scope="col" class="col-qty">Claim Rate</th>
                             <th scope="col" class="col-discount">Item Discount</th>
                             <th scope="col" class="col-total text-right">Line Total</th>
                             <th scope="col" class="col-remove">&nbsp;</th>

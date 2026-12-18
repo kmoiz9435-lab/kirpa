@@ -1,6 +1,6 @@
 @extends('layouts.admin')
 
-@section('title', 'Receive Payment — TradeAxis BMS')
+@section('title', 'Receive Payment — ProWave Technologies')
 @section('page_title', 'Payments')
 @section('page_subtitle', 'Customer receipt')
 

@@ -1,6 +1,6 @@
 @extends('layouts.admin')
 
-@section('title', 'Payments Dashboard — TradeAxis BMS')
+@section('title', 'Payments Dashboard — ProWave Technologies')
 @section('page_title', 'Payments')
 @section('page_subtitle', 'Cash and bank overview')
 

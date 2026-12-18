@@ -1,6 +1,6 @@
 @extends('layouts.admin')
 
-@section('title', 'Stock Movements — TradeAxis BMS')
+@section('title', 'Stock Movements — ProWave Technologies')
 @section('page_title', 'Stock')
 @section('page_subtitle', 'Movement history')
 

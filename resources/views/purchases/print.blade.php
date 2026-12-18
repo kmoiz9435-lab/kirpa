@@ -3,7 +3,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Purchase Invoice {{ $purchase->invoice_number }} — TradeAxis BMS</title>
+    <title>Purchase Invoice {{ $purchase->invoice_number }} — ProWave Technologies</title>
     <link rel="stylesheet" href="{{ asset('assets/css/purchase-print.css') }}?v={{ filemtime(public_path('assets/css/purchase-print.css')) }}">
 </head>
 <body>

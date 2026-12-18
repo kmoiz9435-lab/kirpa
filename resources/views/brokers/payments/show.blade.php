@@ -1,6 +1,6 @@
 @extends('layouts.admin')
 
-@section('title', 'Payout Voucher — TradeAxis BMS')
+@section('title', 'Payout Voucher — ProWave Technologies')
 @section('page_title', 'Brokers')
 @section('page_subtitle', 'Commission payout details')
 

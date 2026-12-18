@@ -1,6 +1,6 @@
 @extends('layouts.admin')
 
-@section('title', 'Broker Profile — TradeAxis BMS')
+@section('title', 'Broker Profile — ProWave Technologies')
 @section('page_title', 'Brokers')
 @section('page_subtitle', 'Broker profile & commission summary')
 

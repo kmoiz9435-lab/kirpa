@@ -1,6 +1,6 @@
 @extends('layouts.admin')
 
-@section('title', 'Add Broker — TradeAxis BMS')
+@section('title', 'Add Broker — ProWave Technologies')
 @section('page_title', 'Brokers')
 @section('page_subtitle', 'Register a new broker')
 

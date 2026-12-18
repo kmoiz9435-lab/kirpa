@@ -1,6 +1,6 @@
 @extends('layouts.admin')
 
-@section('title', 'Broker Ledger Adjustment — TradeAxis BMS')
+@section('title', 'Broker Ledger Adjustment — ProWave Technologies')
 @section('page_title', 'Brokers')
 @section('page_subtitle', 'Manual broker ledger adjustment')
 

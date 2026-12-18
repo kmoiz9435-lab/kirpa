@@ -144,9 +144,10 @@
 }
 
 .excel-item-table {
-    min-width: 760px;
+    width: 100%;
+    min-width: 1280px;
     border-collapse: collapse;
-    table-layout: fixed;
+    table-layout: auto;
 }
 
 .excel-item-table thead th {
@@ -181,14 +182,14 @@
     background-color: #f8fafc;
 }
 
-.excel-item-table .col-rownum { width: 38px; }
-.excel-item-table .col-product { width: 34%; min-width: 240px; }
-.excel-item-table .col-unit { width: 122px; }
-.excel-item-table .col-qty { width: 96px; }
-.excel-item-table .col-price { width: 118px; }
-.excel-item-table .col-discount { width: 108px; }
-.excel-item-table .col-total { width: 114px; }
-.excel-item-table .col-remove { width: 42px; }
+.excel-item-table .col-rownum { width: 34px; }
+.excel-item-table .col-product { width: auto; min-width: 210px; }
+.excel-item-table .col-unit { width: 96px; min-width: 96px; }
+.excel-item-table .col-qty { width: 82px; min-width: 82px; }
+.excel-item-table .col-price { width: 96px; min-width: 96px; }
+.excel-item-table .col-discount { width: 90px; min-width: 90px; }
+.excel-item-table .col-total { width: 105px; min-width: 105px; }
+.excel-item-table .col-remove { width: 38px; min-width: 38px; }
 
 .excel-rownum {
     text-align: center;

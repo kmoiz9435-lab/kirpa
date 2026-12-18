@@ -1,6 +1,6 @@
-ï»¿@extends('layouts.admin')
+@extends('layouts.admin')
 
-@section('title', 'Sales â€” TradeAxis BMS')
+@section('title', 'Sales — ProWave Technologies')
 @section('page_title', 'Sales')
 @section('page_subtitle', 'Customer invoices and stock dispatch')
 
@@ -98,7 +98,7 @@
                         <tr class="{{ $sale->isCancelled() ? 'is-cancelled' : '' }}">
                             <td class="col-invoice"><a href="{{ route('sales.show', $sale) }}" class="record-code">{{ $sale->invoice_number }}</a></td>
                             <td class="col-customer">
-                                <span class="record-name">{{ $sale->party?->party_name ?? 'â€”' }}</span>
+                                <span class="record-name">{{ $sale->party?->party_name ?? '—' }}</span>
                                 @if ($sale->party?->party_code)
                                     <span class="record-subtitle">{{ $sale->party->party_code }}</span>
                                 @endif
@@ -157,7 +157,7 @@
                     <div class="sale-mobile-card__head">
                         <div class="sale-mobile-card__identity">
                             <a href="{{ route('sales.show', $sale) }}" class="record-code">{{ $sale->invoice_number }}</a>
-                            <span class="record-name">{{ $sale->party?->party_name ?? 'â€”' }}</span>
+                            <span class="record-name">{{ $sale->party?->party_name ?? '—' }}</span>
                             @if ($sale->party?->party_code)
                                 <span class="record-subtitle">{{ $sale->party->party_code }}</span>
                             @endif

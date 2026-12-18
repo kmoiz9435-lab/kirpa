@@ -4,7 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>Sign In — TradeAxis</title>
+    <title>Sign In — ProWave Technologies</title>
     <style>
         :root {
             --bg: #f4f7fb;
@@ -203,7 +203,7 @@
                     <line x1="12" y1="22.08" x2="12" y2="12" />
                 </svg>
             </div>
-            <h1 class="brand-name">TradeAxis</h1>
+            <h1 class="brand-name">ProWave Technologies</h1>
             <p class="brand-sub">General Trading Business Management System</p>
         </div>
 
@@ -282,7 +282,7 @@
             </form>
         </div>
 
-        <p class="footer-note">&copy; {{ date('Y') }} TradeAxis. Authorized access only.</p>
+        <p class="footer-note">&copy; {{ date('Y') }} ProWave Technologies. Authorized access only.</p>
     </div>
 
     <script>

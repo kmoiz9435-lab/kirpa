@@ -9,6 +9,12 @@
     $rowUnitId = $item?->unit_id ? (int) $item->unit_id : ($rowProduct['unit_id'] ?? null);
     $rowUnitName = $item?->unit_name ?? ($rowProduct['unit_name'] ?? '');
     $rowQty = $item?->quantity ?? 3200;
+    $rowGrossWt = $item?->gross_weight;
+    $rowTareWt = $item?->tare_weight;
+    $rowClaimWt = $item?->claim_weight;
+    $rowNetWt = $item?->net_weight;
+    $rowRateType = $item?->rate_type ?? 'kg';
+    $rowClaimRate = $item?->claim_rate ?? 0;
     $rowPrice = $item?->sale_price ?? 0;
     $rowDiscount = $item?->discount ?? 0;
     $rowTotal = isset($item->total)
@@ -55,8 +61,34 @@
                value="{{ $rowQty }}" step="0.001" min="0.001" required inputmode="decimal" aria-label="Quantity">
     </td>
     <td>
+        <input type="number" name="items[{{ $index }}][gross_weight]" class="form-control excel-input excel-num js-gross-wt"
+               value="{{ $rowGrossWt }}" step="0.001" min="0" inputmode="decimal" aria-label="Gross weight" placeholder="0">
+    </td>
+    <td>
+        <input type="number" name="items[{{ $index }}][tare_weight]" class="form-control excel-input excel-num js-tare-wt"
+               value="{{ $rowTareWt }}" step="0.001" min="0" inputmode="decimal" aria-label="Tare weight" placeholder="0">
+    </td>
+    <td>
+        <input type="number" name="items[{{ $index }}][claim_weight]" class="form-control excel-input excel-num js-claim-wt"
+               value="{{ $rowClaimWt }}" step="0.001" min="0" inputmode="decimal" aria-label="Claim weight" placeholder="0">
+    </td>
+    <td>
+        <input type="number" name="items[{{ $index }}][net_weight]" class="form-control excel-input excel-num js-net-wt"
+               value="{{ $rowNetWt }}" step="0.001" min="0" inputmode="decimal" aria-label="Net weight" readonly placeholder="Auto">
+    </td>
+    <td>
+        <select name="items[{{ $index }}][rate_type]" class="form-control excel-input js-rate-type" aria-label="Rate type">
+            <option value="kg" @selected($rowRateType === 'kg')>Per Kg</option>
+            <option value="40kg" @selected($rowRateType === '40kg')>40 Kg</option>
+        </select>
+    </td>
+    <td>
         <input type="number" name="items[{{ $index }}][sale_price]" class="form-control excel-input excel-num js-price"
                value="{{ $rowPrice }}" step="0.01" min="0" required inputmode="decimal" aria-label="Sale price">
+    </td>
+    <td>
+        <input type="number" name="items[{{ $index }}][claim_rate]" class="form-control excel-input excel-num js-claim-rate"
+               value="{{ $rowClaimRate }}" step="0.01" min="0" inputmode="decimal" aria-label="Claim rate" placeholder="0">
     </td>
     <td>
         <input type="number" name="items[{{ $index }}][discount]" class="form-control excel-input excel-num js-discount"

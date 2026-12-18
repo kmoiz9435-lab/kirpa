@@ -1,6 +1,6 @@
 @extends('layouts.admin')
 
-@section('title', 'Add Account — TradeAxis BMS')
+@section('title', 'Add Account — ProWave Technologies')
 @section('page_title', 'Payments')
 @section('page_subtitle', 'Add cash or bank account')
 

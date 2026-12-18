@@ -1,6 +1,6 @@
 @extends('layouts.admin')
 
-@section('title', 'Purchase Return '.$return->return_number.' — TradeAxis BMS')
+@section('title', 'Purchase Return '.$return->return_number.' — ProWave Technologies')
 @section('page_title', 'Purchase Returns')
 @section('page_subtitle', 'Return voucher details')
 

@@ -550,10 +550,35 @@
             var totalQty = 0;
 
             rows().forEach(function (row) {
-                var quantity = Number(row.querySelector('.js-qty').value || 0);
+                var qtyEl = row.querySelector('.js-qty');
+                var grossEl = row.querySelector('.js-gross-wt');
+                var tareEl = row.querySelector('.js-tare-wt');
+                var claimEl = row.querySelector('.js-claim-wt');
+                var netWtEl = row.querySelector('.js-net-wt');
+                var rateTypeEl = row.querySelector('.js-rate-type');
+                var claimRateEl = row.querySelector('.js-claim-rate');
+
+                var hasGross = grossEl && grossEl.value !== '';
+                var netWeight = null;
+                if (hasGross) {
+                    var grossWt = Number(grossEl.value || 0);
+                    var tareWt = Number(tareEl ? tareEl.value || 0 : 0);
+                    var claimWt = Number(claimEl ? claimEl.value || 0 : 0);
+                    netWeight = Math.max(0, Math.round((grossWt - tareWt - claimWt) * 1000) / 1000);
+                    if (netWtEl) netWtEl.value = netWeight;
+                } else if (netWtEl) {
+                    netWtEl.value = '';
+                }
+
+                var quantity = Number(qtyEl.value || 0);
+                var billedWeight = netWeight !== null ? netWeight : quantity;
+                var rateType = rateTypeEl ? rateTypeEl.value : 'kg';
+                var effectiveQty = rateType === '40kg' ? (billedWeight / 40) : billedWeight;
                 var price = Number(row.querySelector('.js-price').value || 0);
+                var claimRate = Number(claimRateEl ? claimRateEl.value || 0 : 0);
+                var netRate = Math.max(0, price - claimRate);
                 var discount = Number(row.querySelector('.js-discount').value || 0);
-                var total = Math.max(0, Math.round((quantity * price - discount) * 100) / 100);
+                var total = Math.max(0, Math.round((effectiveQty * netRate - discount) * 100) / 100);
 
                 row.querySelector('.js-line-total').textContent = money(total);
                 subtotal = Math.round((subtotal + total) * 100) / 100;

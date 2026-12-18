@@ -1,6 +1,6 @@
 @extends('layouts.admin')
 
-@section('title', 'Units — TradeAxis BMS')
+@section('title', 'Units — ProWave Technologies')
 @section('page_title', 'Units')
 @section('page_subtitle', 'Units of measurement')
 

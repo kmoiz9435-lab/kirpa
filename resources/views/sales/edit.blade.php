@@ -1,6 +1,6 @@
 @extends('layouts.admin')
 
-@section('title', 'Edit Sale — TradeAxis BMS')
+@section('title', 'Edit Sale — ProWave Technologies')
 @section('page_title', 'Sales')
 @section('page_subtitle', 'Edit sale invoice')
 

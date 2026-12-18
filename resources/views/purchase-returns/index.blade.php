@@ -1,6 +1,6 @@
 @extends('layouts.admin')
 
-@section('title', 'Purchase Returns — TradeAxis BMS')
+@section('title', 'Purchase Returns — ProWave Technologies')
 @section('page_title', 'Purchase Returns')
 @section('page_subtitle', 'Supplier returns and debit notes')
 

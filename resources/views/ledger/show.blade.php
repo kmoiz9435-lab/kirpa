@@ -23,7 +23,7 @@
 @endphp
 @extends('layouts.admin')
 
-@section('title', 'Party Ledger — TradeAxis BMS')
+@section('title', 'Party Ledger — ProWave Technologies')
 @section('page_title', 'Accounting')
 @section('page_subtitle', 'Party ledger')
 

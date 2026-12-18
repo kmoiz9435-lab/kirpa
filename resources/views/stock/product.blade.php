@@ -1,6 +1,6 @@
 @extends('layouts.admin')
 
-@section('title', 'Product Stock Details — TradeAxis BMS')
+@section('title', 'Product Stock Details — ProWave Technologies')
 @section('page_title', 'Stock')
 @section('page_subtitle', 'Product stock details')
 

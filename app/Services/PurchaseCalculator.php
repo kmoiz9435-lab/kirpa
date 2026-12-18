@@ -24,9 +24,20 @@ class PurchaseCalculator
 
         foreach ($items as $item) {
             $quantity = round((float) ($item['quantity'] ?? 0), 3);
+            $grossWeight = isset($item['gross_weight']) && $item['gross_weight'] !== '' ? round((float) $item['gross_weight'], 3) : null;
+            $tareWeight = isset($item['tare_weight']) && $item['tare_weight'] !== '' ? round((float) $item['tare_weight'], 3) : null;
+            $claimWeight = isset($item['claim_weight']) && $item['claim_weight'] !== '' ? round((float) $item['claim_weight'], 3) : null;
+            $netWeight = $grossWeight !== null
+                ? round(max(0, $grossWeight - (float) ($tareWeight ?? 0) - (float) ($claimWeight ?? 0)), 3)
+                : (isset($item['net_weight']) && $item['net_weight'] !== '' ? round((float) $item['net_weight'], 3) : null);
+            $billedWeight = $netWeight !== null ? $netWeight : $quantity;
+            $rateType = ($item['rate_type'] ?? 'kg') === '40kg' ? '40kg' : 'kg';
+            $claimRate = round((float) ($item['claim_rate'] ?? 0), 2);
             $price = round((float) ($item['purchase_price'] ?? 0), 2);
+            $netRate = max(0, $price - $claimRate);
             $discount = round((float) ($item['discount'] ?? 0), 2);
-            $gross = round($quantity * $price, 2);
+            $effectiveQty = $rateType === '40kg' ? ($billedWeight / 40) : $billedWeight;
+            $gross = round($effectiveQty * $netRate, 2);
 
             if ($discount > $gross) {
                 throw ValidationException::withMessages([
@@ -40,6 +51,12 @@ class PurchaseCalculator
             $normalizedItems[] = [
                 'product_id' => (int) $item['product_id'],
                 'quantity' => $quantity,
+                'gross_weight' => $grossWeight,
+                'tare_weight' => $tareWeight,
+                'claim_weight' => $claimWeight,
+                'net_weight' => $netWeight,
+                'rate_type' => $rateType,
+                'claim_rate' => $claimRate,
                 'purchase_price' => $price,
                 'discount' => $discount,
                 'total' => $lineTotal,

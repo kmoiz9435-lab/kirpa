@@ -220,7 +220,13 @@
                             <th scope="col" class="col-product">Product</th>
                             <th scope="col" class="col-unit">Unit</th>
                             <th scope="col" class="col-qty">Quantity</th>
+                            <th scope="col" class="col-qty">Gross Wt</th>
+                            <th scope="col" class="col-qty">Tare</th>
+                            <th scope="col" class="col-qty">Claim</th>
+                            <th scope="col" class="col-qty">Net Wt</th>
+                            <th scope="col" class="col-unit">Rate Type</th>
                             <th scope="col" class="col-price">Sale Price</th>
+                            <th scope="col" class="col-qty">Claim Rate</th>
                             <th scope="col" class="col-discount">Item Discount</th>
                             <th scope="col" class="col-total text-right">Line Total</th>
                             <th scope="col" class="col-remove">&nbsp;</th>

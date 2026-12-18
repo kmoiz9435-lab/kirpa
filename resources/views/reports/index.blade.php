@@ -1,6 +1,6 @@
 @extends('layouts.admin')
 
-@section('title', 'Reports & Analytics — TradeAxis BMS')
+@section('title', 'Reports & Analytics — ProWave Technologies')
 @section('page_title', 'Reports & Analytics')
 @section('page_subtitle', 'Real-time business reporting over sales, purchases, stock, payments and ledger')
 
@@ -10,7 +10,7 @@
 @endpush
 
 @section('content')
-    <x-admin.page-header title="Reports & Analytics" subtitle="Reports built from your actual TradeAxis records.">
+    <x-admin.page-header title="Reports & Analytics" subtitle="Reports built from your actual ProWave Technologies records.">
         <x-slot:actions>
             <span class="badge badge-subtle">{{ $range['label'] ?? 'This Month' }}</span>
         </x-slot:actions>

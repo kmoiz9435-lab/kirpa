@@ -1,8 +1,8 @@
 @extends('layouts.admin')
 
-@section('title', 'Dashboard — TradeAxis BMS')
+@section('title', 'Dashboard — ProWave Technologies')
 @section('page_title', 'Dashboard')
-@section('page_subtitle', 'TradeAxis Executive Overview')
+@section('page_subtitle', 'ProWave Technologies Executive Overview')
 
 @push('styles')
     <link rel="stylesheet" href="{{ asset('assets/css/dashboard.css') }}">

@@ -1,6 +1,6 @@
 @extends('layouts.admin')
 
-@section('title', 'Journals — TradeAxis BMS')
+@section('title', 'Journals — ProWave Technologies')
 @section('page_title', 'Accounting')
 @section('page_subtitle', 'Journal entries')
 

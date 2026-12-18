@@ -1,6 +1,6 @@
 @extends('layouts.admin')
 
-@section('title', $title . ' — TradeAxis BMS')
+@section('title', $title . ' — ProWave Technologies')
 @section('page_title', 'Reports')
 @section('page_subtitle', $title)
 
@@ -136,7 +136,7 @@
     </section>
 
     <p class="report-footnote no-print">
-        Data is derived from existing TradeAxis records. Cancelled sales/purchases are excluded. Stock value uses weighted-average cost (never sale price).
+        Data is derived from existing ProWave Technologies records. Cancelled sales/purchases are excluded. Stock value uses weighted-average cost (never sale price).
     </p>
 @endsection
 

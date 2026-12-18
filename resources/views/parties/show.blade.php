@@ -1,6 +1,6 @@
 @extends('layouts.admin')
 
-@section('title', 'Party Profile — TradeAxis BMS')
+@section('title', 'Party Profile — ProWave Technologies')
 @section('page_title', 'Parties')
 @section('page_subtitle', 'Party profile')
 

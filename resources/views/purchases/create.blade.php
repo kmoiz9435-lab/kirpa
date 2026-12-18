@@ -1,6 +1,6 @@
 @extends('layouts.admin')
 
-@section('title', 'New Purchase — TradeAxis BMS')
+@section('title', 'New Purchase — ProWave Technologies')
 @section('page_title', 'Purchases')
 @section('page_subtitle', 'Create purchase invoice')
 
@@ -14,6 +14,9 @@
     <div class="purchase-compact-header">
         <x-admin.page-header title="New Purchase">
             <x-slot:actions>
+                <span class="badge bg-light text-dark border" style="font-size:0.85rem; padding:6px 10px;">
+                    Invoice # <code class="record-code">{{ $purchase->invoice_number }}</code>
+                </span>
                 <a href="{{ route('purchases.index') }}" class="btn btn-outline btn-sm">&larr; Back to purchases</a>
             </x-slot:actions>
         </x-admin.page-header>
