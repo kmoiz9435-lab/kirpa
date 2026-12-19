@@ -1,3 +1,20 @@
+@php
+    $paymentDueTotal = (int) ($paymentReminders['total_count'] ?? 0);
+    $paymentDueUrgent = (int) ($paymentReminders['urgent_count'] ?? 0);
+    $paymentDueUpcoming = (int) ($paymentReminders['upcoming_count'] ?? 0);
+    $paymentDueBadge = $paymentDueTotal > 0 ? ($paymentDueTotal > 99 ? '99+' : (string) $paymentDueTotal) : null;
+    $paymentDueTitle = $paymentDueTotal > 0
+        ? $paymentDueTotal.' payment '.($paymentDueTotal === 1 ? 'due' : 'dues').' ('.$paymentDueUrgent.' due/overdue, '.$paymentDueUpcoming.' upcoming)'
+        : null;
+
+    $todoPending = (int) ($todoCounts['pending'] ?? 0);
+    $todoUrgent = (int) ($todoCounts['urgent'] ?? 0);
+    $todoBadge = $todoPending > 0 ? ($todoPending > 99 ? '99+' : (string) $todoPending) : null;
+    $todoTitle = $todoPending > 0
+        ? $todoPending.' pending '.($todoPending === 1 ? 'task' : 'tasks').($todoUrgent > 0 ? ' ('.$todoUrgent.' due/overdue)' : '')
+        : null;
+@endphp
+
 <aside class="app-sidebar" id="adminSidebar" aria-label="Primary navigation">
     {{-- Brand Header --}}
     <div class="sidebar-header">
@@ -40,6 +57,22 @@
                             <rect x="14" y="3" width="7" height="5" rx="1.5" />
                             <rect x="14" y="12" width="7" height="9" rx="1.5" />
                             <rect x="3" y="16" width="7" height="5" rx="1.5" />
+                        </svg>
+                    </x-slot:icon>
+                </x-admin.nav-item>
+
+                <x-admin.nav-item
+                    label="To-Do List"
+                    :href="route('todos.index')"
+                    :active="request()->routeIs('todos.*')"
+                    :badge="$todoBadge"
+                    :badge-variant="$todoUrgent > 0 ? 'danger' : null"
+                    :badge-title="$todoTitle"
+                >
+                    <x-slot:icon>
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M9 11l3 3L22 4" />
+                            <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11" />
                         </svg>
                     </x-slot:icon>
                 </x-admin.nav-item>
@@ -186,7 +219,7 @@
                 <x-admin.nav-item
                     label="Stock"
                     :href="route('stock.dashboard')"
-                    :active="request()->routeIs('stock.*')"
+                    :active="request()->routeIs('stock.*') && ! request()->routeIs('stock.cleanings.*')"
                 >
                     <x-slot:icon>
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
@@ -200,9 +233,27 @@
                 </x-admin.nav-item>
 
                 <x-admin.nav-item
+                    label="Stock Cleaning"
+                    :href="route('stock.cleanings.index')"
+                    :active="request()->routeIs('stock.cleanings.*')"
+                >
+                    <x-slot:icon>
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M12 3v4" />
+                            <path d="M10 7h4" />
+                            <path d="M5 21h14l-2-10H7L5 21Z" />
+                            <path d="M9 15h6" />
+                        </svg>
+                    </x-slot:icon>
+                </x-admin.nav-item>
+
+                <x-admin.nav-item
                     label="Payments"
                     :href="route('payments.dashboard')"
                     :active="request()->routeIs('payments.*')"
+                    :badge="$paymentDueBadge"
+                    :badge-variant="$paymentDueBadge ? 'danger' : null"
+                    :badge-title="$paymentDueTitle"
                 >
                     <x-slot:icon>
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">

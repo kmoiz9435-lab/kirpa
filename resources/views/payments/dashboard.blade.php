@@ -15,6 +15,12 @@
             <div class="quick-actions">
                 <a href="{{ route('payments.receipts.create') }}" class="btn btn-primary">Receive Payment</a>
                 <a href="{{ route('payments.outgoing.create') }}" class="btn btn-outline">Make Payment</a>
+                <a href="{{ route('payments.dues') }}" class="btn btn-outline">
+                    Due &amp; Upcoming
+                    @if (!empty($paymentReminders['total_count']))
+                        <span class="badge notif-badge-urgent">{{ $paymentReminders['total_count'] }}</span>
+                    @endif
+                </a>
                 <a href="{{ route('payments.accounts.index') }}" class="btn btn-outline">Accounts</a>
                 <a href="{{ route('payments.history') }}" class="btn btn-outline">History</a>
             </div>
@@ -33,6 +39,62 @@
             <x-admin.kpi-card label="Bank Balance" :value="number_format($totals['bank_balance'], 2)" note="Sum of bank-type accounts" tone="slate" />
         @endif
         <x-admin.kpi-card label="Today's Transactions" :value="(string) $totals['today_transactions']" note="Receipts and payments dated today" tone="amber" />
+    </section>
+
+    <section class="card payment-card" aria-label="Due and upcoming payment reminders">
+        <div class="card-header">
+            <div class="card-header-text">
+                <h2 class="card-title">Due &amp; Upcoming Payments</h2>
+                <p class="card-subtitle">
+                    @if (!empty($paymentReminders['total_count']))
+                        {{ $paymentReminders['overdue_count'] }} overdue &middot;
+                        {{ $paymentReminders['due_today_count'] }} due today &middot;
+                        {{ $paymentReminders['upcoming_count'] }} upcoming (7d) &middot;
+                        Payable: {{ number_format((float) $paymentReminders['payable_total'], 2) }} &middot;
+                        Receivable: {{ number_format((float) $paymentReminders['receivable_total'], 2) }}
+                    @else
+                        No overdue or upcoming payment reminders in the next 7 days.
+                    @endif
+                </p>
+            </div>
+            <div class="card-actions">
+                <a href="{{ route('payments.dues') }}" class="card-link">Full dues list</a>
+            </div>
+        </div>
+        <div class="table-responsive">
+            <table class="data-table payment-table">
+                <thead>
+                    <tr>
+                        <th scope="col">Type</th>
+                        <th scope="col">Invoice</th>
+                        <th scope="col">Party</th>
+                        <th scope="col">Due Date</th>
+                        <th scope="col" class="text-right">Due Amount</th>
+                        <th scope="col">Status</th>
+                        <th scope="col">Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @forelse ($paymentReminders['items'] ?? collect() as $rem)
+                        <tr>
+                            <td><span class="type-badge type-badge--{{ $rem['type'] === 'receivable' ? 'in' : 'out' }}">{{ $rem['type'] === 'payable' ? 'Payable' : 'Receivable' }}</span></td>
+                            <td><a href="{{ $rem['invoice_url'] }}" class="record-code">{{ $rem['invoice_number'] }}</a></td>
+                            <td>{{ $rem['party_name'] }}</td>
+                            <td class="numeric">{{ $rem['due_date_label'] }}</td>
+                            <td class="text-right numeric"><strong>{{ number_format((float) $rem['due_amount'], 2) }}</strong></td>
+                            <td>
+                                <span class="stock-badge stock-badge--{{ $rem['status'] === 'overdue' ? 'out' : ($rem['status'] === 'due_today' ? 'low' : 'in') }}">
+                                    {{ $rem['badge'] }}
+                                </span>
+                            </td>
+                            <td><a href="{{ $rem['action_url'] }}" class="btn btn-outline btn-sm">{{ $rem['action_label'] }}</a></td>
+                        </tr>
+                    @empty
+                        <tr><td colspan="7" class="table-empty-cell">No due or upcoming payment reminders right now.</td></tr>
+                    @endforelse
+                </tbody>
+            </table>
+        </div>
     </section>
 
     <section class="card payment-card" aria-label="Account balances">

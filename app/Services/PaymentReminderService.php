@@ -79,7 +79,7 @@ class PaymentReminderService
         ];
     }
 
-    public function dueReminders(int $lookaheadDays = 7, int $limit = 15): array
+    public function dueReminders(int $lookaheadDays = 7, ?int $limit = 15): array
     {
         $empty = [
             'items' => collect(),
@@ -139,7 +139,7 @@ class PaymentReminderService
             : null;
 
         return [
-            'items' => $sorted->take($limit)->values(),
+            'items' => $limit !== null ? $sorted->take($limit)->values() : $sorted,
             'total_count' => $sorted->count(),
             'overdue_count' => $overdueCount,
             'due_today_count' => $dueTodayCount,

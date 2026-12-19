@@ -1,0 +1,530 @@
+@extends('layouts.admin')
+
+@section('title', 'New Cleaning & Processing Wizard — ProWave Technologies')
+@section('page_title', 'Stock')
+@section('page_subtitle', 'Cleaning, Dal Milling & Bag/Loose Packing Wizard')
+
+@push('styles')
+    <link rel="stylesheet" href="{{ asset('assets/css/dashboard.css') }}">
+    <link rel="stylesheet" href="{{ asset('assets/css/stock.css') }}">
+    <link rel="stylesheet" href="{{ asset('assets/css/stock-cleaning.css') }}?v={{ filemtime(public_path('assets/css/stock-cleaning.css')) }}">
+@endpush
+
+@section('content')
+    <x-admin.page-header title="Stock Cleaning & Processing Wizard" subtitle="Clean raw stock, optionally mill into Dal, and pack into Bags or Loose for separate sale.">
+        <x-slot:actions>
+            <div class="quick-actions">
+                <button type="button" class="btn btn-outline" id="cleaningHelpBtn" aria-haspopup="dialog" aria-controls="cleaningHelpModal" title="How stock cleaning works">
+                    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align: -2px; margin-right: 4px;">
+                        <circle cx="12" cy="12" r="10" />
+                        <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3" />
+                        <line x1="12" y1="17" x2="12.01" y2="17" />
+                    </svg>
+                    How it works
+                </button>
+                <a href="{{ route('products.create') }}" class="btn btn-outline">+ New Product</a>
+                <a href="{{ route('stock.cleanings.index') }}" class="btn btn-outline">&larr; Cleaning History</a>
+            </div>
+        </x-slot:actions>
+    </x-admin.page-header>
+
+    <section class="card stock-form-card" aria-label="Stock cleaning wizard">
+        <div class="card-body">
+            @include('stock.partials.flash')
+
+            @if ($errors->any())
+                <div class="alert alert-danger" role="alert">
+                    <ul style="margin: 0; padding-left: 18px;">
+                        @foreach ($errors->all() as $err)
+                            <li>{{ $err }}</li>
+                        @endforeach
+                    </ul>
+                </div>
+            @endif
+
+            {{-- 3-Step Wizard Stepper --}}
+            <div class="wizard-steps" role="tablist" aria-label="Processing stages">
+                <button type="button" class="wizard-step-btn is-active" data-step-btn="1" role="tab" aria-selected="true">
+                    <span class="wizard-step-num">1</span>
+                    <span class="wizard-step-meta">
+                        <span class="wizard-step-title">Cleaning</span>
+                        <span class="wizard-step-sub">Raw &rarr; Cleaned + Curancet</span>
+                    </span>
+                </button>
+                <button type="button" class="wizard-step-btn" data-step-btn="2" role="tab" aria-selected="false">
+                    <span class="wizard-step-num">2</span>
+                    <span class="wizard-step-meta">
+                        <span class="wizard-step-title">Dal / Milling (Optional)</span>
+                        <span class="wizard-step-sub">Cleaned &rarr; Dal + Chilka</span>
+                    </span>
+                </button>
+                <button type="button" class="wizard-step-btn" data-step-btn="3" role="tab" aria-selected="false">
+                    <span class="wizard-step-num">3</span>
+                    <span class="wizard-step-meta">
+                        <span class="wizard-step-title">Packing (Bag / Loose)</span>
+                        <span class="wizard-step-sub">Bag weight &amp; count</span>
+                    </span>
+                </button>
+            </div>
+
+            <form method="POST" action="{{ route('stock.cleanings.store') }}" class="stock-form" id="stockCleaningForm">
+                @csrf
+
+                {{-- STEP 1: CLEANING --}}
+                <div class="wizard-panel" data-step-panel="1">
+                    <div class="cleaning-grid-4">
+                        <div class="form-field">
+                            <label for="cleaning_date" class="form-label">Cleaning Date <span class="required">*</span></label>
+                            <input type="date" id="cleaning_date" name="cleaning_date"
+                                   class="form-control @error('cleaning_date') is-invalid @enderror"
+                                   value="{{ old('cleaning_date', now()->toDateString()) }}" required>
+                        </div>
+
+                        <div class="form-field cleaning-span-2">
+                            <label for="source_product_id" class="form-label">Raw / Purchased Product <span class="required">*</span></label>
+                            @include('stock.cleanings._product-combo', [
+                                'name' => 'source_product_id',
+                                'id' => 'source_product_id',
+                                'products' => $products,
+                                'selectedId' => old('source_product_id', $selectedSourceId),
+                                'placeholder' => 'Search raw product...',
+                                'required' => true,
+                            ])
+                        </div>
+
+                        <div class="form-field">
+                            <span class="form-label">Available Raw Stock</span>
+                            <div class="form-control form-control-static" id="availableRawDisplay">—</div>
+                        </div>
+                    </div>
+
+                    <div class="cleaning-grid-4">
+                        <div class="form-field">
+                            <label for="input_quantity" class="form-label">Raw Qty to Clean <span class="required">*</span></label>
+                            <input type="number" id="input_quantity" name="input_quantity"
+                                   class="form-control @error('input_quantity') is-invalid @enderror"
+                                   value="{{ old('input_quantity') }}" step="0.001" min="0.001" required inputmode="decimal" placeholder="0.000">
+                        </div>
+
+                        <div class="form-field">
+                            <label for="cleaned_product_id" class="form-label">Cleaned Product <span class="required">*</span></label>
+                            @include('stock.cleanings._product-combo', [
+                                'name' => 'cleaned_product_id',
+                                'id' => 'cleaned_product_id',
+                                'products' => $products,
+                                'selectedId' => old('cleaned_product_id'),
+                                'placeholder' => 'Search cleaned product...',
+                                'required' => true,
+                            ])
+                        </div>
+
+                        <div class="form-field">
+                            <label for="cleaned_quantity" class="form-label">Cleaned Qty <span class="required">*</span></label>
+                            <input type="number" id="cleaned_quantity" name="cleaned_quantity"
+                                   class="form-control @error('cleaned_quantity') is-invalid @enderror"
+                                   value="{{ old('cleaned_quantity', 0) }}" step="0.001" min="0" required inputmode="decimal">
+                        </div>
+
+                        <div class="form-field">
+                            <span class="form-label">Cleaning Wastage</span>
+                            <div class="form-control form-control-static" id="wastageDisplay">0.000</div>
+                            <p class="form-help" id="cleaningWarning" hidden style="color: #b91c1c;">Outputs exceed raw input.</p>
+                        </div>
+                    </div>
+
+                    <div class="cleaning-grid-3">
+                        <div class="form-field">
+                            <label for="byproduct_product_id" class="form-label">Curancet / Byproduct Product</label>
+                            @include('stock.cleanings._product-combo', [
+                                'name' => 'byproduct_product_id',
+                                'id' => 'byproduct_product_id',
+                                'products' => $products,
+                                'selectedId' => old('byproduct_product_id'),
+                                'placeholder' => 'Search curancet product...',
+                                'allowEmpty' => true,
+                                'emptyLabel' => 'None (no curancet)',
+                            ])
+                        </div>
+
+                        <div class="form-field">
+                            <label for="byproduct_quantity" class="form-label">Curancet Qty</label>
+                            <input type="number" id="byproduct_quantity" name="byproduct_quantity"
+                                   class="form-control @error('byproduct_quantity') is-invalid @enderror"
+                                   value="{{ old('byproduct_quantity', 0) }}" step="0.001" min="0" inputmode="decimal">
+                        </div>
+
+                        <div class="form-field">
+                            <label for="notes" class="form-label">Notes (optional)</label>
+                            <input type="text" id="notes" name="notes" class="form-control" value="{{ old('notes') }}" maxlength="1000" placeholder="Shift / machine / remarks...">
+                        </div>
+                    </div>
+                </div>
+
+                {{-- STEP 2: OPTIONAL DAL / MILLING --}}
+                <div class="wizard-panel" data-step-panel="2" hidden>
+                    <div class="milling-toggle-card">
+                        <label class="milling-toggle-label" for="has_milling">
+                            <input type="checkbox" id="has_milling" name="has_milling" value="1" @checked(old('has_milling'))>
+                            <span>Send Cleaned Stock to 3rd Section (Dal Milling)?</span>
+                        </label>
+                        <span class="form-help">Optional — skip this step if you are selling Cleaned stock directly.</span>
+                    </div>
+
+                    <div id="millingFieldsWrap" @if (! old('has_milling')) hidden @endif>
+                        <div class="cleaning-grid-4">
+                            <div class="form-field">
+                                <label for="milled_input_quantity" class="form-label">Qty for Dal Milling <span class="required">*</span></label>
+                                <input type="number" id="milled_input_quantity" name="milled_input_quantity"
+                                       class="form-control" value="{{ old('milled_input_quantity', 0) }}" step="0.001" min="0" inputmode="decimal">
+                            </div>
+
+                            <div class="form-field">
+                                <label for="dal_product_id" class="form-label">Dal Output Product <span class="required">*</span></label>
+                                @include('stock.cleanings._product-combo', [
+                                    'name' => 'dal_product_id',
+                                    'id' => 'dal_product_id',
+                                    'products' => $products,
+                                    'selectedId' => old('dal_product_id'),
+                                    'placeholder' => 'Search Dal product...',
+                                    'allowEmpty' => true,
+                                    'emptyLabel' => 'Select Dal product',
+                                ])
+                            </div>
+
+                            <div class="form-field">
+                                <label for="dal_quantity" class="form-label">Dal Output Qty <span class="required">*</span></label>
+                                <input type="number" id="dal_quantity" name="dal_quantity"
+                                       class="form-control" value="{{ old('dal_quantity', 0) }}" step="0.001" min="0" inputmode="decimal">
+                            </div>
+
+                            <div class="form-field">
+                                <span class="form-label">Milling Wastage</span>
+                                <div class="form-control form-control-static" id="millingWastageDisplay">0.000</div>
+                            </div>
+                        </div>
+
+                        <div class="cleaning-grid-3">
+                            <div class="form-field">
+                                <label for="dal_byproduct_product_id" class="form-label">Dal Byproduct / Chilka Product</label>
+                                @include('stock.cleanings._product-combo', [
+                                    'name' => 'dal_byproduct_product_id',
+                                    'id' => 'dal_byproduct_product_id',
+                                    'products' => $products,
+                                    'selectedId' => old('dal_byproduct_product_id'),
+                                    'placeholder' => 'Search chilka / byproduct...',
+                                    'allowEmpty' => true,
+                                    'emptyLabel' => 'None',
+                                ])
+                            </div>
+
+                            <div class="form-field">
+                                <label for="dal_byproduct_quantity" class="form-label">Dal Byproduct Qty</label>
+                                <input type="number" id="dal_byproduct_quantity" name="dal_byproduct_quantity"
+                                       class="form-control" value="{{ old('dal_byproduct_quantity', 0) }}" step="0.001" min="0" inputmode="decimal">
+                            </div>
+
+                            <div class="form-field">
+                                <span class="form-label">Remaining Cleaned Stock</span>
+                                <div class="form-control form-control-static" id="remainingCleanedDisplay">0.000</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                {{-- STEP 3: PACKING (BAG VS LOOSE) --}}
+                <div class="wizard-panel" data-step-panel="3" hidden>
+                    @php $packMode = old('packing_mode', 'loose'); @endphp
+                    <div class="packing-mode-pills" role="radiogroup" aria-label="Packing mode">
+                        <label class="packing-mode-pill">
+                            <input type="radio" name="packing_mode" value="loose" @checked($packMode === 'loose')>
+                            <span>Keep All Loose</span>
+                        </label>
+                        <label class="packing-mode-pill">
+                            <input type="radio" name="packing_mode" value="bag" @checked($packMode === 'bag')>
+                            <span>Pack in Bags</span>
+                        </label>
+                        <label class="packing-mode-pill">
+                            <input type="radio" name="packing_mode" value="both" @checked($packMode === 'both')>
+                            <span>Split: Bags + Loose</span>
+                        </label>
+                    </div>
+
+                    <div class="cleaning-grid-4">
+                        <div class="form-field">
+                            <span class="form-label">Final Output Available</span>
+                            <div class="form-control form-control-static" id="packableQtyDisplay">0.000</div>
+                        </div>
+
+                        <div class="form-field" id="bagWeightField" @if ($packMode === 'loose') hidden @endif>
+                            <label for="bag_weight" class="form-label">Weight per Bag (KG) <span class="required">*</span></label>
+                            <input type="number" id="bag_weight" name="bag_weight"
+                                   class="form-control" value="{{ old('bag_weight', 25) }}" step="0.001" min="0.001" inputmode="decimal" placeholder="e.g. 25 or 50">
+                        </div>
+
+                        <div class="form-field" id="bagCountField" @if ($packMode === 'loose') hidden @endif>
+                            <label for="bag_count" class="form-label">Number of Bags <span class="required">*</span></label>
+                            <input type="number" id="bag_count" name="bag_count"
+                                   class="form-control" value="{{ old('bag_count', 0) }}" step="1" min="0" inputmode="numeric">
+                        </div>
+
+                        <div class="form-field">
+                            <span class="form-label">Packed / Loose Breakdown</span>
+                            <div class="form-control form-control-static" id="packingBreakdownDisplay">All Loose</div>
+                        </div>
+                    </div>
+
+                    <p class="form-help">
+                        When Bag packing is used with a Bag Weight (e.g. 25 KG), the Sales screen will automatically ask whether to sell in <strong>Bag (25 KG)</strong> or <strong>KG (Loose)</strong>.
+                    </p>
+                </div>
+
+                {{-- Wizard Navigation Footer --}}
+                <div class="wizard-footer">
+                    <button type="button" class="btn btn-outline" id="wizardPrevBtn" hidden>&larr; Previous</button>
+                    <div class="wizard-footer-right">
+                        <a href="{{ route('stock.cleanings.index') }}" class="btn btn-outline">Cancel</a>
+                        <button type="button" class="btn btn-primary" id="wizardNextBtn">Next Step &rarr;</button>
+                        <button type="submit" class="btn btn-primary" id="submitCleaningBtn" hidden>Process &amp; Save Batch</button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </section>
+
+    {{-- How Stock Cleaning Works Modal --}}
+    <div id="cleaningHelpModal" role="dialog" aria-modal="true" aria-labelledby="cleaningHelpTitle" hidden
+         style="position: fixed; inset: 0; z-index: 1050; background: rgba(15, 23, 42, 0.55); display: none; align-items: center; justify-content: center; padding: 16px;">
+        <div class="card" style="width: 100%; max-width: 640px; max-height: 90vh; overflow-y: auto; box-shadow: 0 20px 50px rgba(15, 23, 42, 0.28);">
+            <div class="card-header" style="display: flex; align-items: center; justify-content: space-between; gap: 12px;">
+                <div class="card-header-text">
+                    <h2 class="card-title" id="cleaningHelpTitle">How Stock Cleaning &amp; Packing Works</h2>
+                    <p class="card-subtitle">3-Step Wizard: Cleaning &rarr; Dal Milling &rarr; Bag / Loose Packing</p>
+                </div>
+                <button type="button" class="btn btn-outline btn-sm" id="cleaningHelpClose" aria-label="Close guide">&times; Close</button>
+            </div>
+            <div class="card-body" style="padding: 18px 20px; font-size: 0.9rem; line-height: 1.6; color: var(--text-primary);">
+                <ol style="margin: 0 0 14px; padding-left: 20px;">
+                    <li><strong>Step 1 — Cleaning:</strong> Raw purchased product select karein (search box se naam ya SKU likh kar dhundein). Cleaned product aur Curancet product alag-alag select karein; baaqi farq Wastage mein record hoga.</li>
+                    <li><strong>Step 2 — Dal / Milling (Optional):</strong> Agar cleaned maal ko mazeed 3rd section mein Dal banane bhejna hai to checkbox on karein, Dal output aur Chilka/Byproduct daalein.</li>
+                    <li><strong>Step 3 — Packing (Bag vs Loose):</strong> Final maal ko Loose rakhna hai ya Bags mein pack karna hai wo chunein. Bag packing mein <strong>Weight per Bag</strong> lazmi likhein (e.g. 25 KG ya 50 KG).</li>
+                    <li><strong>Sales Integration:</strong> Jab Bag weight save ho jata hai, to Sale banate waqt system khud <strong>KG (Loose)</strong> aur <strong>Bag (25 KG)</strong> dono options dikhata hai!</li>
+                </ol>
+            </div>
+        </div>
+    </div>
+@endsection
+
+@push('scripts')
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    // 1. Searchable Product Comboboxes
+    document.querySelectorAll('[data-product-combo]').forEach(function (combo) {
+        const hiddenInput = combo.querySelector('.js-combo-value');
+        const searchInput = combo.querySelector('.js-combo-search');
+        const toggleBtn = combo.querySelector('.js-combo-toggle');
+        const list = combo.querySelector('.js-combo-list');
+        const options = Array.from(combo.querySelectorAll('.js-combo-option'));
+        const emptyMsg = combo.querySelector('.js-combo-empty');
+
+        function filterList(term) {
+            const q = (term || '').trim().toLowerCase();
+            let visible = 0;
+            options.forEach(function (opt) {
+                const match = !q || (opt.dataset.search || '').includes(q);
+                opt.hidden = !match;
+                if (match) visible++;
+            });
+            if (emptyMsg) emptyMsg.hidden = visible > 0;
+        }
+
+        function openList() {
+            document.querySelectorAll('.js-combo-list').forEach(function (other) {
+                if (other !== list) other.hidden = true;
+            });
+            filterList('');
+            list.hidden = false;
+        }
+
+        searchInput.addEventListener('focus', openList);
+        searchInput.addEventListener('input', function () {
+            list.hidden = false;
+            filterList(searchInput.value);
+            if (!searchInput.value.trim()) {
+                hiddenInput.value = '';
+                hiddenInput.dispatchEvent(new Event('change', { bubbles: true }));
+            }
+        });
+        toggleBtn.addEventListener('click', function () {
+            if (list.hidden) {
+                openList();
+                searchInput.focus();
+            } else {
+                list.hidden = true;
+            }
+        });
+
+        options.forEach(function (opt) {
+            opt.addEventListener('click', function () {
+                options.forEach(o => o.classList.remove('is-selected'));
+                opt.classList.add('is-selected');
+                hiddenInput.value = opt.dataset.id || '';
+                hiddenInput.dataset.quantity = opt.dataset.quantity || '0';
+                hiddenInput.dataset.unit = opt.dataset.unit || '';
+                searchInput.value = opt.dataset.label || '';
+                list.hidden = true;
+                hiddenInput.dispatchEvent(new Event('change', { bubbles: true }));
+            });
+        });
+
+        const pre = options.find(o => o.classList.contains('is-selected'));
+        if (pre) {
+            hiddenInput.dataset.quantity = pre.dataset.quantity || '0';
+            hiddenInput.dataset.unit = pre.dataset.unit || '';
+        }
+
+        document.addEventListener('click', function (e) {
+            if (!combo.contains(e.target)) {
+                list.hidden = true;
+            }
+        });
+    });
+
+    // 2. Wizard Navigation
+    let currentStep = 1;
+    const stepBtns = document.querySelectorAll('[data-step-btn]');
+    const stepPanels = document.querySelectorAll('[data-step-panel]');
+    const prevBtn = document.getElementById('wizardPrevBtn');
+    const nextBtn = document.getElementById('wizardNextBtn');
+    const submitBtn = document.getElementById('submitCleaningBtn');
+
+    function showStep(step) {
+        currentStep = Math.max(1, Math.min(3, step));
+        stepPanels.forEach(p => {
+            p.hidden = Number(p.dataset.stepPanel) !== currentStep;
+        });
+        stepBtns.forEach(b => {
+            const s = Number(b.dataset.stepBtn);
+            b.classList.toggle('is-active', s === currentStep);
+            b.classList.toggle('is-done', s < currentStep);
+            b.setAttribute('aria-selected', s === currentStep ? 'true' : 'false');
+        });
+        prevBtn.hidden = currentStep === 1;
+        nextBtn.hidden = currentStep === 3;
+        submitBtn.hidden = currentStep !== 3;
+        recalcAll();
+    }
+
+    stepBtns.forEach(b => b.addEventListener('click', () => showStep(Number(b.dataset.stepBtn))));
+    prevBtn.addEventListener('click', () => showStep(currentStep - 1));
+    nextBtn.addEventListener('click', () => showStep(currentStep + 1));
+
+    // 3. Live Calculations
+    const sourceHidden = document.getElementById('source_product_id');
+    const availableDisplay = document.getElementById('availableRawDisplay');
+    const inputQty = document.getElementById('input_quantity');
+    const cleanedQty = document.getElementById('cleaned_quantity');
+    const byproductQty = document.getElementById('byproduct_quantity');
+    const wastageDisplay = document.getElementById('wastageDisplay');
+    const warning = document.getElementById('cleaningWarning');
+
+    const hasMilling = document.getElementById('has_milling');
+    const millingWrap = document.getElementById('millingFieldsWrap');
+    const milledInputQty = document.getElementById('milled_input_quantity');
+    const dalQty = document.getElementById('dal_quantity');
+    const dalByproductQty = document.getElementById('dal_byproduct_quantity');
+    const millingWastageDisplay = document.getElementById('millingWastageDisplay');
+    const remainingCleanedDisplay = document.getElementById('remainingCleanedDisplay');
+
+    const packingRadios = document.querySelectorAll('input[name="packing_mode"]');
+    const bagWeightField = document.getElementById('bagWeightField');
+    const bagCountField = document.getElementById('bagCountField');
+    const bagWeightInput = document.getElementById('bag_weight');
+    const bagCountInput = document.getElementById('bag_count');
+    const packableQtyDisplay = document.getElementById('packableQtyDisplay');
+    const packingBreakdownDisplay = document.getElementById('packingBreakdownDisplay');
+
+    function updateAvailable() {
+        if (!sourceHidden.value) {
+            availableDisplay.textContent = '—';
+            return;
+        }
+        const qty = parseFloat(sourceHidden.dataset.quantity || '0');
+        const unit = sourceHidden.dataset.unit ? ' ' + sourceHidden.dataset.unit : '';
+        availableDisplay.textContent = qty.toFixed(3) + unit;
+    }
+
+    function recalcAll() {
+        const inp = parseFloat(inputQty.value || '0') || 0;
+        const cln = parseFloat(cleanedQty.value || '0') || 0;
+        const byp = parseFloat(byproductQty.value || '0') || 0;
+        const diff = inp - cln - byp;
+
+        if (diff < -0.0001) {
+            wastageDisplay.textContent = 'Invalid';
+            warning.hidden = false;
+        } else {
+            wastageDisplay.textContent = Math.max(0, diff).toFixed(3);
+            warning.hidden = true;
+        }
+
+        const millingOn = hasMilling.checked;
+        millingWrap.hidden = !millingOn;
+        if (millingOn && (parseFloat(milledInputQty.value || '0') || 0) === 0 && cln > 0) {
+            milledInputQty.value = cln.toFixed(3);
+        }
+        const mInp = parseFloat(milledInputQty.value || '0') || 0;
+        const dOut = parseFloat(dalQty.value || '0') || 0;
+        const dByp = parseFloat(dalByproductQty.value || '0') || 0;
+        millingWastageDisplay.textContent = Math.max(0, mInp - dOut - dByp).toFixed(3);
+        remainingCleanedDisplay.textContent = Math.max(0, cln - mInp).toFixed(3);
+
+        const packable = millingOn ? dOut : cln;
+        packableQtyDisplay.textContent = packable.toFixed(3);
+        const mode = document.querySelector('input[name="packing_mode"]:checked')?.value || 'loose';
+        const isLoose = mode === 'loose';
+        bagWeightField.hidden = isLoose;
+        bagCountField.hidden = isLoose;
+
+        if (isLoose) {
+            bagCountInput.readOnly = false;
+            packingBreakdownDisplay.textContent = packable.toFixed(3) + ' Loose';
+        } else {
+            const bw = parseFloat(bagWeightInput.value || '0') || 0;
+            if (mode === 'bag') {
+                bagCountInput.readOnly = true;
+                bagCountInput.value = bw > 0 ? Math.floor((packable + 0.0001) / bw) : 0;
+            } else {
+                bagCountInput.readOnly = false;
+            }
+            const bc = parseInt(bagCountInput.value || '0', 10) || 0;
+            const packed = bw * bc;
+            const loose = Math.max(0, packable - packed);
+            packingBreakdownDisplay.textContent = bc + ' Bags (' + packed.toFixed(3) + ') + ' + loose.toFixed(3) + ' Loose';
+        }
+    }
+
+    sourceHidden.addEventListener('change', updateAvailable);
+    [inputQty, cleanedQty, byproductQty, milledInputQty, dalQty, dalByproductQty, bagWeightInput, bagCountInput].forEach(el => {
+        el.addEventListener('input', recalcAll);
+    });
+    hasMilling.addEventListener('change', recalcAll);
+    packingRadios.forEach(r => r.addEventListener('change', recalcAll));
+
+    updateAvailable();
+    showStep(1);
+
+    // 4. Help Modal
+    const helpModal = document.getElementById('cleaningHelpModal');
+    const helpBtn = document.getElementById('cleaningHelpBtn');
+    const helpClose = document.getElementById('cleaningHelpClose');
+
+    function openHelp() { helpModal.hidden = false; helpModal.style.display = 'flex'; }
+    function closeHelp() { helpModal.hidden = true; helpModal.style.display = 'none'; }
+
+    helpBtn?.addEventListener('click', openHelp);
+    helpClose?.addEventListener('click', closeHelp);
+    helpModal?.addEventListener('click', function (e) { if (e.target === helpModal) closeHelp(); });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && helpModal && !helpModal.hidden) closeHelp(); });
+});
+</script>
+@endpush

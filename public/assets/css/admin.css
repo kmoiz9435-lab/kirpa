@@ -302,6 +302,7 @@ input {
 }
 
 .nav-icon {
+    position: relative;
     width: 20px;
     height: 20px;
     display: inline-flex;
@@ -328,6 +329,20 @@ input {
     font-weight: 600;
     background-color: rgba(255, 255, 255, 0.12);
     color: #e2e8f0;
+}
+
+.nav-badge.nav-badge--danger {
+    background-color: #dc2626;
+    color: #ffffff;
+    font-weight: 700;
+    line-height: 1.2;
+    min-width: 20px;
+    text-align: center;
+    box-shadow: 0 0 0 2px rgba(220, 38, 38, 0.28);
+}
+
+.nav-link.is-active .nav-badge.nav-badge--danger {
+    box-shadow: 0 0 0 1.5px rgba(255, 255, 255, 0.45);
 }
 
 /* Sidebar Footer */
@@ -1216,6 +1231,18 @@ input {
     .app-shell.is-collapsed .nav-link {
         justify-content: center;
         padding: 10px;
+    }
+
+    .app-shell.is-collapsed .nav-link.has-alert .nav-icon::after {
+        content: '';
+        position: absolute;
+        top: -2px;
+        right: -2px;
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background-color: #ef4444;
+        box-shadow: 0 0 0 2px var(--sidebar-bg);
     }
 
     .app-shell.is-collapsed .sidebar-env-card {

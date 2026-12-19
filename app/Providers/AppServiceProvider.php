@@ -33,9 +33,27 @@ class AppServiceProvider extends ServiceProvider
         // Register Settings policy (no model).
         \Illuminate\Support\Facades\Gate::policy(\App\Models\Setting::class, \App\Policies\SettingPolicy::class);
 
-        View::composer('components.admin.topbar', function ($view) {
+        View::composer(['components.admin.topbar', 'components.admin.sidebar'], function ($view) {
             if (! $view->offsetExists('paymentReminders')) {
                 $view->with('paymentReminders', app(PaymentReminderService::class)->dueReminders());
+            }
+        });
+
+        View::composer('components.admin.sidebar', function ($view) {
+            if (! $view->offsetExists('todoCounts')) {
+                if (\Illuminate\Support\Facades\Schema::hasTable('todos')) {
+                    $today = now()->startOfDay()->toDateString();
+                    $view->with('todoCounts', [
+                        'pending' => \App\Models\Todo::query()->pending()->count(),
+                        'urgent' => \App\Models\Todo::query()
+                            ->pending()
+                            ->whereNotNull('due_date')
+                            ->whereDate('due_date', '<=', $today)
+                            ->count(),
+                    ]);
+                } else {
+                    $view->with('todoCounts', ['pending' => 0, 'urgent' => 0]);
+                }
             }
         });
     }

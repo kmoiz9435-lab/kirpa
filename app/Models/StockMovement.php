@@ -13,6 +13,12 @@ class StockMovement extends Model
     public const TYPE_PURCHASE_RETURN = 'purchase_return';
     public const TYPE_SALE_RETURN = 'sale_return';
     public const TYPE_ADJUSTMENT = 'adjustment';
+    public const TYPE_CLEANING_OUT = 'cleaning_out';
+    public const TYPE_CLEANING_IN = 'cleaning_in';
+    public const TYPE_CLEANING_BYPRODUCT = 'cleaning_byproduct';
+    public const TYPE_MILLING_OUT = 'milling_out';
+    public const TYPE_MILLING_IN = 'milling_in';
+    public const TYPE_MILLING_BYPRODUCT = 'milling_byproduct';
 
     protected $fillable = [
         'product_id',

@@ -14,6 +14,7 @@
         <x-slot:actions>
             <div class="quick-actions">
                 <a href="{{ route('stock.current') }}" class="btn btn-primary">Current Stock</a>
+                <a href="{{ route('stock.cleanings.index') }}" class="btn btn-outline">Stock Cleaning</a>
                 <a href="{{ route('stock.movements') }}" class="btn btn-outline">Movements</a>
                 <a href="{{ route('stock.adjustments.create') }}" class="btn btn-outline">Adjust Stock</a>
                 <a href="{{ route('stock.valuation') }}" class="btn btn-outline">Valuation</a>

@@ -8,12 +8,13 @@
         $baseName = $product->unit?->unit_name ?? 'Unit';
         $baseShort = $product->unit?->short_name ?? $baseName;
 
+        $hasExtraUnits = collect($product->productUnits ?? [])->contains(fn ($extra) => ! $extra->is_base && (int) $extra->unit_id !== (int) $product->unit_id);
         $units = [];
         if ($product->unit_id) {
             $units[] = [
                 'id' => (int) $product->unit_id,
                 'name' => $baseName,
-                'short' => $baseShort,
+                'short' => $hasExtraUnits ? ($baseShort . ' (Loose)') : $baseShort,
                 'factor' => 1.0,
                 'is_base' => true,
             ];

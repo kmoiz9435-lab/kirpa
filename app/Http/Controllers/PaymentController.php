@@ -11,6 +11,7 @@ use App\Models\PurchasePayment;
 use App\Models\Sale;
 use App\Models\SalePayment;
 use App\Services\CashAccountService;
+use App\Services\PaymentReminderService;
 use App\Services\PaymentService;
 use Illuminate\Contracts\View\View;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
@@ -26,6 +27,7 @@ class PaymentController extends Controller
     public function __construct(
         private readonly CashAccountService $accounts,
         private readonly PaymentService $payments,
+        private readonly PaymentReminderService $reminders,
     ) {
     }
 
@@ -45,6 +47,62 @@ class PaymentController extends Controller
             'totals' => $this->accounts->totals(),
             'accounts' => $accounts,
             'recent' => $recent,
+            'paymentReminders' => $this->reminders->dueReminders(7, null),
+        ]);
+    }
+
+    public function dues(Request $request): View
+    {
+        $this->authorize('viewAny', CashAccount::class);
+
+        $search = trim((string) $request->input('search', ''));
+        $status = in_array($request->input('status'), ['overdue', 'due_today', 'upcoming'], true)
+            ? $request->input('status')
+            : null;
+        $type = in_array($request->input('type'), ['payable', 'receivable'], true)
+            ? $request->input('type')
+            : null;
+        $lookahead = $request->input('horizon') === 'all' ? 36500 : 7;
+
+        $reminders = $this->reminders->dueReminders($lookahead, null);
+
+        $rows = $reminders['items']->filter(function (array $item) use ($search, $status, $type) {
+            if ($status && $item['status'] !== $status) {
+                return false;
+            }
+            if ($type && $item['type'] !== $type) {
+                return false;
+            }
+            if ($search !== '') {
+                $haystack = strtolower($item['invoice_number'].' '.$item['party_name']);
+                if (strpos($haystack, strtolower($search)) === false) {
+                    return false;
+                }
+            }
+
+            return true;
+        })->values();
+
+        $perPage = (int) config('payments.per_page', 15);
+        $page = max(1, (int) $request->input('page', 1));
+        $dues = new LengthAwarePaginator(
+            $rows->forPage($page, $perPage),
+            $rows->count(),
+            $perPage,
+            $page,
+            ['path' => route('payments.dues')]
+        );
+        $dues->appends($request->except('page'));
+
+        return view('payments.dues', [
+            'dues' => $dues,
+            'reminders' => $reminders,
+            'filters' => [
+                'search' => $search,
+                'status' => $status,
+                'type' => $type,
+                'horizon' => $request->input('horizon') === 'all' ? 'all' : '7',
+            ],
         ]);
     }
 

@@ -6,6 +6,7 @@
 
 @push('styles')
     <link rel="stylesheet" href="{{ asset('assets/css/dashboard.css') }}">
+    <link rel="stylesheet" href="{{ asset('assets/css/todos.css') }}?v={{ filemtime(public_path('assets/css/todos.css')) }}">
 @endpush
 
 @section('content')
@@ -383,6 +384,59 @@
                         @endforelse
                     </tbody>
                 </table>
+            </div>
+        </section>
+    </section>
+
+    {{-- Quick To-Do List --}}
+    <section class="dashboard-section" aria-label="To-Do List">
+        <section class="card">
+            <div class="card-header">
+                <div class="card-header-text">
+                    <h2 class="card-title">To-Do List</h2>
+                    <p class="card-subtitle">{{ $todoPendingCount ?? 0 }} pending {{ ($todoPendingCount ?? 0) === 1 ? 'task' : 'tasks' }}</p>
+                </div>
+                <div class="card-actions">
+                    <a href="{{ route('todos.index') }}" class="card-link">View all</a>
+                </div>
+            </div>
+            <form action="{{ route('todos.store') }}" method="POST" class="todo-quick-form">
+                @csrf
+                <input type="text" name="title" class="form-control form-control-sm" placeholder="Quick add a task..." required maxlength="255">
+                <input type="date" name="due_date" class="form-control form-control-sm" aria-label="Due date">
+                <button type="submit" class="btn btn-primary btn-sm">Add</button>
+            </form>
+            <div class="todo-items">
+                @forelse ($todos ?? collect() as $todo)
+                    @php
+                        $overdue = $todo->isOverdue();
+                        $dueToday = $todo->isDueToday();
+                    @endphp
+                    <div class="todo-row {{ $overdue ? 'is-overdue' : '' }}">
+                        <form action="{{ route('todos.toggle', $todo) }}" method="POST" class="todo-toggle-form">
+                            @csrf
+                            @method('PATCH')
+                            <button type="submit" class="todo-check-btn" aria-label="Mark as completed" title="Complete task"></button>
+                        </form>
+                        <div class="todo-main">
+                            <div class="todo-title-line">
+                                <span class="todo-title">{{ $todo->title }}</span>
+                                <span class="todo-priority todo-priority--{{ $todo->priority }}">{{ ucfirst($todo->priority) }}</span>
+                                @if ($overdue)
+                                    <span class="stock-badge stock-badge--out">Overdue</span>
+                                @elseif ($dueToday)
+                                    <span class="stock-badge stock-badge--low">Due Today</span>
+                                @elseif ($todo->due_date)
+                                    <span class="todo-due-chip">Due {{ $todo->due_date->format('d M Y') }}</span>
+                                @endif
+                            </div>
+                        </div>
+                    </div>
+                @empty
+                    <div class="todo-empty">
+                        <x-admin.empty-state title="All caught up" description="No pending tasks right now. Add one above." />
+                    </div>
+                @endforelse
             </div>
         </section>
     </section>

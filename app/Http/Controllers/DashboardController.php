@@ -9,6 +9,7 @@ use App\Models\Purchase;
 use App\Models\PurchasePayment;
 use App\Models\Sale;
 use App\Models\SalePayment;
+use App\Models\Todo;
 use App\Services\BrokerLedgerService;
 use App\Services\CashAccountService;
 use App\Services\LedgerService;
@@ -98,6 +99,17 @@ class DashboardController extends Controller
             'topProducts' => $topProducts,
             'cash' => $this->has('cash_accounts') ? $this->cash->totals() : [],
             'paymentReminders' => $this->reminders->dueReminders(7, 8),
+            'todos' => $this->has('todos')
+                ? Todo::query()
+                    ->pending()
+                    ->orderByRaw('CASE WHEN due_date IS NULL THEN 1 ELSE 0 END')
+                    ->orderBy('due_date')
+                    ->orderByRaw("CASE priority WHEN 'high' THEN 0 WHEN 'normal' THEN 1 ELSE 2 END")
+                    ->latest('id')
+                    ->limit(5)
+                    ->get()
+                : collect(),
+            'todoPendingCount' => $this->has('todos') ? Todo::query()->pending()->count() : 0,
         ]);
     }
 

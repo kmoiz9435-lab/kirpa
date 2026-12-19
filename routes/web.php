@@ -24,7 +24,9 @@ use App\Http\Controllers\SaleReturnController;
 use App\Http\Controllers\SettingsController;
 use App\Http\Controllers\UserController;
 use App\Http\Controllers\StockAdjustmentController;
+use App\Http\Controllers\StockCleaningController;
 use App\Http\Controllers\StockController;
+use App\Http\Controllers\TodoController;
 use App\Http\Controllers\UnitController;
 use Illuminate\Support\Facades\Route;
 
@@ -110,6 +112,7 @@ Route::middleware('auth')->group(function () {
 
     Route::prefix('payments')->name('payments.')->group(function () {
         Route::get('/', [PaymentController::class, 'dashboard'])->name('dashboard');
+        Route::get('dues', [PaymentController::class, 'dues'])->name('dues');
         Route::get('history', [PaymentController::class, 'history'])->name('history');
         Route::get('receipts/create', [PaymentController::class, 'receiptForm'])->name('receipts.create');
         Route::post('receipts', [PaymentController::class, 'receive'])->name('receipts.store');
@@ -147,6 +150,8 @@ Route::middleware('auth')->group(function () {
         Route::get('valuation', [StockController::class, 'valuation'])->name('valuation');
         Route::get('products/{product}', [StockController::class, 'product'])->name('products.show');
         Route::resource('adjustments', StockAdjustmentController::class)
+            ->only(['index', 'create', 'store', 'show']);
+        Route::resource('cleanings', StockCleaningController::class)
             ->only(['index', 'create', 'store', 'show']);
     });
 
@@ -199,6 +204,14 @@ Route::middleware('auth')->group(function () {
         Route::put('{expense}', [ExpenseController::class, 'update'])->name('update');
         Route::post('{expense}/cancel', [ExpenseController::class, 'cancel'])->name('cancel');
         Route::get('{expense}/print', [ExpenseController::class, 'print'])->name('print');
+    });
+
+    /* To-Do List */
+    Route::prefix('todos')->name('todos.')->group(function () {
+        Route::get('/', [TodoController::class, 'index'])->name('index');
+        Route::post('/', [TodoController::class, 'store'])->name('store');
+        Route::patch('{todo}/toggle', [TodoController::class, 'toggle'])->name('toggle');
+        Route::delete('{todo}', [TodoController::class, 'destroy'])->name('destroy');
     });
 
     Route::redirect('/admin', '/');

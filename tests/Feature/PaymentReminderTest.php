@@ -124,7 +124,9 @@ class PaymentReminderTest extends TestCase
             ->assertSee('Pay 200.00 to Reminder Supplier ('.$purchase->invoice_number.')')
             ->assertSee('Collect 300.00 from Reminder Customer ('.$sale->invoice_number.')')
             ->assertSee('Overdue 3d')
-            ->assertSee('Due Today');
+            ->assertSee('Due Today')
+            ->assertSee('nav-badge nav-badge--danger', false)
+            ->assertSee('<span class="nav-badge nav-badge--danger">2</span>', false);
 
         // Purchase show displays schedule & Pay now prefill link works
         $this->get(route('purchases.show', $purchase))
@@ -188,6 +190,47 @@ class PaymentReminderTest extends TestCase
 
         $this->get(route('admin.dashboard'))
             ->assertOk()
-            ->assertSee('No pending payment reminders');
+            ->assertSee('No pending payment reminders')
+            ->assertDontSee('nav-badge--danger', false);
+    }
+
+    public function test_upcoming_payment_dues_also_trigger_sidebar_red_alert(): void
+    {
+        $customer = $this->party('Upcoming Customer', Party::TYPE_CUSTOMER);
+        $product = $this->product('Upcoming Rice', 20, 100, 150);
+
+        $this->post(route('sales.store'), [
+            'party_id' => $customer->id,
+            'sale_date' => now()->toDateString(),
+            'credit_days' => 3,
+            'discount_type' => 'fixed',
+            'discount_value' => 0,
+            'paid_amount' => 0,
+            'items' => [[
+                'product_id' => $product->id,
+                'quantity' => 1,
+                'sale_price' => 150,
+                'discount' => 0,
+            ]],
+        ])->assertSessionHasNoErrors();
+
+        $this->get(route('payments.dashboard'))
+            ->assertOk()
+            ->assertSee('has-alert', false)
+            ->assertSee('<span class="nav-badge nav-badge--danger">1</span>', false)
+            ->assertSee('Due &amp; Upcoming Payments', false)
+            ->assertSee('Upcoming Customer')
+            ->assertSee('Due in 3d');
+
+        $this->get(route('payments.dues'))
+            ->assertOk()
+            ->assertSee('Payment Reminders List')
+            ->assertSee('Upcoming Customer')
+            ->assertSee('Due in 3d');
+
+        $this->get(route('payments.dues', ['type' => 'payable']))
+            ->assertOk()
+            ->assertSee('0 matching invoice(s)')
+            ->assertSee('No due or upcoming payment reminders match your filters.');
     }
 }
