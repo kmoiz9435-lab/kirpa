@@ -78,7 +78,7 @@ class StockCleaningController extends Controller
             'cleaning_date' => ['required', 'date'],
             'source_product_id' => ['required', 'integer', 'exists:products,id'],
             'input_quantity' => ['required', 'numeric', 'min:0.001'],
-            'cleaned_product_id' => ['required', 'integer', 'exists:products,id'],
+            'cleaned_product_id' => ['nullable', 'integer', 'exists:products,id'],
             'cleaned_quantity' => ['required', 'numeric', 'min:0'],
             'byproduct_product_id' => ['nullable', 'integer', 'exists:products,id'],
             'byproduct_quantity' => ['nullable', 'numeric', 'min:0'],

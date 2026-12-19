@@ -25,7 +25,7 @@ class StockCleaningService
     public function process(array $data, ?int $userId): StockCleaning
     {
         $sourceId = (int) $data['source_product_id'];
-        $cleanedId = (int) $data['cleaned_product_id'];
+        $cleanedId = ! empty($data['cleaned_product_id']) ? (int) $data['cleaned_product_id'] : $sourceId;
         $byproductId = ! empty($data['byproduct_product_id']) ? (int) $data['byproduct_product_id'] : null;
 
         $inputQty = round((float) $data['input_quantity'], 3);
@@ -47,12 +47,6 @@ class StockCleaningService
         if ($cleanedQty + $byproductQty > $inputQty + 0.0001) {
             throw ValidationException::withMessages([
                 'cleaned_quantity' => 'Cleaned + Curancet quantity cannot exceed the input quantity ('.number_format($inputQty, 3).').',
-            ]);
-        }
-
-        if ($sourceId === $cleanedId) {
-            throw ValidationException::withMessages([
-                'cleaned_product_id' => 'Cleaned product must be different from the raw source product so stocks stay separate.',
             ]);
         }
 
@@ -93,11 +87,6 @@ class StockCleaningService
             if (! $dalProductId) {
                 throw ValidationException::withMessages([
                     'dal_product_id' => 'Select a Dal output product.',
-                ]);
-            }
-            if ($dalProductId === $sourceId || $dalProductId === $cleanedId) {
-                throw ValidationException::withMessages([
-                    'dal_product_id' => 'Dal product must be different from Raw and Cleaned products.',
                 ]);
             }
             if ($dalQty <= 0 && $dalByproductQty <= 0) {

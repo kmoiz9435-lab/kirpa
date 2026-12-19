@@ -54,6 +54,8 @@ class ReportController extends Controller
         'stock-low' => ['title' => 'Low Stock Report', 'group' => 'Stock', 'model' => Product::class, 'ability' => 'stockViewAny'],
         'stock-out-of-stock' => ['title' => 'Out of Stock Report', 'group' => 'Stock', 'model' => Product::class, 'ability' => 'stockViewAny'],
         'stock-category-wise' => ['title' => 'Category-wise Stock Report', 'group' => 'Stock', 'model' => Product::class, 'ability' => 'stockViewAny'],
+        'stock-cleaning' => ['title' => 'Stock Cleaning & Yield Report', 'group' => 'Stock', 'model' => Product::class, 'ability' => 'stockViewAny'],
+        'stock-packing' => ['title' => 'Bag & Loose Packing Report', 'group' => 'Stock', 'model' => Product::class, 'ability' => 'stockViewAny'],
         // Party / Ledger
         'customer-ledger' => ['title' => 'Customer Ledger Report', 'group' => 'Party', 'model' => Party::class, 'ability' => 'ledgerViewAny'],
         'supplier-ledger' => ['title' => 'Supplier Ledger Report', 'group' => 'Party', 'model' => Party::class, 'ability' => 'ledgerViewAny'],
@@ -69,6 +71,9 @@ class ReportController extends Controller
         'payment-method' => ['title' => 'Payment Method Report', 'group' => 'Cash', 'model' => CashAccount::class, 'ability' => 'viewAny'],
         'account-wise-balance' => ['title' => 'Account-wise Balance Report', 'group' => 'Cash', 'model' => CashAccount::class, 'ability' => 'viewAny'],
         'daily-cash-flow' => ['title' => 'Daily Cash Flow Report', 'group' => 'Cash', 'model' => CashAccount::class, 'ability' => 'viewAny'],
+        'payment-dues' => ['title' => 'Payment Dues & Upcoming Report', 'group' => 'Cash', 'model' => CashAccount::class, 'ability' => 'viewAny'],
+        // Operations
+        'todo-tasks' => ['title' => 'To-Do & Follow-up Tasks Report', 'group' => 'Operations', 'model' => Product::class, 'ability' => 'stockViewAny'],
         // Profit & Loss
         'profit-and-loss' => ['title' => 'Profit & Loss', 'group' => 'Finance', 'model' => Party::class, 'ability' => 'manageJournal'],
         // Brokers
@@ -250,6 +255,8 @@ class ReportController extends Controller
             'stock-low' => $this->reporting->stockLow($f, $page, $perPage),
             'stock-out-of-stock' => $this->reporting->outOfStock($f, $page, $perPage),
             'stock-category-wise' => $this->reporting->stockCategoryWise($f),
+            'stock-cleaning' => $this->reporting->stockCleaningReport($f, $page, $perPage),
+            'stock-packing' => $this->reporting->stockPackingReport($f, $page, $perPage),
             // Party
             'customer-ledger' => $this->partyReport($f, $page, $perPage, 'customer-ledger'),
             'supplier-ledger' => $this->partyReport($f, $page, $perPage, 'supplier-ledger'),
@@ -265,6 +272,9 @@ class ReportController extends Controller
             'payment-method' => $this->reporting->paymentMethodReport($f),
             'account-wise-balance' => $this->reporting->accountWiseBalance(),
             'daily-cash-flow' => $this->reporting->dailyCashFlow($f),
+            'payment-dues' => $this->reporting->paymentDuesReport($f, $page, $perPage),
+            // Operations
+            'todo-tasks' => $this->reporting->todoTasksReport($f, $page, $perPage),
             // Brokers
             'broker-summary' => $this->reporting->brokerSummary($f, $page, $perPage),
             'broker-commissions' => $this->reporting->brokerCommissions($f, $page, $perPage),

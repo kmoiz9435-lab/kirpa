@@ -577,7 +577,8 @@
                 var price = Number(row.querySelector('.js-price').value || 0);
                 var claimRate = Number(claimRateEl ? claimRateEl.value || 0 : 0);
                 var netRate = Math.max(0, price - claimRate);
-                var discount = Number(row.querySelector('.js-discount').value || 0);
+                var discEl = row.querySelector('.js-discount');
+                var discount = Number(discEl ? discEl.value || 0 : 0);
                 var total = Math.max(0, Math.round((effectiveQty * netRate - discount) * 100) / 100);
 
                 row.querySelector('.js-line-total').textContent = money(total);
@@ -747,6 +748,52 @@
             applyProductToRow(row, product, { overwritePrice: true });
             closeSharedMenu();
 
+            var askPacking = !!row.closest('[data-ask-packing="1"]');
+            var units = Array.isArray(product.units) ? product.units : [];
+            var modal = document.getElementById('packingChoiceModal');
+
+            if (askPacking && units.length > 1 && modal) {
+                var titleEl = document.getElementById('packingChoiceProduct');
+                var optsEl = document.getElementById('packingChoiceOptions');
+                var closeBtn = document.getElementById('packingChoiceClose');
+                if (titleEl) titleEl.textContent = product.name + ' — Bag wise sale ya Loose?';
+                if (optsEl) {
+                    optsEl.innerHTML = '';
+                    units.forEach(function (u) {
+                        var btn = document.createElement('button');
+                        btn.type = 'button';
+                        btn.className = 'btn ' + (u.is_base ? 'btn-outline' : 'btn-primary');
+                        btn.style.justifyContent = 'space-between';
+                        btn.style.width = '100%';
+                        btn.textContent = (u.short || u.name || 'Unit') + (u.is_base ? ' — Loose sale' : ' — Bag wise sale');
+                        btn.addEventListener('click', function () {
+                            var unitSelect = row.querySelector('.js-unit-select');
+                            if (unitSelect) {
+                                unitSelect.value = u.id !== null && u.id !== undefined ? String(u.id) : '';
+                                syncUnitName(row);
+                                recalculate();
+                            }
+                            modal.hidden = true;
+                            modal.style.display = 'none';
+                            var qEl = row.querySelector('.js-qty');
+                            if (qEl) { qEl.focus(); qEl.select(); }
+                        });
+                        optsEl.appendChild(btn);
+                    });
+                }
+                if (closeBtn) {
+                    closeBtn.onclick = function () {
+                        modal.hidden = true;
+                        modal.style.display = 'none';
+                        var qEl = row.querySelector('.js-qty');
+                        if (qEl) { qEl.focus(); qEl.select(); }
+                    };
+                }
+                modal.hidden = false;
+                modal.style.display = 'flex';
+                return;
+            }
+
             var qtyInput = row.querySelector('.js-qty');
             if (qtyInput) {
                 qtyInput.focus();
@@ -879,7 +926,19 @@
                 } else if (event.target.classList.contains('js-price')) {
                     event.preventDefault();
                     var discEl = rowEl.querySelector('.js-discount');
-                    if (discEl) { discEl.focus(); discEl.select(); }
+                    if (discEl) {
+                        discEl.focus();
+                        discEl.select();
+                    } else {
+                        var allRowsFromPrice = rows();
+                        var idxFromPrice = allRowsFromPrice.indexOf(rowEl);
+                        if (idxFromPrice >= 0 && idxFromPrice < allRowsFromPrice.length - 1) {
+                            var nextS = allRowsFromPrice[idxFromPrice + 1].querySelector('.js-product-search');
+                            if (nextS) nextS.focus();
+                        } else {
+                            addRow(true);
+                        }
+                    }
                 } else if (event.target.classList.contains('js-discount')) {
                     event.preventDefault();
                     var allRows = rows();
@@ -904,7 +963,8 @@
                 clearRowProduct(row, false);
                 row.querySelector('.js-qty').value = 3200;
                 row.querySelector('.js-price').value = 0;
-                row.querySelector('.js-discount').value = 0;
+                var remDisc = row.querySelector('.js-discount');
+                if (remDisc) remDisc.value = 0;
                 row.querySelector('.js-product-search')?.classList.remove('is-invalid');
             } else {
                 row.remove();

@@ -216,6 +216,55 @@ class StockCleaningTest extends TestCase
         $this->assertSame(5.0, (float) $cleaning->loose_quantity);
     }
 
+    public function test_same_product_can_be_cleaned_in_place_without_separate_cleaned_product(): void
+    {
+        $dal = $this->makeProduct('Purchased Dal', 100);
+        $chilka = $this->makeProduct('Dal Chilka', 0);
+
+        $this->post(route('stock.cleanings.store'), [
+            'cleaning_date' => now()->toDateString(),
+            'source_product_id' => $dal->id,
+            'input_quantity' => 100,
+            'cleaned_quantity' => 88,
+            'byproduct_product_id' => $chilka->id,
+            'byproduct_quantity' => 10,
+        ])->assertSessionHasNoErrors()->assertRedirect();
+
+        $cleaning = StockCleaning::firstOrFail();
+        $this->assertSame($dal->id, $cleaning->source_product_id);
+        $this->assertSame($dal->id, $cleaning->cleaned_product_id);
+        $this->assertSame(88.0, (float) ProductStock::where('product_id', $dal->id)->value('quantity'));
+        $this->assertSame(10.0, (float) ProductStock::where('product_id', $chilka->id)->value('quantity'));
+    }
+
+    public function test_dal_milling_allows_same_product_as_source_and_cleaned(): void
+    {
+        $dal = $this->makeProduct('Chana Dal Mix', 100);
+        $chilka = $this->makeProduct('Chilka', 0);
+
+        $this->post(route('stock.cleanings.store'), [
+            'cleaning_date' => now()->toDateString(),
+            'source_product_id' => $dal->id,
+            'input_quantity' => 100,
+            'cleaned_quantity' => 90,
+            'has_milling' => 1,
+            'milled_input_quantity' => 90,
+            'dal_product_id' => $dal->id,
+            'dal_quantity' => 80,
+            'dal_byproduct_product_id' => $chilka->id,
+            'dal_byproduct_quantity' => 8,
+            'packing_mode' => 'bag',
+            'bag_weight' => 25,
+        ])->assertSessionHasNoErrors()->assertRedirect();
+
+        $cleaning = StockCleaning::firstOrFail();
+        $this->assertSame(3, $cleaning->bag_count);
+        $this->assertSame(75.0, (float) $cleaning->packed_quantity);
+        $this->assertSame(5.0, (float) $cleaning->loose_quantity);
+        $this->assertSame(80.0, (float) ProductStock::where('product_id', $dal->id)->value('quantity'));
+        $this->assertSame(8.0, (float) ProductStock::where('product_id', $chilka->id)->value('quantity'));
+    }
+
     public function test_cleaning_validates_available_stock_and_output_totals(): void
     {
         $raw = $this->makeProduct('Raw Rice', 10);

@@ -18,7 +18,9 @@ use App\Models\PurchaseReturn;
 use App\Models\Sale;
 use App\Models\SalePayment;
 use App\Models\SaleReturn;
+use App\Models\StockCleaning;
 use App\Models\StockMovement;
+use App\Models\Todo;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Pagination\LengthAwarePaginator;
@@ -1680,6 +1682,213 @@ class ReportingService
             'summary' => $summary,
             'totals' => $summary,
         ];
+    }
+
+    public function stockCleaningReport(array $f, int $page, int $perPage): array
+    {
+        if (! Schema::hasTable('stock_cleanings')) {
+            return $this->paginateCollection(collect(), $page, $perPage, [], []);
+        }
+
+        $query = StockCleaning::query()
+            ->with(['sourceProduct', 'cleanedProduct', 'byproductProduct', 'dalProduct'])
+            ->when($f['from'] ?? null, fn ($q, $from) => $q->whereDate('cleaning_date', '>=', $from))
+            ->when($f['to'] ?? null, fn ($q, $to) => $q->whereDate('cleaning_date', '<=', $to))
+            ->when($f['product_id'] ?? null, function ($q, $pid) {
+                $q->where(function ($sub) use ($pid) {
+                    $sub->where('source_product_id', $pid)
+                        ->orWhere('cleaned_product_id', $pid)
+                        ->orWhere('byproduct_product_id', $pid)
+                        ->orWhere('dal_product_id', $pid);
+                });
+            })
+            ->when($f['search'] ?? '', function ($q, $search) {
+                $q->where('batch_number', 'like', '%'.$search.'%')
+                    ->orWhereHas('sourceProduct', fn ($sq) => $sq->where('product_name', 'like', '%'.$search.'%'))
+                    ->orWhereHas('cleanedProduct', fn ($sq) => $sq->where('product_name', 'like', '%'.$search.'%'));
+            })
+            ->latest('cleaning_date')
+            ->latest('id')
+            ->get();
+
+        $rows = $query->map(fn (StockCleaning $c) => [
+            'batch' => $c->batch_number,
+            'date' => $c->cleaning_date->format('Y-m-d'),
+            'raw_product' => $c->sourceProduct?->product_name ?? '—',
+            'input_qty' => round((float) $c->input_quantity, 3),
+            'cleaned_product' => $c->cleanedProduct?->product_name ?? '—',
+            'cleaned_qty' => round((float) $c->cleaned_quantity, 3),
+            'curancet_product' => $c->byproductProduct?->product_name ?? '—',
+            'curancet_qty' => round((float) $c->byproduct_quantity, 3),
+            'dal_qty' => $c->has_milling ? round((float) $c->dal_quantity, 3) : 0.0,
+            'wastage' => round((float) $c->wastage_quantity + (float) $c->milling_wastage_quantity, 3),
+            'yield_pct' => $c->yieldPercentage().'%',
+        ]);
+
+        $columns = [
+            'batch' => 'Batch #',
+            'date' => 'Date',
+            'raw_product' => 'Raw Product',
+            'input_qty' => 'Raw Input',
+            'cleaned_product' => 'Cleaned Product',
+            'cleaned_qty' => 'Cleaned Qty',
+            'curancet_product' => 'Curancet Product',
+            'curancet_qty' => 'Curancet Qty',
+            'dal_qty' => 'Dal Output',
+            'wastage' => 'Total Wastage',
+            'yield_pct' => 'Cleaned Yield',
+        ];
+
+        $summary = [
+            'batches' => $rows->count(),
+            'raw_input' => round((float) $rows->sum('input_qty'), 3),
+            'cleaned_qty' => round((float) $rows->sum('cleaned_qty'), 3),
+            'curancet_qty' => round((float) $rows->sum('curancet_qty'), 3),
+            'dal_output' => round((float) $rows->sum('dal_qty'), 3),
+            'total_wastage' => round((float) $rows->sum('wastage'), 3),
+        ];
+
+        return $this->paginateCollection($rows, $page, $perPage, $columns, $summary);
+    }
+
+    public function stockPackingReport(array $f, int $page, int $perPage): array
+    {
+        if (! Schema::hasTable('stock_cleanings')) {
+            return $this->paginateCollection(collect(), $page, $perPage, [], []);
+        }
+
+        $query = StockCleaning::query()
+            ->with(['packedProduct', 'cleanedProduct', 'dalProduct'])
+            ->when($f['from'] ?? null, fn ($q, $from) => $q->whereDate('cleaning_date', '>=', $from))
+            ->when($f['to'] ?? null, fn ($q, $to) => $q->whereDate('cleaning_date', '<=', $to))
+            ->when($f['product_id'] ?? null, fn ($q, $pid) => $q->where('packed_product_id', $pid))
+            ->when($f['search'] ?? '', fn ($q, $search) => $q->where('batch_number', 'like', '%'.$search.'%'))
+            ->latest('cleaning_date')
+            ->latest('id')
+            ->get();
+
+        $rows = $query->map(fn (StockCleaning $c) => [
+            'batch' => $c->batch_number,
+            'date' => $c->cleaning_date->format('Y-m-d'),
+            'product' => ($c->packedProduct ?? ($c->has_milling ? $c->dalProduct : $c->cleanedProduct))?->product_name ?? '—',
+            'mode' => ucfirst($c->packing_mode ?: 'loose'),
+            'bag_weight' => $c->bag_weight ? round((float) $c->bag_weight, 3) : 0.0,
+            'bag_count' => (int) $c->bag_count,
+            'packed_qty' => round((float) $c->packed_quantity, 3),
+            'loose_qty' => round((float) $c->loose_quantity, 3),
+        ]);
+
+        $columns = [
+            'batch' => 'Batch #',
+            'date' => 'Date',
+            'product' => 'Final Product',
+            'mode' => 'Packing Mode',
+            'bag_weight' => 'Bag Weight (KG)',
+            'bag_count' => 'Total Bags',
+            'packed_qty' => 'Packed Qty',
+            'loose_qty' => 'Loose Qty',
+        ];
+
+        $summary = [
+            'batches' => $rows->count(),
+            'total_bags' => (int) $rows->sum('bag_count'),
+            'packed_qty' => round((float) $rows->sum('packed_qty'), 3),
+            'loose_qty' => round((float) $rows->sum('loose_qty'), 3),
+        ];
+
+        return $this->paginateCollection($rows, $page, $perPage, $columns, $summary);
+    }
+
+    public function paymentDuesReport(array $f, int $page, int $perPage): array
+    {
+        $reminders = app(PaymentReminderService::class)->dueReminders(36500, null);
+        $search = strtolower(trim((string) ($f['search'] ?? '')));
+
+        $rows = $reminders['items']
+            ->filter(function (array $item) use ($f, $search) {
+                if (! empty($f['party_id']) && (int) $item['party_id'] !== (int) $f['party_id']) {
+                    return false;
+                }
+                if (! empty($f['from']) && $item['due_date'] < $f['from']) {
+                    return false;
+                }
+                if (! empty($f['to']) && $item['due_date'] > $f['to']) {
+                    return false;
+                }
+                if ($search !== '' && ! str_contains(strtolower($item['invoice_number'].' '.$item['party_name']), $search)) {
+                    return false;
+                }
+
+                return true;
+            })
+            ->map(fn (array $item) => [
+                'type' => ucfirst($item['type']),
+                'invoice' => $item['invoice_number'],
+                'party' => $item['party_name'],
+                'due_date' => $item['due_date'],
+                'due_amount' => round((float) $item['due_amount'], 2),
+                'status' => $item['badge'],
+            ])
+            ->values();
+
+        $columns = [
+            'type' => 'Type',
+            'invoice' => 'Invoice #',
+            'party' => 'Party',
+            'due_date' => 'Due Date',
+            'due_amount' => 'Due Amount',
+            'status' => 'Status',
+        ];
+
+        $summary = [
+            'count' => $rows->count(),
+            'payable_due' => round((float) $rows->where('type', 'Payable')->sum('due_amount'), 2),
+            'receivable_due' => round((float) $rows->where('type', 'Receivable')->sum('due_amount'), 2),
+        ];
+
+        return $this->paginateCollection($rows, $page, $perPage, $columns, $summary);
+    }
+
+    public function todoTasksReport(array $f, int $page, int $perPage): array
+    {
+        if (! Schema::hasTable('todos')) {
+            return $this->paginateCollection(collect(), $page, $perPage, [], []);
+        }
+
+        $query = Todo::query()
+            ->when($f['from'] ?? null, fn ($q, $from) => $q->whereDate('created_at', '>=', $from))
+            ->when($f['to'] ?? null, fn ($q, $to) => $q->whereDate('created_at', '<=', $to))
+            ->when($f['search'] ?? '', function ($q, $search) {
+                $q->where(fn ($sub) => $sub->where('title', 'like', '%'.$search.'%')->orWhere('notes', 'like', '%'.$search.'%'));
+            })
+            ->orderBy('is_completed')
+            ->orderBy('due_date')
+            ->latest('id')
+            ->get();
+
+        $rows = $query->map(fn (Todo $t) => [
+            'title' => $t->title,
+            'priority' => ucfirst($t->priority),
+            'due_date' => $t->due_date?->format('Y-m-d') ?? '—',
+            'status' => $t->is_completed ? 'Completed' : ($t->isOverdue() ? 'Overdue' : ($t->isDueToday() ? 'Due Today' : 'Pending')),
+            'completed_at' => $t->completed_at?->format('Y-m-d H:i') ?? '—',
+        ]);
+
+        $columns = [
+            'title' => 'Task',
+            'priority' => 'Priority',
+            'due_date' => 'Due Date',
+            'status' => 'Status',
+            'completed_at' => 'Completed At',
+        ];
+
+        $summary = [
+            'total' => $rows->count(),
+            'pending' => $query->where('is_completed', false)->count(),
+            'completed' => $query->where('is_completed', true)->count(),
+        ];
+
+        return $this->paginateCollection($rows, $page, $perPage, $columns, $summary);
     }
 
     private function wrapPaginator(LengthAwarePaginator $paginator, Collection $rows, array $columns, array $summary): array

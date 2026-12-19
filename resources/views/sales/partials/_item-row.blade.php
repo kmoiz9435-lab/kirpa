@@ -86,14 +86,6 @@
         <input type="number" name="items[{{ $index }}][sale_price]" class="form-control excel-input excel-num js-price"
                value="{{ $rowPrice }}" step="0.01" min="0" required inputmode="decimal" aria-label="Sale price">
     </td>
-    <td>
-        <input type="number" name="items[{{ $index }}][claim_rate]" class="form-control excel-input excel-num js-claim-rate"
-               value="{{ $rowClaimRate }}" step="0.01" min="0" inputmode="decimal" aria-label="Claim rate" placeholder="0">
-    </td>
-    <td>
-        <input type="number" name="items[{{ $index }}][discount]" class="form-control excel-input excel-num js-discount"
-               value="{{ $rowDiscount }}" step="0.01" min="0" inputmode="decimal" aria-label="Item discount">
-    </td>
     <td class="text-right numeric excel-cell-total">
         <span class="excel-total-box js-line-total">{{ number_format($rowTotal, 2) }}</span>
     </td>

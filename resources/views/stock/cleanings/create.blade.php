@@ -81,41 +81,30 @@
                         </div>
 
                         <div class="form-field cleaning-span-2">
-                            <label for="source_product_id" class="form-label">Raw / Purchased Product <span class="required">*</span></label>
+                            <label for="source_product_id" class="form-label">Product to Clean (Raw &amp; Cleaned) <span class="required">*</span></label>
                             @include('stock.cleanings._product-combo', [
                                 'name' => 'source_product_id',
                                 'id' => 'source_product_id',
                                 'products' => $products,
                                 'selectedId' => old('source_product_id', $selectedSourceId),
-                                'placeholder' => 'Search raw product...',
+                                'placeholder' => 'Search product (use ↑↓ arrows)...',
                                 'required' => true,
                             ])
+                            <input type="hidden" name="cleaned_product_id" id="cleaned_product_id" value="{{ old('cleaned_product_id', old('source_product_id', $selectedSourceId)) }}">
                         </div>
 
                         <div class="form-field">
-                            <span class="form-label">Available Raw Stock</span>
+                            <span class="form-label">Available Stock</span>
                             <div class="form-control form-control-static" id="availableRawDisplay">—</div>
                         </div>
                     </div>
 
                     <div class="cleaning-grid-4">
                         <div class="form-field">
-                            <label for="input_quantity" class="form-label">Raw Qty to Clean <span class="required">*</span></label>
+                            <label for="input_quantity" class="form-label">Qty to Clean <span class="required">*</span></label>
                             <input type="number" id="input_quantity" name="input_quantity"
                                    class="form-control @error('input_quantity') is-invalid @enderror"
                                    value="{{ old('input_quantity') }}" step="0.001" min="0.001" required inputmode="decimal" placeholder="0.000">
-                        </div>
-
-                        <div class="form-field">
-                            <label for="cleaned_product_id" class="form-label">Cleaned Product <span class="required">*</span></label>
-                            @include('stock.cleanings._product-combo', [
-                                'name' => 'cleaned_product_id',
-                                'id' => 'cleaned_product_id',
-                                'products' => $products,
-                                'selectedId' => old('cleaned_product_id'),
-                                'placeholder' => 'Search cleaned product...',
-                                'required' => true,
-                            ])
                         </div>
 
                         <div class="form-field">
@@ -126,15 +115,7 @@
                         </div>
 
                         <div class="form-field">
-                            <span class="form-label">Cleaning Wastage</span>
-                            <div class="form-control form-control-static" id="wastageDisplay">0.000</div>
-                            <p class="form-help" id="cleaningWarning" hidden style="color: #b91c1c;">Outputs exceed raw input.</p>
-                        </div>
-                    </div>
-
-                    <div class="cleaning-grid-3">
-                        <div class="form-field">
-                            <label for="byproduct_product_id" class="form-label">Curancet / Byproduct Product</label>
+                            <label for="byproduct_product_id" class="form-label">Curancet / Chilka Product</label>
                             @include('stock.cleanings._product-combo', [
                                 'name' => 'byproduct_product_id',
                                 'id' => 'byproduct_product_id',
@@ -147,13 +128,21 @@
                         </div>
 
                         <div class="form-field">
-                            <label for="byproduct_quantity" class="form-label">Curancet Qty</label>
+                            <label for="byproduct_quantity" class="form-label">Curancet / Chilka Qty</label>
                             <input type="number" id="byproduct_quantity" name="byproduct_quantity"
                                    class="form-control @error('byproduct_quantity') is-invalid @enderror"
                                    value="{{ old('byproduct_quantity', 0) }}" step="0.001" min="0" inputmode="decimal">
                         </div>
+                    </div>
 
+                    <div class="cleaning-grid-3">
                         <div class="form-field">
+                            <span class="form-label">Cleaning Wastage</span>
+                            <div class="form-control form-control-static" id="wastageDisplay">0.000</div>
+                            <p class="form-help" id="cleaningWarning" hidden style="color: #b91c1c;">Outputs exceed raw input.</p>
+                        </div>
+
+                        <div class="form-field cleaning-span-2">
                             <label for="notes" class="form-label">Notes (optional)</label>
                             <input type="text" id="notes" name="notes" class="form-control" value="{{ old('notes') }}" maxlength="1000" placeholder="Shift / machine / remarks...">
                         </div>
@@ -326,6 +315,38 @@ document.addEventListener('DOMContentLoaded', function () {
         const options = Array.from(combo.querySelectorAll('.js-combo-option'));
         const emptyMsg = combo.querySelector('.js-combo-empty');
 
+        let activeIndex = -1;
+
+        function visibleOptions() {
+            return options.filter(opt => !opt.hidden);
+        }
+
+        function highlightOption(idx) {
+            const vis = visibleOptions();
+            options.forEach(o => o.classList.remove('is-active'));
+            if (vis.length === 0) {
+                activeIndex = -1;
+                return;
+            }
+            activeIndex = Math.max(0, Math.min(vis.length - 1, idx));
+            const target = vis[activeIndex];
+            target.classList.add('is-active');
+            target.scrollIntoView({ block: 'nearest' });
+        }
+
+        function selectOption(opt) {
+            if (!opt) return;
+            options.forEach(o => o.classList.remove('is-selected', 'is-active'));
+            opt.classList.add('is-selected');
+            hiddenInput.value = opt.dataset.id || '';
+            hiddenInput.dataset.quantity = opt.dataset.quantity || '0';
+            hiddenInput.dataset.unit = opt.dataset.unit || '';
+            searchInput.value = opt.dataset.label || '';
+            list.hidden = true;
+            activeIndex = -1;
+            hiddenInput.dispatchEvent(new Event('change', { bubbles: true }));
+        }
+
         function filterList(term) {
             const q = (term || '').trim().toLowerCase();
             let visible = 0;
@@ -335,6 +356,8 @@ document.addEventListener('DOMContentLoaded', function () {
                 if (match) visible++;
             });
             if (emptyMsg) emptyMsg.hidden = visible > 0;
+            activeIndex = visible > 0 ? 0 : -1;
+            highlightOption(activeIndex);
         }
 
         function openList() {
@@ -354,6 +377,32 @@ document.addEventListener('DOMContentLoaded', function () {
                 hiddenInput.dispatchEvent(new Event('change', { bubbles: true }));
             }
         });
+        searchInput.addEventListener('keydown', function (e) {
+            if (e.key === 'ArrowDown') {
+                e.preventDefault();
+                if (list.hidden) {
+                    openList();
+                } else {
+                    highlightOption(activeIndex + 1);
+                }
+            } else if (e.key === 'ArrowUp') {
+                e.preventDefault();
+                if (list.hidden) {
+                    openList();
+                } else {
+                    highlightOption(activeIndex - 1);
+                }
+            } else if (e.key === 'Enter' && !list.hidden) {
+                const vis = visibleOptions();
+                if (activeIndex >= 0 && vis[activeIndex]) {
+                    e.preventDefault();
+                    selectOption(vis[activeIndex]);
+                }
+            } else if (e.key === 'Escape' && !list.hidden) {
+                e.preventDefault();
+                list.hidden = true;
+            }
+        });
         toggleBtn.addEventListener('click', function () {
             if (list.hidden) {
                 openList();
@@ -365,14 +414,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
         options.forEach(function (opt) {
             opt.addEventListener('click', function () {
-                options.forEach(o => o.classList.remove('is-selected'));
-                opt.classList.add('is-selected');
-                hiddenInput.value = opt.dataset.id || '';
-                hiddenInput.dataset.quantity = opt.dataset.quantity || '0';
-                hiddenInput.dataset.unit = opt.dataset.unit || '';
-                searchInput.value = opt.dataset.label || '';
-                list.hidden = true;
-                hiddenInput.dispatchEvent(new Event('change', { bubbles: true }));
+                selectOption(opt);
             });
         });
 
@@ -420,6 +462,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
     // 3. Live Calculations
     const sourceHidden = document.getElementById('source_product_id');
+    const cleanedHidden = document.getElementById('cleaned_product_id');
     const availableDisplay = document.getElementById('availableRawDisplay');
     const inputQty = document.getElementById('input_quantity');
     const cleanedQty = document.getElementById('cleaned_quantity');
@@ -444,6 +487,9 @@ document.addEventListener('DOMContentLoaded', function () {
     const packingBreakdownDisplay = document.getElementById('packingBreakdownDisplay');
 
     function updateAvailable() {
+        if (cleanedHidden) {
+            cleanedHidden.value = sourceHidden.value || '';
+        }
         if (!sourceHidden.value) {
             availableDisplay.textContent = '—';
             return;

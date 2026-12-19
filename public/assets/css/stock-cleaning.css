@@ -191,6 +191,7 @@
 }
 
 .product-combo-option:hover,
+.product-combo-option.is-active,
 .product-combo-option.is-selected {
     background-color: #eff6ff;
     color: #1d4ed8;

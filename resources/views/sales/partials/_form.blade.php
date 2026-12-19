@@ -212,7 +212,7 @@
             </div>
         </section>
 
-        <section class="card" aria-label="Sale items">
+        <section class="card" aria-label="Sale items" data-ask-packing="1">
             <div class="table-responsive excel-table-wrap">
                 <table class="data-table item-table excel-item-table">
                     <thead>
@@ -227,8 +227,6 @@
                             <th scope="col" class="col-qty">Net Wt</th>
                             <th scope="col" class="col-unit">Rate Type</th>
                             <th scope="col" class="col-price">Sale Price</th>
-                            <th scope="col" class="col-qty">Claim Rate</th>
-                            <th scope="col" class="col-discount">Item Discount</th>
                             <th scope="col" class="col-total text-right">Line Total</th>
                             <th scope="col" class="col-remove">&nbsp;</th>
                         </tr>
@@ -253,6 +251,23 @@
                 @include('sales.partials._item-row', ['index' => '__INDEX__', 'item' => null, 'productsById' => $productsById])
             </template>
         </section>
+
+        {{-- Bag vs Loose prompt modal when a packed product is selected --}}
+        <div id="packingChoiceModal" role="dialog" aria-modal="true" aria-labelledby="packingChoiceTitle" hidden
+             style="position: fixed; inset: 0; z-index: 1060; background: rgba(15, 23, 42, 0.52); display: none; align-items: center; justify-content: center; padding: 16px;">
+            <div class="card" style="width: 100%; max-width: 420px; box-shadow: 0 20px 50px rgba(15, 23, 42, 0.28);">
+                <div class="card-header" style="display: flex; align-items: center; justify-content: space-between;">
+                    <div class="card-header-text">
+                        <h3 class="card-title" id="packingChoiceTitle">Select Sale Packing</h3>
+                        <p class="card-subtitle" id="packingChoiceProduct">Sell by Bag or Loose?</p>
+                    </div>
+                    <button type="button" class="btn btn-outline btn-sm" id="packingChoiceClose" aria-label="Close">&times;</button>
+                </div>
+                <div class="card-body" style="padding: 16px 20px;">
+                    <div id="packingChoiceOptions" style="display: flex; flex-direction: column; gap: 10px;"></div>
+                </div>
+            </div>
+        </div>
 
         <section class="card sale-totals-footer" aria-label="Sale totals">
             <div class="card-body card-body--compact">

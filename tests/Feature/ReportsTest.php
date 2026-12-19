@@ -308,4 +308,65 @@ class ReportsTest extends TestCase
         $this->assertSame('custom', $custom['period']);
         $this->assertSame('2026-01-01', $custom['from']);
     }
+
+    public function test_new_cleaning_packing_payment_dues_and_todo_reports_render_and_export(): void
+    {
+        $raw = $this->makeProduct(['product_name' => 'Raw Grain', 'stock' => 100]);
+        $cleaned = $this->makeProduct(['product_name' => 'Cleaned Grain', 'stock' => 0]);
+        $curancet = $this->makeProduct(['product_name' => 'Grain Curancet', 'stock' => 0]);
+
+        app(\App\Services\StockCleaningService::class)->process([
+            'cleaning_date' => now()->toDateString(),
+            'source_product_id' => $raw->id,
+            'input_quantity' => 50,
+            'cleaned_product_id' => $cleaned->id,
+            'cleaned_quantity' => 42,
+            'byproduct_product_id' => $curancet->id,
+            'byproduct_quantity' => 6,
+            'packing_mode' => 'bag',
+            'bag_weight' => 20,
+        ], null);
+
+        $party = $this->makeParty(['party_name' => 'Due Party']);
+        $sale = $this->makeSale($cleaned, $party, now()->toDateString(), 1, 200, 0);
+        $sale->update(['due_date' => now()->addDays(2)->toDateString(), 'credit_days' => 2]);
+
+        \App\Models\Todo::create([
+            'title' => 'Verify report task',
+            'due_date' => now()->toDateString(),
+            'priority' => 'high',
+            'is_completed' => false,
+        ]);
+
+        $this->get(route('reports.index'))
+            ->assertOk()
+            ->assertSee('Stock Cleaning &amp; Yield Report', false)
+            ->assertSee('Bag &amp; Loose Packing Report', false)
+            ->assertSee('Payment Dues &amp; Upcoming Report', false)
+            ->assertSee('To-Do &amp; Follow-up Tasks Report', false);
+
+        $this->get(route('reports.show', 'stock-cleaning'))
+            ->assertOk()
+            ->assertSee('Raw Grain')
+            ->assertSee('Cleaned Grain')
+            ->assertSee('Grain Curancet');
+
+        $this->get(route('reports.show', 'stock-packing'))
+            ->assertOk()
+            ->assertSee('Cleaned Grain')
+            ->assertSee('Bag');
+
+        $this->get(route('reports.show', 'payment-dues'))
+            ->assertOk()
+            ->assertSee('Due Party')
+            ->assertSee($sale->invoice_number);
+
+        $this->get(route('reports.show', 'todo-tasks'))
+            ->assertOk()
+            ->assertSee('Verify report task');
+
+        $this->get(route('reports.export', ['report' => 'stock-cleaning']))
+            ->assertOk()
+            ->assertHeader('Content-Type', 'text/csv; charset=UTF-8');
+    }
 }
