@@ -10,6 +10,7 @@ use App\Models\Party;
 use App\Models\Product;
 use App\Models\Sale;
 use App\Models\SalePayment;
+use App\Models\Warehouse;
 use App\Services\BrokerCommissionService;
 use App\Services\PaymentReminderService;
 use App\Services\SaleCalculator;
@@ -81,6 +82,8 @@ class SaleController extends Controller
             'parties' => $this->customers(),
             'brokers' => $this->brokers(),
             'products' => $this->products(),
+            'warehouses' => Warehouse::query()->active()->orderByDesc('is_default')->orderBy('name')->get(),
+            'defaultWarehouseId' => Warehouse::query()->where('is_default', true)->value('id'),
             'items' => collect(),
         ]);
     }
@@ -111,6 +114,7 @@ class SaleController extends Controller
             $sale = Sale::create([
                 'invoice_number' => Sale::generateInvoiceNumber(),
                 'party_id' => $validated['party_id'],
+                'warehouse_id' => $validated['warehouse_id'] ?? Warehouse::query()->where('is_default', true)->value('id'),
                 'sale_date' => $validated['sale_date'],
                 'truck_no' => filled($validated['truck_no'] ?? null) ? trim((string) $validated['truck_no']) : null,
                 'credit_days' => $schedule['credit_days'],
@@ -172,6 +176,8 @@ class SaleController extends Controller
             'parties' => $this->customers(),
             'brokers' => $this->brokers($sale->broker_id),
             'products' => $this->products(),
+            'warehouses' => Warehouse::query()->active()->orderByDesc('is_default')->orderBy('name')->get(),
+            'defaultWarehouseId' => $sale->warehouse_id ?: Warehouse::query()->where('is_default', true)->value('id'),
             'items' => $sale->items,
         ]);
     }

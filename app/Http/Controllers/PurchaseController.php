@@ -10,6 +10,7 @@ use App\Models\Party;
 use App\Models\Product;
 use App\Models\Purchase;
 use App\Models\PurchasePayment;
+use App\Models\Warehouse;
 use App\Services\BrokerCommissionService;
 use App\Services\PaymentReminderService;
 use App\Services\PurchaseCalculator;
@@ -81,6 +82,8 @@ class PurchaseController extends Controller
             'parties' => $this->suppliers(),
             'brokers' => $this->brokers(),
             'products' => $this->products(),
+            'warehouses' => Warehouse::query()->active()->orderByDesc('is_default')->orderBy('name')->get(),
+            'defaultWarehouseId' => Warehouse::query()->where('is_default', true)->value('id'),
             'items' => collect(),
         ]);
     }
@@ -109,6 +112,7 @@ class PurchaseController extends Controller
             $purchase = Purchase::create([
                 'invoice_number' => Purchase::generateInvoiceNumber(),
                 'party_id' => $validated['party_id'],
+                'warehouse_id' => $validated['warehouse_id'] ?? Warehouse::query()->where('is_default', true)->value('id'),
                 'purchase_date' => $validated['purchase_date'],
                 'truck_no' => filled($validated['truck_no'] ?? null) ? trim((string) $validated['truck_no']) : null,
                 'credit_days' => $schedule['credit_days'],
@@ -171,6 +175,8 @@ class PurchaseController extends Controller
             'parties' => $this->suppliers(),
             'brokers' => $this->brokers($purchase->broker_id),
             'products' => $this->products(),
+            'warehouses' => Warehouse::query()->active()->orderByDesc('is_default')->orderBy('name')->get(),
+            'defaultWarehouseId' => $purchase->warehouse_id ?: Warehouse::query()->where('is_default', true)->value('id'),
             'items' => $purchase->items,
         ]);
     }

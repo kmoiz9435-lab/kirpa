@@ -199,6 +199,18 @@
                     </div>
 
                     <div class="form-field">
+                        <label for="warehouse_id" class="form-label">Warehouse</label>
+                        <select id="warehouse_id" name="warehouse_id" class="form-control @error('warehouse_id') is-invalid @enderror">
+                            @foreach ($warehouses ?? collect() as $wh)
+                                <option value="{{ $wh->id }}" @selected((int) old('warehouse_id', $sale->warehouse_id ?? ($defaultWarehouseId ?? null)) === $wh->id)>
+                                    {{ $wh->name }} ({{ $wh->code }})
+                                </option>
+                            @endforeach
+                        </select>
+                        @error('warehouse_id') <p class="form-error">{{ $message }}</p> @enderror
+                    </div>
+
+                    <div class="form-field">
                         <span class="form-label">Ledger flag</span>
                         <label class="invoice-check-box" for="is_pending_soda">
                             <input type="hidden" name="is_pending_soda" value="0">

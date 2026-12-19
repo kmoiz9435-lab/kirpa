@@ -84,6 +84,11 @@
                     </div>
 
                     <div>
+                        <dt>Warehouse</dt>
+                        <dd>{{ $sale->warehouse?->name ?? 'Main Warehouse' }}</dd>
+                    </div>
+
+                    <div>
                         <dt>Created By</dt>
                         <dd>
                             {{ $sale->user?->name ?? '—' }}

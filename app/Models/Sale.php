@@ -23,6 +23,7 @@ class Sale extends Model
     protected $fillable = [
         'invoice_number',
         'party_id',
+        'warehouse_id',
         'broker_id',
         'broker_commission_type',
         'broker_commission_rate',
@@ -74,6 +75,11 @@ class Sale extends Model
     public function broker(): BelongsTo
     {
         return $this->belongsTo(Broker::class);
+    }
+
+    public function warehouse(): BelongsTo
+    {
+        return $this->belongsTo(Warehouse::class);
     }
 
     public function user(): BelongsTo

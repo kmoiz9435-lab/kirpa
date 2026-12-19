@@ -23,6 +23,7 @@ class UpdateSaleRequest extends FormRequest
                         ->where('status', 'active');
                 }),
             ],
+            'warehouse_id' => ['nullable', 'integer', 'exists:warehouses,id'],
             'broker_id' => [
                 'nullable', 'integer',
                 Rule::exists('brokers', 'id')->where(function ($query) {

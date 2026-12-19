@@ -5,6 +5,8 @@ namespace App\Services;
 use App\Models\Product;
 use App\Models\Purchase;
 use App\Models\StockMovement;
+use App\Models\Warehouse;
+use App\Models\WarehouseStock;
 use Illuminate\Support\Collection;
 use Illuminate\Validation\ValidationException;
 
@@ -84,15 +86,24 @@ class PurchaseStockService
                 'Purchase '.$purchase->invoice_number,
                 $userId
             );
+
+            $whId = $purchase->warehouse_id ?: Warehouse::query()->where('is_default', true)->value('id');
+            if ($whId) {
+                $ws = WarehouseStock::query()->firstOrCreate(
+                    ['warehouse_id' => $whId, 'product_id' => $item->product_id],
+                    ['quantity' => 0]
+                );
+                $ws->increment('quantity', $base);
+            }
         }
     }
 
     public function reverse(Purchase $purchase, ?int $userId): void
     {
-        $this->reverseItems($purchase->items, $purchase->invoice_number, $userId);
+        $this->reverseItems($purchase->items, $purchase->invoice_number, $userId, $purchase->warehouse_id);
     }
 
-    public function reverseItems(Collection $items, string $invoiceNumber, ?int $userId): void
+    public function reverseItems(Collection $items, string $invoiceNumber, ?int $userId, ?int $warehouseId = null): void
     {
         foreach ($items as $item) {
             if ($this->stock->hasMovement(self::REF_REVERSAL, $item->id)) {

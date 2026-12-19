@@ -297,7 +297,7 @@
 
 .purchase-header-row-top {
     display: grid;
-    grid-template-columns: minmax(210px, 1.45fr) minmax(145px, 0.9fr) minmax(180px, 1.35fr) 138px;
+    grid-template-columns: minmax(200px, 1.4fr) minmax(140px, 0.9fr) minmax(140px, 0.9fr) minmax(180px, 1.3fr);
     gap: 10px 12px;
     align-items: end;
 }

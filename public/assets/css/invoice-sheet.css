@@ -15,7 +15,7 @@
 
 .invoice-header-row-top {
     display: grid;
-    grid-template-columns: minmax(200px, 1.35fr) minmax(135px, 0.85fr) minmax(125px, 0.85fr) minmax(160px, 1.2fr) 132px;
+    grid-template-columns: minmax(200px, 1.4fr) minmax(140px, 0.9fr) minmax(140px, 0.9fr) minmax(180px, 1.3fr);
     gap: 10px 12px;
     align-items: end;
 }
@@ -33,8 +33,8 @@
 
 .invoice-row-6 {
     display: grid;
-    grid-template-columns: minmax(165px, 1.3fr) minmax(120px, 0.85fr) minmax(105px, 0.75fr) minmax(90px, 0.65fr) minmax(130px, 0.9fr) minmax(125px, 0.85fr);
-    gap: 10px 12px;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px;
     align-items: end;
 }
 

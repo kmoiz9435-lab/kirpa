@@ -5,6 +5,8 @@ namespace App\Services;
 use App\Models\Product;
 use App\Models\Sale;
 use App\Models\StockMovement;
+use App\Models\Warehouse;
+use App\Models\WarehouseStock;
 use Illuminate\Support\Collection;
 use Illuminate\Validation\ValidationException;
 
@@ -122,6 +124,15 @@ class SaleStockService
                 'Sale '.$sale->invoice_number,
                 $userId
             );
+
+            $whId = $sale->warehouse_id ?: Warehouse::query()->where('is_default', true)->value('id');
+            if ($whId) {
+                $ws = WarehouseStock::query()->where('warehouse_id', $whId)->where('product_id', $item->product_id)->first();
+                if ($ws) {
+                    $newQty = max(0, round((float) $ws->quantity - $base, 3));
+                    $ws->update(['quantity' => $newQty]);
+                }
+            }
         }
     }
 

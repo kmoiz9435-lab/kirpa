@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Category;
+use App\Models\Party;
 use App\Models\Product;
 use App\Models\ProductStock;
 use App\Models\StockTransfer;
@@ -125,5 +126,57 @@ class WarehouseAndOpeningStockTest extends TestCase
                 ['product_id' => $p1->id, 'quantity' => 999],
             ],
         ])->assertSessionHasErrors('items');
+    }
+
+    public function test_purchase_and_sale_sync_selected_warehouse_stock(): void
+    {
+        $product = $this->makeProduct('WH Sync Grain');
+        $godown = Warehouse::create([
+            'name' => 'North Godown',
+            'code' => 'WH-NORTH',
+            'status' => Warehouse::STATUS_ACTIVE,
+        ]);
+
+        $supplier = Party::create([
+            'party_code' => Party::generateCode(),
+            'party_name' => 'WH Supplier',
+            'party_type' => Party::TYPE_SUPPLIER,
+            'mobile' => '03001112233',
+            'status' => Party::STATUS_ACTIVE,
+        ]);
+        $customer = Party::create([
+            'party_code' => Party::generateCode(),
+            'party_name' => 'WH Customer',
+            'party_type' => Party::TYPE_CUSTOMER,
+            'mobile' => '03004445566',
+            'status' => Party::STATUS_ACTIVE,
+        ]);
+
+        $this->get(route('purchases.create'))->assertOk()->assertSee('North Godown');
+        $this->get(route('sales.create'))->assertOk()->assertSee('North Godown');
+
+        $this->post(route('purchases.store'), [
+            'party_id' => $supplier->id,
+            'warehouse_id' => $godown->id,
+            'purchase_date' => now()->toDateString(),
+            'discount_type' => 'fixed',
+            'discount_value' => 0,
+            'paid_amount' => 0,
+            'items' => [['product_id' => $product->id, 'quantity' => 30, 'purchase_price' => 100, 'discount' => 0]],
+        ])->assertSessionHasNoErrors();
+
+        $this->assertSame(30.0, (float) WarehouseStock::where('warehouse_id', $godown->id)->where('product_id', $product->id)->value('quantity'));
+
+        $this->post(route('sales.store'), [
+            'party_id' => $customer->id,
+            'warehouse_id' => $godown->id,
+            'sale_date' => now()->toDateString(),
+            'discount_type' => 'fixed',
+            'discount_value' => 0,
+            'paid_amount' => 0,
+            'items' => [['product_id' => $product->id, 'quantity' => 12, 'sale_price' => 150, 'discount' => 0]],
+        ])->assertSessionHasNoErrors();
+
+        $this->assertSame(18.0, (float) WarehouseStock::where('warehouse_id', $godown->id)->where('product_id', $product->id)->value('quantity'));
     }
 }

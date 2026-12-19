@@ -14,6 +14,9 @@
     <div class="invoice-compact-header">
         <x-admin.page-header title="New Sale">
             <x-slot:actions>
+                <span class="badge bg-light text-dark border" style="font-size:0.85rem; padding:6px 10px;">
+                    Invoice # <code class="record-code">{{ $sale->invoice_number }}</code>
+                </span>
                 <a href="{{ route('sales.index') }}" class="btn btn-outline btn-sm">&larr; Back to sales</a>
             </x-slot:actions>
         </x-admin.page-header>
