@@ -83,6 +83,16 @@
                         </dd>
                     </div>
 
+                    <div>
+                        <dt>Created By</dt>
+                        <dd>
+                            {{ $sale->user?->name ?? '—' }}
+                            @if ($sale->user?->role?->name || $sale->user?->email)
+                                <span class="invoice-meta-sub">{{ $sale->user->role?->name ?? $sale->user->email }}</span>
+                            @endif
+                        </dd>
+                    </div>
+
                     @if ($sale->due_date || $sale->credit_days !== null)
                         <div>
                             <dt>Payment schedule</dt>

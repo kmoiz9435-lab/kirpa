@@ -56,8 +56,9 @@
                             <tr>
                                 <th scope="col" style="width: 48px;">#</th>
                                 <th scope="col">Product <span class="required">*</span></th>
-                                <th scope="col" class="text-right" style="width: 140px;">Current Stock</th>
-                                <th scope="col" style="width: 170px;">Opening Qty <span class="required">*</span></th>
+                                <th scope="col" class="text-right" style="width: 130px;">Current Stock</th>
+                                <th scope="col" style="width: 150px;">Purchase Price</th>
+                                <th scope="col" style="width: 160px;">Opening Qty <span class="required">*</span></th>
                                 <th scope="col">Row Note (optional)</th>
                                 <th scope="col" style="width: 60px;">&nbsp;</th>
                             </tr>
@@ -69,13 +70,16 @@
                                     <select name="items[0][product_id]" class="form-control js-opening-product" required>
                                         <option value="">Select product</option>
                                         @foreach ($products as $p)
-                                            <option value="{{ $p->id }}" data-stock="{{ number_format((float) ($p->stock?->quantity ?? 0), 3, '.', '') }}" data-unit="{{ $p->unit?->short_name ?? '' }}">
+                                            <option value="{{ $p->id }}" data-stock="{{ number_format((float) ($p->stock?->quantity ?? 0), 3, '.', '') }}" data-price="{{ number_format((float) ($p->purchase_price ?? 0), 2, '.', '') }}" data-unit="{{ $p->unit?->short_name ?? '' }}">
                                                 {{ $p->product_name }} ({{ $p->sku }})
                                             </option>
                                         @endforeach
                                     </select>
                                 </td>
                                 <td class="text-right numeric js-current-stock">—</td>
+                                <td>
+                                    <input type="number" name="items[0][purchase_price]" class="form-control js-opening-price" step="0.01" min="0" placeholder="0.00" inputmode="decimal">
+                                </td>
                                 <td>
                                     <input type="number" name="items[0][quantity]" class="form-control" step="0.001" min="0.001" required placeholder="0.000" inputmode="decimal">
                                 </td>
@@ -153,13 +157,18 @@ document.addEventListener('DOMContentLoaded', function () {
     function bindRow(row) {
         const sel = row.querySelector('.js-opening-product');
         const stockCell = row.querySelector('.js-current-stock');
+        const priceInput = row.querySelector('.js-opening-price');
         sel.addEventListener('change', function () {
             const opt = sel.options[sel.selectedIndex];
             if (!opt || !opt.value) {
                 stockCell.textContent = '—';
+                if (priceInput) priceInput.value = '';
                 return;
             }
             stockCell.textContent = parseFloat(opt.dataset.stock || '0').toFixed(3) + (opt.dataset.unit ? ' ' + opt.dataset.unit : '');
+            if (priceInput) {
+                priceInput.value = opt.dataset.price || '0.00';
+            }
         });
         row.querySelector('.js-remove-row').addEventListener('click', function () {
             if (tbody.querySelectorAll('.js-opening-row').length > 1) {

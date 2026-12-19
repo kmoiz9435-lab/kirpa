@@ -55,6 +55,18 @@ class AppServiceProvider extends ServiceProvider
                     $view->with('todoCounts', ['pending' => 0, 'urgent' => 0]);
                 }
             }
+
+            if (! $view->offsetExists('dueChequesCount')) {
+                $view->with(
+                    'dueChequesCount',
+                    \Illuminate\Support\Facades\Schema::hasTable('cheques')
+                        ? \App\Models\Cheque::query()
+                            ->whereIn('status', ['pending', 'deposited'])
+                            ->whereDate('cheque_date', '<=', now()->toDateString())
+                            ->count()
+                        : 0
+                );
+            }
         });
     }
 }

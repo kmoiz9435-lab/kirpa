@@ -88,6 +88,7 @@
                         <th scope="col" class="text-right">Due</th>
                         <th scope="col">Payment Status</th>
                         <th scope="col">Purchase Status</th>
+                        <th scope="col">Created By</th>
                         <th scope="col" class="col-actions">Actions</th>
                     </tr>
                 </thead>
@@ -116,6 +117,9 @@
                                     <span class="status-badge-dot" aria-hidden="true"></span>
                                     {{ ucfirst($purchase->status) }}
                                 </span>
+                            </td>
+                            <td>
+                                <span class="record-name">{{ $purchase->user?->name ?? '—' }}</span>
                             </td>
                             <td>
                                 <div class="row-actions">

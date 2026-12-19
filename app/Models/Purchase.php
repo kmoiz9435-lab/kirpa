@@ -46,6 +46,7 @@ class Purchase extends Model
         'is_pending_soda',
         'return_status',
         'returned_amount',
+        'user_id',
     ];
 
     protected $casts = [
@@ -73,6 +74,11 @@ class Purchase extends Model
     public function broker(): BelongsTo
     {
         return $this->belongsTo(Broker::class);
+    }
+
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
     }
 
     public function brokerCommission(): HasOne

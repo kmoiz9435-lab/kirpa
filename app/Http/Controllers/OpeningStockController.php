@@ -53,6 +53,7 @@ class OpeningStockController extends Controller
             'items' => ['required', 'array', 'min:1'],
             'items.*.product_id' => ['nullable', 'integer', 'exists:products,id'],
             'items.*.quantity' => ['nullable', 'numeric', 'min:0'],
+            'items.*.purchase_price' => ['nullable', 'numeric', 'min:0'],
             'items.*.note' => ['nullable', 'string', 'max:255'],
         ]);
 

@@ -42,7 +42,7 @@ class SaleController extends Controller
         $status = $request->input('status');
 
         $sales = Sale::query()
-            ->with('party')
+            ->with(['party', 'user'])
             ->search($search)
             ->betweenDates($from, $to)
             ->ofPaymentStatus($paymentStatus)
@@ -128,6 +128,7 @@ class SaleController extends Controller
                 'status' => Sale::STATUS_CONFIRMED,
                 'is_pending_soda' => (bool) ($validated['is_pending_soda'] ?? false),
                 'notes' => $validated['notes'] ?? null,
+                'user_id' => $userId,
             ]);
 
             foreach ($calculated['items'] as $item) {
@@ -232,6 +233,7 @@ class SaleController extends Controller
                 'payment_status' => $calculated['payment_status'],
                 'is_pending_soda' => (bool) ($validated['is_pending_soda'] ?? false),
                 'notes' => $validated['notes'] ?? null,
+                'user_id' => $userId,
             ]);
 
             if (abs((float) $calculated['paid_amount'] - $oldPaid) > 0.001) {

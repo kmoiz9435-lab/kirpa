@@ -365,6 +365,19 @@ class ReportsTest extends TestCase
             ->assertOk()
             ->assertSee('Verify report task');
 
+        $this->get(route('reports.show', 'item-stock-summary'))
+            ->assertOk()
+            ->assertSee('Cleaned Grain')
+            ->assertSee('Item Stock Report');
+
+        $this->get(route('reports.show', 'warehouse-stock'))
+            ->assertOk()
+            ->assertSee('Warehouse-wise Stock Report');
+
+        $this->get(route('reports.show', 'cheque-report'))
+            ->assertOk()
+            ->assertSee('Cheque Management Report');
+
         $this->get(route('reports.export', ['report' => 'stock-cleaning']))
             ->assertOk()
             ->assertHeader('Content-Type', 'text/csv; charset=UTF-8');

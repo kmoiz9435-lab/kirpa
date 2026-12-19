@@ -1,0 +1,75 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+
+class SaleOrder extends Model
+{
+    public const STATUS_PENDING = 'pending';
+    public const STATUS_CONFIRMED = 'confirmed';
+    public const STATUS_CONVERTED = 'converted';
+    public const STATUS_CANCELLED = 'cancelled';
+
+    protected $fillable = [
+        'order_number',
+        'party_id',
+        'broker_id',
+        'order_date',
+        'delivery_date',
+        'subtotal',
+        'discount_type',
+        'discount_value',
+        'discount_amount',
+        'grand_total',
+        'status',
+        'sale_id',
+        'notes',
+        'user_id',
+    ];
+
+    protected $casts = [
+        'order_date' => 'date',
+        'delivery_date' => 'date',
+        'subtotal' => 'decimal:2',
+        'discount_value' => 'decimal:2',
+        'discount_amount' => 'decimal:2',
+        'grand_total' => 'decimal:2',
+    ];
+
+    public static function generateOrderNumber(): string
+    {
+        $prefix = 'SO-'.now()->format('Ymd').'-';
+        $latest = self::query()->where('order_number', 'like', $prefix.'%')->latest('id')->value('order_number');
+        $seq = $latest ? ((int) substr((string) $latest, -4)) + 1 : 1;
+
+        return $prefix.str_pad((string) $seq, 4, '0', STR_PAD_LEFT);
+    }
+
+    public function party(): BelongsTo
+    {
+        return $this->belongsTo(Party::class);
+    }
+
+    public function broker(): BelongsTo
+    {
+        return $this->belongsTo(Broker::class);
+    }
+
+    public function sale(): BelongsTo
+    {
+        return $this->belongsTo(Sale::class);
+    }
+
+    public function items(): HasMany
+    {
+        return $this->hasMany(SaleOrderItem::class);
+    }
+
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
+    }
+}

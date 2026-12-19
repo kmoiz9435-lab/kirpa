@@ -86,6 +86,7 @@ class WarehouseService
             ->map(fn ($row) => [
                 'product_id' => (int) $row['product_id'],
                 'quantity' => round((float) $row['quantity'], 3),
+                'purchase_price' => isset($row['purchase_price']) && $row['purchase_price'] !== '' ? round((float) $row['purchase_price'], 2) : null,
                 'note' => isset($row['note']) && trim((string) $row['note']) !== '' ? trim((string) $row['note']) : null,
             ])
             ->values();
@@ -113,6 +114,9 @@ class WarehouseService
                 );
 
                 $product->increment('opening_stock', $qty);
+                if ($row['purchase_price'] !== null) {
+                    $product->update(['purchase_price' => $row['purchase_price']]);
+                }
                 $this->increaseWarehouseStock($warehouse->id, $product->id, $qty);
                 $count++;
             }

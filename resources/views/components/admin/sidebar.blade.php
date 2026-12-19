@@ -162,6 +162,20 @@
             <div class="nav-section-title">Trading Operations</div>
             <ul class="nav-list">
                 <x-admin.nav-item
+                    label="Purchase Orders"
+                    :href="route('purchase-orders.index')"
+                    :active="request()->routeIs('purchase-orders.*')"
+                >
+                    <x-slot:icon>
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2" />
+                            <rect x="9" y="3" width="6" height="4" rx="1" />
+                            <path d="M9 14l2 2 4-4" />
+                        </svg>
+                    </x-slot:icon>
+                </x-admin.nav-item>
+
+                <x-admin.nav-item
                     label="Purchases"
                     :href="route('purchases.index')"
                     :active="request()->routeIs('purchases.*')"
@@ -171,6 +185,21 @@
                             <path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z" />
                             <path d="M3 6h18" />
                             <path d="M16 10a4 4 0 0 1-8 0" />
+                        </svg>
+                    </x-slot:icon>
+                </x-admin.nav-item>
+
+                <x-admin.nav-item
+                    label="Sale Orders"
+                    :href="route('sale-orders.index')"
+                    :active="request()->routeIs('sale-orders.*')"
+                >
+                    <x-slot:icon>
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2" />
+                            <rect x="9" y="3" width="6" height="4" rx="1" />
+                            <path d="M9 12h6" />
+                            <path d="M9 16h4" />
                         </svg>
                     </x-slot:icon>
                 </x-admin.nav-item>
@@ -305,6 +334,23 @@
                         </svg>
                     </x-slot:icon>
                 </x-admin.nav-item>
+
+                <x-admin.nav-item
+                    label="Cheques"
+                    :href="route('cheques.index')"
+                    :active="request()->routeIs('cheques.*')"
+                    :badge="($dueChequesCount ?? 0) > 0 ? (string) $dueChequesCount : null"
+                    :badge-variant="($dueChequesCount ?? 0) > 0 ? 'danger' : null"
+                    :badge-title="($dueChequesCount ?? 0) > 0 ? $dueChequesCount.' cheque(s) due or overdue' : null"
+                >
+                    <x-slot:icon>
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                            <rect x="3" y="6" width="18" height="12" rx="2" />
+                            <path d="M7 10h6" />
+                            <path d="M7 14h10" />
+                        </svg>
+                    </x-slot:icon>
+                </x-admin.nav-item>
             </ul>
         </div>
 
@@ -325,7 +371,7 @@
                     </x-slot:icon>
                 </x-admin.nav-item>
 
-                <x-admin.nav-item label="Reports" :href="route('reports.index')" :active="request()->routeIs('reports.*')">
+                <x-admin.nav-item label="Reports" :href="route('reports.index')" :active="request()->routeIs('reports.index')">
                     <x-slot:icon>
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
                             <line x1="18" y1="20" x2="18" y2="10" />
@@ -334,6 +380,35 @@
                         </svg>
                     </x-slot:icon>
                 </x-admin.nav-item>
+
+                <li class="nav-item">
+                    <details class="nav-sub-details" @if (request()->routeIs('reports.show')) open @endif>
+                        <summary class="nav-link nav-sub-toggle">
+                            <span class="nav-icon" aria-hidden="true">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                                    <polyline points="14 2 14 8 20 8" />
+                                </svg>
+                            </span>
+                            <span class="nav-label">All Reports</span>
+                        </summary>
+                        <ul class="nav-sublist">
+                            <li><a href="{{ route('reports.show', 'item-stock-summary') }}" class="nav-sublink {{ request()->is('reports/item-stock-summary') ? 'is-active' : '' }}">Item Stock Report</a></li>
+                            <li><a href="{{ route('reports.show', 'warehouse-stock') }}" class="nav-sublink {{ request()->is('reports/warehouse-stock') ? 'is-active' : '' }}">Warehouse Stock</a></li>
+                            <li><a href="{{ route('reports.show', 'stock-cleaning') }}" class="nav-sublink {{ request()->is('reports/stock-cleaning') ? 'is-active' : '' }}">Stock Cleaning</a></li>
+                            <li><a href="{{ route('reports.show', 'stock-packing') }}" class="nav-sublink {{ request()->is('reports/stock-packing') ? 'is-active' : '' }}">Bag &amp; Loose Packing</a></li>
+                            <li><a href="{{ route('reports.show', 'stock-valuation') }}" class="nav-sublink {{ request()->is('reports/stock-valuation') ? 'is-active' : '' }}">Stock Valuation</a></li>
+                            <li><a href="{{ route('reports.show', 'sales-daily') }}" class="nav-sublink {{ request()->is('reports/sales-daily') ? 'is-active' : '' }}">Daily Sales</a></li>
+                            <li><a href="{{ route('reports.show', 'sales-product-wise') }}" class="nav-sublink {{ request()->is('reports/sales-product-wise') ? 'is-active' : '' }}">Product-wise Sales</a></li>
+                            <li><a href="{{ route('reports.show', 'purchases-daily') }}" class="nav-sublink {{ request()->is('reports/purchases-daily') ? 'is-active' : '' }}">Daily Purchases</a></li>
+                            <li><a href="{{ route('reports.show', 'payment-dues') }}" class="nav-sublink {{ request()->is('reports/payment-dues') ? 'is-active' : '' }}">Payment Dues</a></li>
+                            <li><a href="{{ route('reports.show', 'cheque-report') }}" class="nav-sublink {{ request()->is('reports/cheque-report') ? 'is-active' : '' }}">Cheque Report</a></li>
+                            <li><a href="{{ route('reports.show', 'party-outstanding') }}" class="nav-sublink {{ request()->is('reports/party-outstanding') ? 'is-active' : '' }}">Party Outstanding</a></li>
+                            <li><a href="{{ route('reports.show', 'profit-and-loss') }}" class="nav-sublink {{ request()->is('reports/profit-and-loss') ? 'is-active' : '' }}">Profit &amp; Loss</a></li>
+                            <li><a href="{{ route('reports.show', 'todo-tasks') }}" class="nav-sublink {{ request()->is('reports/todo-tasks') ? 'is-active' : '' }}">To-Do Tasks</a></li>
+                        </ul>
+                    </details>
+                </li>
 
                 <x-admin.nav-item label="Expenses" :href="route('expenses.index')" :active="request()->routeIs('expenses.*')">
                     <x-slot:icon>

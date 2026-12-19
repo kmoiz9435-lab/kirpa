@@ -8,6 +8,7 @@ use App\Http\Controllers\BrokerLedgerController;
 use App\Http\Controllers\BrokerPaymentController;
 use App\Http\Controllers\CashAccountController;
 use App\Http\Controllers\CategoryController;
+use App\Http\Controllers\ChequeController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\ExpenseCategoryController;
 use App\Http\Controllers\ExpenseController;
@@ -17,10 +18,12 @@ use App\Http\Controllers\PartyController;
 use App\Http\Controllers\PaymentController;
 use App\Http\Controllers\ProductController;
 use App\Http\Controllers\PurchaseController;
+use App\Http\Controllers\PurchaseOrderController;
 use App\Http\Controllers\PurchaseReturnController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\RoleController;
 use App\Http\Controllers\SaleController;
+use App\Http\Controllers\SaleOrderController;
 use App\Http\Controllers\SaleReturnController;
 use App\Http\Controllers\SettingsController;
 use App\Http\Controllers\UserController;
@@ -77,6 +80,24 @@ Route::middleware('auth')->group(function () {
     });
     Route::resource('brokers', BrokerController::class);
 
+    Route::prefix('purchase-orders')->name('purchase-orders.')->group(function () {
+        Route::get('/', [PurchaseOrderController::class, 'index'])->name('index');
+        Route::get('create', [PurchaseOrderController::class, 'create'])->name('create');
+        Route::post('/', [PurchaseOrderController::class, 'store'])->name('store');
+        Route::get('{purchaseOrder}', [PurchaseOrderController::class, 'show'])->name('show');
+        Route::post('{purchaseOrder}/cancel', [PurchaseOrderController::class, 'cancel'])->name('cancel');
+        Route::post('{purchaseOrder}/convert', [PurchaseOrderController::class, 'convert'])->name('convert');
+    });
+
+    Route::prefix('sale-orders')->name('sale-orders.')->group(function () {
+        Route::get('/', [SaleOrderController::class, 'index'])->name('index');
+        Route::get('create', [SaleOrderController::class, 'create'])->name('create');
+        Route::post('/', [SaleOrderController::class, 'store'])->name('store');
+        Route::get('{saleOrder}', [SaleOrderController::class, 'show'])->name('show');
+        Route::post('{saleOrder}/cancel', [SaleOrderController::class, 'cancel'])->name('cancel');
+        Route::post('{saleOrder}/convert', [SaleOrderController::class, 'convert'])->name('convert');
+    });
+
     Route::get('purchases/{purchase}/print', [PurchaseController::class, 'print'])->name('purchases.print');
     Route::post('purchases/{purchase}/cancel', [PurchaseController::class, 'cancel'])->name('purchases.cancel');
     Route::resource('purchases', PurchaseController::class)
@@ -122,6 +143,14 @@ Route::middleware('auth')->group(function () {
         Route::get('outgoing/create', [PaymentController::class, 'paymentForm'])->name('outgoing.create');
         Route::post('outgoing', [PaymentController::class, 'makePayment'])->name('outgoing.store');
         Route::resource('accounts', CashAccountController::class)->except(['show']);
+    });
+
+    Route::prefix('cheques')->name('cheques.')->group(function () {
+        Route::get('/', [ChequeController::class, 'index'])->name('index');
+        Route::get('create', [ChequeController::class, 'create'])->name('create');
+        Route::post('/', [ChequeController::class, 'store'])->name('store');
+        Route::patch('{cheque}/status', [ChequeController::class, 'updateStatus'])->name('status');
+        Route::delete('{cheque}', [ChequeController::class, 'destroy'])->name('destroy');
     });
 
     Route::prefix('ledger')->name('ledger.')->group(function () {

@@ -46,6 +46,7 @@ class Sale extends Model
         'return_status',
         'returned_amount',
         'notes',
+        'user_id',
     ];
 
     protected $casts = [
@@ -73,6 +74,11 @@ class Sale extends Model
     public function broker(): BelongsTo
     {
         return $this->belongsTo(Broker::class);
+    }
+
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
     }
 
     public function brokerCommission(): HasOne

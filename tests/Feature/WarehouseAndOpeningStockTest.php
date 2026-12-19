@@ -75,15 +75,18 @@ class WarehouseAndOpeningStockTest extends TestCase
 
         $city = Warehouse::where('code', 'WH-CITY')->firstOrFail();
 
-        // Multi-row Opening Stock into Main Warehouse
+        // Multi-row Opening Stock into Main Warehouse with Purchase Price
         $this->post(route('stock.opening.store'), [
             'warehouse_id' => $main->id,
             'note' => 'Initial stock count',
             'items' => [
-                ['product_id' => $p1->id, 'quantity' => 100, 'note' => 'Lot A'],
-                ['product_id' => $p2->id, 'quantity' => 60, 'note' => 'Lot B'],
+                ['product_id' => $p1->id, 'quantity' => 100, 'purchase_price' => 120.50, 'note' => 'Lot A'],
+                ['product_id' => $p2->id, 'quantity' => 60, 'purchase_price' => 95.00, 'note' => 'Lot B'],
             ],
         ])->assertSessionHasNoErrors()->assertRedirect(route('stock.opening.index'));
+
+        $this->assertSame(120.50, (float) $p1->fresh()->purchase_price);
+        $this->assertSame(95.00, (float) $p2->fresh()->purchase_price);
 
         $this->assertSame(100.0, (float) ProductStock::where('product_id', $p1->id)->value('quantity'));
         $this->assertSame(60.0, (float) ProductStock::where('product_id', $p2->id)->value('quantity'));

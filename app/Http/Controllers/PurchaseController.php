@@ -42,7 +42,7 @@ class PurchaseController extends Controller
         $status = $request->input('status');
 
         $purchases = Purchase::query()
-            ->with('party')
+            ->with(['party', 'user'])
             ->search($search)
             ->betweenDates($from, $to)
             ->ofPaymentStatus($paymentStatus)
@@ -126,6 +126,7 @@ class PurchaseController extends Controller
                 'notes' => $validated['notes'] ?? null,
                 'status' => Purchase::STATUS_CONFIRMED,
                 'is_pending_soda' => (bool) ($validated['is_pending_soda'] ?? false),
+                'user_id' => $userId,
             ]);
 
             foreach ($calculated['items'] as $item) {

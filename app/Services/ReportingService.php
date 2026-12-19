@@ -9,6 +9,7 @@ use App\Models\BrokerPayment;
 use App\Models\CashAccount;
 use App\Models\Category;
 use App\Models\ChartOfAccount;
+use App\Models\Cheque;
 use App\Models\JournalLine;
 use App\Models\Party;
 use App\Models\Product;
@@ -21,6 +22,7 @@ use App\Models\SaleReturn;
 use App\Models\StockCleaning;
 use App\Models\StockMovement;
 use App\Models\Todo;
+use App\Models\WarehouseStock;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Pagination\LengthAwarePaginator;
@@ -1682,6 +1684,159 @@ class ReportingService
             'summary' => $summary,
             'totals' => $summary,
         ];
+    }
+
+    public function itemStockReport(array $f, int $page, int $perPage): array
+    {
+        $search = strtolower(trim((string) ($f['search'] ?? '')));
+
+        $products = Product::query()
+            ->with(['category', 'unit', 'stock'])
+            ->when(! empty($f['category_id']), fn ($q) => $q->where('category_id', $f['category_id']))
+            ->when(! empty($f['product_id']), fn ($q) => $q->where('id', $f['product_id']))
+            ->when($search !== '', fn ($q) => $q->where(fn ($sub) => $sub
+                ->where('product_name', 'like', '%'.$search.'%')
+                ->orWhere('sku', 'like', '%'.$search.'%')))
+            ->orderBy('product_name')
+            ->get();
+
+        $inByProduct = DB::table('stock_movements')
+            ->where('quantity', '>', 0)
+            ->groupBy('product_id')
+            ->selectRaw('product_id, SUM(quantity) as qty')
+            ->pluck('qty', 'product_id');
+
+        $outByProduct = DB::table('stock_movements')
+            ->where('quantity', '<', 0)
+            ->groupBy('product_id')
+            ->selectRaw('product_id, SUM(-quantity) as qty')
+            ->pluck('qty', 'product_id');
+
+        $rows = $products->map(function (Product $p) use ($inByProduct, $outByProduct) {
+            $current = (float) ($p->stock?->quantity ?? 0);
+            $avgCost = $this->valuation->averageCost($p);
+            $value = round($current * $avgCost, 2);
+
+            return [
+                'sku' => $p->sku,
+                'product' => $p->product_name,
+                'category' => $p->category?->category_name ?? '—',
+                'unit' => $p->unit?->short_name ?? '—',
+                'opening' => round((float) $p->opening_stock, 3),
+                'total_in' => round((float) ($inByProduct[$p->id] ?? 0), 3),
+                'total_out' => round((float) ($outByProduct[$p->id] ?? 0), 3),
+                'current_stock' => round($current, 3),
+                'stock_value' => $value,
+            ];
+        });
+
+        $columns = [
+            'sku' => 'SKU',
+            'product' => 'Product',
+            'category' => 'Category',
+            'unit' => 'Unit',
+            'opening' => 'Opening',
+            'total_in' => 'Total In',
+            'total_out' => 'Total Out',
+            'current_stock' => 'Current Stock',
+            'stock_value' => 'Stock Value',
+        ];
+
+        $summary = [
+            'items' => $rows->count(),
+            'total_stock' => round((float) $rows->sum('current_stock'), 3),
+            'total_value' => round((float) $rows->sum('stock_value'), 2),
+        ];
+
+        return $this->paginateCollection($rows, $page, $perPage, $columns, $summary);
+    }
+
+    public function warehouseStockReport(array $f, int $page, int $perPage): array
+    {
+        if (! Schema::hasTable('warehouse_stocks')) {
+            return $this->paginateCollection(collect(), $page, $perPage, [], []);
+        }
+
+        $search = strtolower(trim((string) ($f['search'] ?? '')));
+
+        $rows = WarehouseStock::query()
+            ->with(['warehouse', 'product.unit', 'product.category'])
+            ->where('quantity', '>', 0)
+            ->when(! empty($f['product_id']), fn ($q) => $q->where('product_id', $f['product_id']))
+            ->when($search !== '', function ($q) use ($search) {
+                $q->whereHas('product', fn ($pq) => $pq->where('product_name', 'like', '%'.$search.'%')->orWhere('sku', 'like', '%'.$search.'%'))
+                    ->orWhereHas('warehouse', fn ($wq) => $wq->where('name', 'like', '%'.$search.'%'));
+            })
+            ->get()
+            ->map(fn (WarehouseStock $ws) => [
+                'warehouse' => $ws->warehouse?->name ?? '—',
+                'code' => $ws->warehouse?->code ?? '—',
+                'sku' => $ws->product?->sku ?? '—',
+                'product' => $ws->product?->product_name ?? '—',
+                'category' => $ws->product?->category?->category_name ?? '—',
+                'unit' => $ws->product?->unit?->short_name ?? '—',
+                'quantity' => round((float) $ws->quantity, 3),
+            ]);
+
+        $columns = [
+            'warehouse' => 'Warehouse',
+            'code' => 'Code',
+            'sku' => 'SKU',
+            'product' => 'Product',
+            'category' => 'Category',
+            'unit' => 'Unit',
+            'quantity' => 'Quantity',
+        ];
+
+        $summary = [
+            'rows' => $rows->count(),
+            'total_quantity' => round((float) $rows->sum('quantity'), 3),
+        ];
+
+        return $this->paginateCollection($rows, $page, $perPage, $columns, $summary);
+    }
+
+    public function chequeReport(array $f, int $page, int $perPage): array
+    {
+        if (! Schema::hasTable('cheques')) {
+            return $this->paginateCollection(collect(), $page, $perPage, [], []);
+        }
+
+        $rows = Cheque::query()
+            ->with(['party', 'cashAccount'])
+            ->when(! empty($f['party_id']), fn ($q) => $q->where('party_id', $f['party_id']))
+            ->when(! empty($f['from']), fn ($q) => $q->whereDate('cheque_date', '>=', $f['from']))
+            ->when(! empty($f['to']), fn ($q) => $q->whereDate('cheque_date', '<=', $f['to']))
+            ->when($f['search'] ?? '', fn ($q, $search) => $q->where('cheque_number', 'like', '%'.$search.'%')
+                ->orWhereHas('party', fn ($pq) => $pq->where('party_name', 'like', '%'.$search.'%')))
+            ->orderBy('cheque_date')
+            ->get()
+            ->map(fn (Cheque $c) => [
+                'cheque_number' => $c->cheque_number,
+                'type' => ucfirst($c->cheque_type),
+                'party' => $c->party?->party_name ?? '—',
+                'bank' => $c->bank_name ?: ($c->cashAccount?->account_name ?? '—'),
+                'cheque_date' => $c->cheque_date->format('Y-m-d'),
+                'amount' => round((float) $c->amount, 2),
+                'status' => ucfirst($c->status),
+            ]);
+
+        $columns = [
+            'cheque_number' => 'Cheque #',
+            'type' => 'Type',
+            'party' => 'Party',
+            'bank' => 'Bank / Account',
+            'cheque_date' => 'Cheque Date',
+            'amount' => 'Amount',
+            'status' => 'Status',
+        ];
+
+        $summary = [
+            'count' => $rows->count(),
+            'total_amount' => round((float) $rows->sum('amount'), 2),
+        ];
+
+        return $this->paginateCollection($rows, $page, $perPage, $columns, $summary);
     }
 
     public function stockCleaningReport(array $f, int $page, int $perPage): array

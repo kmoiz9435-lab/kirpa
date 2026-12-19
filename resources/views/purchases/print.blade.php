@@ -46,6 +46,9 @@
                 @if ($purchase->broker)
                     <p>Broker: {{ $purchase->broker->broker_name }}</p>
                 @endif
+                @if ($purchase->user)
+                    <p>Created By: {{ $purchase->user->name }}</p>
+                @endif
             </div>
             <div class="invoice-amounts">
                 <p><span>Grand total</span><strong>{{ number_format((float) $purchase->grand_total, 2) }}</strong></p>

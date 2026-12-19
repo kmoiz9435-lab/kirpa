@@ -1,6 +1,6 @@
 @extends('layouts.admin')
 
-@section('title', 'Sales — ProWave Technologies')
+@section('title', 'Sales ï¿½ ProWave Technologies')
 @section('page_title', 'Sales')
 @section('page_subtitle', 'Customer invoices and stock dispatch')
 
@@ -90,6 +90,7 @@
                         <th scope="col" class="text-right">Due Amount</th>
                         <th scope="col" class="col-payment-status">Payment Status</th>
                         <th scope="col">Sale Status</th>
+                        <th scope="col">Created By</th>
                         <th scope="col" class="col-actions">Actions</th>
                     </tr>
                 </thead>
@@ -98,7 +99,7 @@
                         <tr class="{{ $sale->isCancelled() ? 'is-cancelled' : '' }}">
                             <td class="col-invoice"><a href="{{ route('sales.show', $sale) }}" class="record-code">{{ $sale->invoice_number }}</a></td>
                             <td class="col-customer">
-                                <span class="record-name">{{ $sale->party?->party_name ?? '—' }}</span>
+                                <span class="record-name">{{ $sale->party?->party_name ?? 'ï¿½' }}</span>
                                 @if ($sale->party?->party_code)
                                     <span class="record-subtitle">{{ $sale->party->party_code }}</span>
                                 @endif
@@ -121,6 +122,7 @@
                                     {{ ucfirst($sale->status) }}
                                 </span>
                             </td>
+                            <td><span class="record-name">{{ $sale->user?->name ?? "â€”" }}</span></td>
                             <td class="col-actions">
                                 <div class="row-actions">
                                     <a href="{{ route('sales.show', $sale) }}" class="btn btn-sm btn-outline">View</a>
@@ -157,7 +159,7 @@
                     <div class="sale-mobile-card__head">
                         <div class="sale-mobile-card__identity">
                             <a href="{{ route('sales.show', $sale) }}" class="record-code">{{ $sale->invoice_number }}</a>
-                            <span class="record-name">{{ $sale->party?->party_name ?? '—' }}</span>
+                            <span class="record-name">{{ $sale->party?->party_name ?? 'ï¿½' }}</span>
                             @if ($sale->party?->party_code)
                                 <span class="record-subtitle">{{ $sale->party->party_code }}</span>
                             @endif

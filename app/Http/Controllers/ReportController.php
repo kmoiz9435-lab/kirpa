@@ -47,6 +47,8 @@ class ReportController extends Controller
         'purchases-payment-status' => ['title' => 'Purchase Payment Status Report', 'group' => 'Purchases', 'model' => Purchase::class, 'ability' => 'viewAny'],
         // Stock
         'stock-current' => ['title' => 'Current Stock Report', 'group' => 'Stock', 'model' => Product::class, 'ability' => 'stockViewAny'],
+        'item-stock-summary' => ['title' => 'Item Stock Report', 'group' => 'Stock', 'model' => Product::class, 'ability' => 'stockViewAny'],
+        'warehouse-stock' => ['title' => 'Warehouse-wise Stock Report', 'group' => 'Stock', 'model' => Product::class, 'ability' => 'stockViewAny'],
         'stock-valuation' => ['title' => 'Stock Valuation Report', 'group' => 'Stock', 'model' => Product::class, 'ability' => 'stockViewAny'],
         'stock-in' => ['title' => 'Stock In Report', 'group' => 'Stock', 'model' => Product::class, 'ability' => 'stockViewAny'],
         'stock-out' => ['title' => 'Stock Out Report', 'group' => 'Stock', 'model' => Product::class, 'ability' => 'stockViewAny'],
@@ -72,6 +74,7 @@ class ReportController extends Controller
         'account-wise-balance' => ['title' => 'Account-wise Balance Report', 'group' => 'Cash', 'model' => CashAccount::class, 'ability' => 'viewAny'],
         'daily-cash-flow' => ['title' => 'Daily Cash Flow Report', 'group' => 'Cash', 'model' => CashAccount::class, 'ability' => 'viewAny'],
         'payment-dues' => ['title' => 'Payment Dues & Upcoming Report', 'group' => 'Cash', 'model' => CashAccount::class, 'ability' => 'viewAny'],
+        'cheque-report' => ['title' => 'Cheque Management Report', 'group' => 'Cash', 'model' => CashAccount::class, 'ability' => 'viewAny'],
         // Operations
         'todo-tasks' => ['title' => 'To-Do & Follow-up Tasks Report', 'group' => 'Operations', 'model' => Product::class, 'ability' => 'stockViewAny'],
         // Profit & Loss
@@ -248,6 +251,8 @@ class ReportController extends Controller
             'purchases-payment-status' => $this->reporting->purchasesPaymentStatus($f, $page, $perPage),
             // Stock
             'stock-current' => $this->reporting->stockCurrent($f, $page, $perPage),
+            'item-stock-summary' => $this->reporting->itemStockReport($f, $page, $perPage),
+            'warehouse-stock' => $this->reporting->warehouseStockReport($f, $page, $perPage),
             'stock-valuation' => $this->reporting->stockValuation($f, $page, $perPage),
             'stock-in' => $this->reporting->stockIn($f, $page, $perPage),
             'stock-out' => $this->reporting->stockOut($f, $page, $perPage),
@@ -273,6 +278,7 @@ class ReportController extends Controller
             'account-wise-balance' => $this->reporting->accountWiseBalance(),
             'daily-cash-flow' => $this->reporting->dailyCashFlow($f),
             'payment-dues' => $this->reporting->paymentDuesReport($f, $page, $perPage),
+            'cheque-report' => $this->reporting->chequeReport($f, $page, $perPage),
             // Operations
             'todo-tasks' => $this->reporting->todoTasksReport($f, $page, $perPage),
             // Brokers
