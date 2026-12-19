@@ -11,6 +11,7 @@ use App\Http\Controllers\CategoryController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\ExpenseCategoryController;
 use App\Http\Controllers\ExpenseController;
+use App\Http\Controllers\OpeningStockController;
 use App\Http\Controllers\PartyLedgerController;
 use App\Http\Controllers\PartyController;
 use App\Http\Controllers\PaymentController;
@@ -26,8 +27,10 @@ use App\Http\Controllers\UserController;
 use App\Http\Controllers\StockAdjustmentController;
 use App\Http\Controllers\StockCleaningController;
 use App\Http\Controllers\StockController;
+use App\Http\Controllers\StockTransferController;
 use App\Http\Controllers\TodoController;
 use App\Http\Controllers\UnitController;
+use App\Http\Controllers\WarehouseController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware('guest')->group(function () {
@@ -149,11 +152,17 @@ Route::middleware('auth')->group(function () {
         Route::get('movements', [StockController::class, 'movements'])->name('movements');
         Route::get('valuation', [StockController::class, 'valuation'])->name('valuation');
         Route::get('products/{product}', [StockController::class, 'product'])->name('products.show');
+        Route::get('opening', [OpeningStockController::class, 'index'])->name('opening.index');
+        Route::post('opening', [OpeningStockController::class, 'store'])->name('opening.store');
+        Route::resource('transfers', StockTransferController::class)
+            ->only(['index', 'create', 'store', 'show']);
         Route::resource('adjustments', StockAdjustmentController::class)
             ->only(['index', 'create', 'store', 'show']);
         Route::resource('cleanings', StockCleaningController::class)
             ->only(['index', 'create', 'store', 'show']);
     });
+
+    Route::resource('warehouses', WarehouseController::class);
 
     Route::prefix('reports')->name('reports.')->group(function () {
         Route::get('/', [ReportController::class, 'index'])->name('index');

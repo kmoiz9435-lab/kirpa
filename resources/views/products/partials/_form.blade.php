@@ -84,63 +84,9 @@
             </div>
         </div>
 
+        <input type="hidden" name="opening_stock" value="0">
+
         <div class="product-grid product-grid--4">
-            <div class="form-field">
-                <label for="purchase_price" class="form-label">Purchase price <span class="required" aria-hidden="true">*</span></label>
-                <input
-                    type="number"
-                    id="purchase_price"
-                    name="purchase_price"
-                    class="form-control @error('purchase_price') is-invalid @enderror"
-                    value="{{ $value('purchase_price') }}"
-                    step="0.01"
-                    min="0"
-                    placeholder="0.00"
-                    inputmode="decimal"
-                    required
-                >
-                @error('purchase_price') <p class="form-error">{{ $message }}</p> @enderror
-            </div>
-
-            <div class="form-field">
-                <label for="sale_price" class="form-label">Sale price <span class="required" aria-hidden="true">*</span></label>
-                <input
-                    type="number"
-                    id="sale_price"
-                    name="sale_price"
-                    class="form-control @error('sale_price') is-invalid @enderror"
-                    value="{{ $value('sale_price') }}"
-                    step="0.01"
-                    min="0"
-                    placeholder="0.00"
-                    inputmode="decimal"
-                    required
-                >
-                @error('sale_price') <p class="form-error">{{ $message }}</p> @enderror
-            </div>
-
-            <div class="form-field">
-                @if ($isEdit)
-                    <span class="form-label">Opening stock</span>
-                    <div class="form-control form-control-static" title="Locked after creation">
-                        {{ number_format((float) $product->opening_stock, 3) }} {{ $product->unit?->short_name ?? $product->unit?->unit_name }}
-                    </div>
-                @else
-                    <label for="opening_stock" class="form-label">Opening stock</label>
-                    <input
-                        type="number"
-                        id="opening_stock"
-                        name="opening_stock"
-                        class="form-control @error('opening_stock') is-invalid @enderror"
-                        value="{{ $value('opening_stock', 0) }}"
-                        step="0.001"
-                        min="0"
-                        inputmode="decimal"
-                    >
-                    @error('opening_stock') <p class="form-error">{{ $message }}</p> @enderror
-                @endif
-            </div>
-
             <div class="form-field">
                 <label for="minimum_stock" class="form-label">Min. stock alert</label>
                 <input

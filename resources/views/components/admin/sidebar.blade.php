@@ -219,7 +219,7 @@
                 <x-admin.nav-item
                     label="Stock"
                     :href="route('stock.dashboard')"
-                    :active="request()->routeIs('stock.*') && ! request()->routeIs('stock.cleanings.*')"
+                    :active="request()->routeIs('stock.*') && ! request()->routeIs('stock.cleanings.*', 'stock.opening.*', 'stock.transfers.*')"
                 >
                     <x-slot:icon>
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
@@ -228,6 +228,48 @@
                             <path d="M9 21v-6h6v6" />
                             <path d="M9 10h.01" />
                             <path d="M15 10h.01" />
+                        </svg>
+                    </x-slot:icon>
+                </x-admin.nav-item>
+
+                <x-admin.nav-item
+                    label="Opening Stock"
+                    :href="route('stock.opening.index')"
+                    :active="request()->routeIs('stock.opening.*')"
+                >
+                    <x-slot:icon>
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M12 5v14" />
+                            <path d="M5 12h14" />
+                        </svg>
+                    </x-slot:icon>
+                </x-admin.nav-item>
+
+                <x-admin.nav-item
+                    label="Warehouses"
+                    :href="route('warehouses.index')"
+                    :active="request()->routeIs('warehouses.*')"
+                >
+                    <x-slot:icon>
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M22 8.35V20a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8.35A2 2 0 0 1 3.26 6.5l8-3.2a2 2 0 0 1 1.48 0l8 3.2A2 2 0 0 1 22 8.35Z" />
+                            <path d="M6 18h12" />
+                            <path d="M6 14h12" />
+                        </svg>
+                    </x-slot:icon>
+                </x-admin.nav-item>
+
+                <x-admin.nav-item
+                    label="Stock Transfers"
+                    :href="route('stock.transfers.index')"
+                    :active="request()->routeIs('stock.transfers.*')"
+                >
+                    <x-slot:icon>
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M17 3l4 4-4 4" />
+                            <path d="M3 7h18" />
+                            <path d="M7 21l-4-4 4-4" />
+                            <path d="M21 17H3" />
                         </svg>
                     </x-slot:icon>
                 </x-admin.nav-item>

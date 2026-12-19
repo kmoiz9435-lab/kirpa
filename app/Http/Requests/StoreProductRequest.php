@@ -20,6 +20,8 @@ class StoreProductRequest extends FormRequest
     {
         $this->merge([
             'product_name' => trim((string) $this->input('product_name', '')),
+            'purchase_price' => $this->filled('purchase_price') ? $this->input('purchase_price') : 0,
+            'sale_price' => $this->filled('sale_price') ? $this->input('sale_price') : 0,
         ]);
     }
 
@@ -29,8 +31,8 @@ class StoreProductRequest extends FormRequest
             'product_name' => ['required', 'string', 'max:150'],
             'category_id' => ['required', 'integer', Rule::exists('categories', 'id')->where('status', 'active')],
             'unit_id' => ['required', 'integer', Rule::exists('units', 'id')->where('status', 'active')],
-            'purchase_price' => ['required', 'numeric', 'min:0', 'max:9999999999.99'],
-            'sale_price' => ['required', 'numeric', 'min:0', 'max:9999999999.99'],
+            'purchase_price' => ['nullable', 'numeric', 'min:0', 'max:9999999999.99'],
+            'sale_price' => ['nullable', 'numeric', 'min:0', 'max:9999999999.99'],
             'opening_stock' => ['nullable', 'numeric', 'min:0', 'max:99999999999.999'],
             'minimum_stock' => ['nullable', 'numeric', 'min:0', 'max:99999999999.999'],
             'description' => ['nullable', 'string', 'max:1000'],

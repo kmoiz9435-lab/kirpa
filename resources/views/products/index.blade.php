@@ -93,8 +93,6 @@
                         <th scope="col">Item Code</th>
                         <th scope="col">Category</th>
                         <th scope="col">Unit</th>
-                        <th scope="col" class="text-right">Purchase Price</th>
-                        <th scope="col" class="text-right">Sale Price</th>
                         <th scope="col" class="text-right">Current Stock</th>
                         <th scope="col">Status</th>
                         <th scope="col" class="col-actions">Actions</th>
@@ -124,8 +122,6 @@
                             <td><code class="product-code">{{ $product->sku }}</code></td>
                             <td>{{ $product->category?->category_name ?? '—' }}</td>
                             <td>{{ $product->unit?->unit_name ?? '—' }}</td>
-                            <td class="text-right numeric">{{ number_format((float) $product->purchase_price, 2) }}</td>
-                            <td class="text-right numeric">{{ number_format((float) $product->sale_price, 2) }}</td>
                             <td class="text-right numeric">
                                 <span class="stock-badge stock-badge--{{ $stockTone }}">
                                     {{ number_format($quantity, 3) }}
@@ -156,7 +152,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="10" class="table-empty-cell">
+                            <td colspan="8" class="table-empty-cell">
                                 <x-admin.empty-state
                                     title="No products found"
                                     :description="$hasFilters ? 'Try a different search term or reset the filters.' : 'Add your first product to start building the catalogue.'"

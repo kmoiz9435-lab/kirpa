@@ -85,7 +85,7 @@ class ProductManagementTest extends TestCase
         $response->assertOk();
         $response->assertSee('assets/css/products.css', false);
         $response->assertSee('assets/js/products.js', false);
-        foreach (['Image', 'Product Name', 'Item Code', 'Category', 'Unit', 'Purchase Price', 'Sale Price', 'Current Stock', 'Status', 'Actions'] as $column) {
+        foreach (['Image', 'Product Name', 'Item Code', 'Category', 'Unit', 'Current Stock', 'Status', 'Actions'] as $column) {
             $response->assertSee($column);
         }
         $response->assertDontSee('Barcode');
