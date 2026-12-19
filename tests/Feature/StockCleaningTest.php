@@ -265,6 +265,84 @@ class StockCleaningTest extends TestCase
         $this->assertSame(8.0, (float) ProductStock::where('product_id', $chilka->id)->value('quantity'));
     }
 
+    public function test_pending_batch_can_be_edited_later_for_packing_and_completed_batch_is_locked(): void
+    {
+        $raw = $this->makeProduct('Pending Grain', 100);
+        $curancet = $this->makeProduct('Pending Curancet', 0);
+
+        // Step 1 saved as Pending (no stock changes yet)
+        $this->post(route('stock.cleanings.store'), [
+            'cleaning_date' => now()->toDateString(),
+            'source_product_id' => $raw->id,
+            'input_quantity' => 100,
+            'cleaned_quantity' => 88,
+            'byproduct_product_id' => $curancet->id,
+            'byproduct_quantity' => 10,
+            'save_mode' => 'pending',
+        ])->assertSessionHasNoErrors()->assertRedirect();
+
+        $batch = StockCleaning::firstOrFail();
+        $this->assertTrue($batch->isPending());
+        $this->assertSame(100.0, (float) ProductStock::where('product_id', $raw->id)->value('quantity'));
+        $this->assertSame(0.0, (float) ProductStock::where('product_id', $curancet->id)->value('quantity'));
+
+        // Edit page renders
+        $this->get(route('stock.cleanings.edit', $batch))
+            ->assertOk()
+            ->assertSee('Edit Pending Batch '.$batch->batch_number);
+
+        // Later: add Bag packing and Complete & Close Batch
+        $this->put(route('stock.cleanings.update', $batch), [
+            'cleaning_date' => now()->toDateString(),
+            'source_product_id' => $raw->id,
+            'input_quantity' => 100,
+            'cleaned_quantity' => 88,
+            'byproduct_product_id' => $curancet->id,
+            'byproduct_quantity' => 10,
+            'packing_mode' => 'bag',
+            'bag_weight' => 25,
+            'save_mode' => 'complete',
+        ])->assertSessionHasNoErrors()->assertRedirect();
+
+        $batch->refresh();
+        $this->assertTrue($batch->isCompleted());
+        $this->assertNotNull($batch->completed_at);
+        $this->assertSame(3, $batch->bag_count);
+        $this->assertSame(75.0, (float) $batch->packed_quantity);
+        $this->assertSame(13.0, (float) $batch->loose_quantity);
+        $this->assertSame(88.0, (float) ProductStock::where('product_id', $raw->id)->value('quantity'));
+        $this->assertSame(10.0, (float) ProductStock::where('product_id', $curancet->id)->value('quantity'));
+
+        // Regular user cannot edit a completed batch
+        $this->get(route('stock.cleanings.edit', $batch))
+            ->assertRedirect(route('stock.cleanings.show', $batch));
+
+        // Super Admin CAN edit a completed batch and stock reconciles cleanly
+        $superRole = \App\Models\Role::firstOrCreate(
+            ['slug' => 'super-admin'],
+            ['name' => 'Super Admin', 'is_custom' => false, 'status' => 'active']
+        );
+        $superUser = User::factory()->create(['role_id' => $superRole->id, 'status' => 'active']);
+        $this->actingAs($superUser);
+
+        $this->get(route('stock.cleanings.edit', $batch))->assertOk();
+
+        $this->put(route('stock.cleanings.update', $batch), [
+            'cleaning_date' => now()->toDateString(),
+            'source_product_id' => $raw->id,
+            'input_quantity' => 100,
+            'cleaned_quantity' => 84,
+            'byproduct_product_id' => $curancet->id,
+            'byproduct_quantity' => 14,
+            'packing_mode' => 'bag',
+            'bag_weight' => 25,
+            'save_mode' => 'complete',
+        ])->assertSessionHasNoErrors()->assertRedirect();
+
+        $this->assertSame(84.0, (float) ProductStock::where('product_id', $raw->id)->value('quantity'));
+        $this->assertSame(14.0, (float) ProductStock::where('product_id', $curancet->id)->value('quantity'));
+    }
+
     public function test_cleaning_validates_available_stock_and_output_totals(): void
     {
         $raw = $this->makeProduct('Raw Rice', 10);

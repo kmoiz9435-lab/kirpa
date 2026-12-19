@@ -7,6 +7,9 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class StockCleaning extends Model
 {
+    public const STATUS_PENDING = 'pending';
+    public const STATUS_COMPLETED = 'completed';
+
     protected $fillable = [
         'batch_number',
         'cleaning_date',
@@ -30,6 +33,8 @@ class StockCleaning extends Model
         'bag_count',
         'packed_quantity',
         'loose_quantity',
+        'status',
+        'completed_at',
         'notes',
         'user_id',
     ];
@@ -49,6 +54,7 @@ class StockCleaning extends Model
         'bag_count' => 'integer',
         'packed_quantity' => 'decimal:3',
         'loose_quantity' => 'decimal:3',
+        'completed_at' => 'datetime',
     ];
 
     public static function generateBatchNumber(): string
@@ -97,6 +103,16 @@ class StockCleaning extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    public function isPending(): bool
+    {
+        return ($this->status ?? self::STATUS_PENDING) === self::STATUS_PENDING;
+    }
+
+    public function isCompleted(): bool
+    {
+        return $this->status === self::STATUS_COMPLETED;
     }
 
     public function yieldPercentage(): float

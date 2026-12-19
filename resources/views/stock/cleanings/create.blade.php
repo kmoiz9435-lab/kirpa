@@ -1,6 +1,11 @@
 @extends('layouts.admin')
 
-@section('title', 'New Cleaning & Processing Wizard — ProWave Technologies')
+@php
+    $isEdit = isset($cleaning) && $cleaning->exists;
+    $pageHeading = $isEdit ? ('Edit Pending Batch '.$cleaning->batch_number) : 'Stock Cleaning & Processing Wizard';
+@endphp
+
+@section('title', ($isEdit ? 'Edit '.$cleaning->batch_number : 'New Cleaning & Processing Wizard').' — ProWave Technologies')
 @section('page_title', 'Stock')
 @section('page_subtitle', 'Cleaning, Dal Milling & Bag/Loose Packing Wizard')
 
@@ -11,7 +16,7 @@
 @endpush
 
 @section('content')
-    <x-admin.page-header title="Stock Cleaning & Processing Wizard" subtitle="Clean raw stock, optionally mill into Dal, and pack into Bags or Loose for separate sale.">
+    <x-admin.page-header :title="$pageHeading" subtitle="Save as Pending to pack/mill later, or Complete &amp; Close Batch to update stock.">
         <x-slot:actions>
             <div class="quick-actions">
                 <button type="button" class="btn btn-outline" id="cleaningHelpBtn" aria-haspopup="dialog" aria-controls="cleaningHelpModal" title="How stock cleaning works">
@@ -67,8 +72,11 @@
                 </button>
             </div>
 
-            <form method="POST" action="{{ route('stock.cleanings.store') }}" class="stock-form" id="stockCleaningForm">
+            <form method="POST" action="{{ $isEdit ? route('stock.cleanings.update', $cleaning) : route('stock.cleanings.store') }}" class="stock-form" id="stockCleaningForm">
                 @csrf
+                @if ($isEdit)
+                    @method('PUT')
+                @endif
 
                 {{-- STEP 1: CLEANING --}}
                 <div class="wizard-panel" data-step-panel="1">
@@ -77,7 +85,7 @@
                             <label for="cleaning_date" class="form-label">Cleaning Date <span class="required">*</span></label>
                             <input type="date" id="cleaning_date" name="cleaning_date"
                                    class="form-control @error('cleaning_date') is-invalid @enderror"
-                                   value="{{ old('cleaning_date', now()->toDateString()) }}" required>
+                                   value="{{ old('cleaning_date', $cleaning->cleaning_date?->format('Y-m-d') ?? now()->toDateString()) }}" required>
                         </div>
 
                         <div class="form-field cleaning-span-2">
@@ -86,11 +94,11 @@
                                 'name' => 'source_product_id',
                                 'id' => 'source_product_id',
                                 'products' => $products,
-                                'selectedId' => old('source_product_id', $selectedSourceId),
+                                'selectedId' => old('source_product_id', $cleaning->source_product_id ?? $selectedSourceId),
                                 'placeholder' => 'Search product (use ↑↓ arrows)...',
                                 'required' => true,
                             ])
-                            <input type="hidden" name="cleaned_product_id" id="cleaned_product_id" value="{{ old('cleaned_product_id', old('source_product_id', $selectedSourceId)) }}">
+                            <input type="hidden" name="cleaned_product_id" id="cleaned_product_id" value="{{ old('cleaned_product_id', $cleaning->cleaned_product_id ?? old('source_product_id', $selectedSourceId)) }}">
                         </div>
 
                         <div class="form-field">
@@ -104,14 +112,14 @@
                             <label for="input_quantity" class="form-label">Qty to Clean <span class="required">*</span></label>
                             <input type="number" id="input_quantity" name="input_quantity"
                                    class="form-control @error('input_quantity') is-invalid @enderror"
-                                   value="{{ old('input_quantity') }}" step="0.001" min="0.001" required inputmode="decimal" placeholder="0.000">
+                                   value="{{ old('input_quantity', $cleaning->input_quantity) }}" step="0.001" min="0.001" required inputmode="decimal" placeholder="0.000">
                         </div>
 
                         <div class="form-field">
                             <label for="cleaned_quantity" class="form-label">Cleaned Qty <span class="required">*</span></label>
                             <input type="number" id="cleaned_quantity" name="cleaned_quantity"
                                    class="form-control @error('cleaned_quantity') is-invalid @enderror"
-                                   value="{{ old('cleaned_quantity', 0) }}" step="0.001" min="0" required inputmode="decimal">
+                                   value="{{ old('cleaned_quantity', $cleaning->cleaned_quantity ?? 0) }}" step="0.001" min="0" required inputmode="decimal">
                         </div>
 
                         <div class="form-field">
@@ -120,7 +128,7 @@
                                 'name' => 'byproduct_product_id',
                                 'id' => 'byproduct_product_id',
                                 'products' => $products,
-                                'selectedId' => old('byproduct_product_id'),
+                                'selectedId' => old('byproduct_product_id', $cleaning->byproduct_product_id),
                                 'placeholder' => 'Search curancet product...',
                                 'allowEmpty' => true,
                                 'emptyLabel' => 'None (no curancet)',
@@ -131,7 +139,7 @@
                             <label for="byproduct_quantity" class="form-label">Curancet / Chilka Qty</label>
                             <input type="number" id="byproduct_quantity" name="byproduct_quantity"
                                    class="form-control @error('byproduct_quantity') is-invalid @enderror"
-                                   value="{{ old('byproduct_quantity', 0) }}" step="0.001" min="0" inputmode="decimal">
+                                   value="{{ old('byproduct_quantity', $cleaning->byproduct_quantity ?? 0) }}" step="0.001" min="0" inputmode="decimal">
                         </div>
                     </div>
 
@@ -144,27 +152,28 @@
 
                         <div class="form-field cleaning-span-2">
                             <label for="notes" class="form-label">Notes (optional)</label>
-                            <input type="text" id="notes" name="notes" class="form-control" value="{{ old('notes') }}" maxlength="1000" placeholder="Shift / machine / remarks...">
+                            <input type="text" id="notes" name="notes" class="form-control" value="{{ old('notes', $cleaning->notes) }}" maxlength="1000" placeholder="Shift / machine / remarks...">
                         </div>
                     </div>
                 </div>
 
                 {{-- STEP 2: OPTIONAL DAL / MILLING --}}
+                @php $millingChecked = (bool) old('has_milling', $cleaning->has_milling); @endphp
                 <div class="wizard-panel" data-step-panel="2" hidden>
                     <div class="milling-toggle-card">
                         <label class="milling-toggle-label" for="has_milling">
-                            <input type="checkbox" id="has_milling" name="has_milling" value="1" @checked(old('has_milling'))>
+                            <input type="checkbox" id="has_milling" name="has_milling" value="1" @checked($millingChecked)>
                             <span>Send Cleaned Stock to 3rd Section (Dal Milling)?</span>
                         </label>
                         <span class="form-help">Optional — skip this step if you are selling Cleaned stock directly.</span>
                     </div>
 
-                    <div id="millingFieldsWrap" @if (! old('has_milling')) hidden @endif>
+                    <div id="millingFieldsWrap" @if (! $millingChecked) hidden @endif>
                         <div class="cleaning-grid-4">
                             <div class="form-field">
                                 <label for="milled_input_quantity" class="form-label">Qty for Dal Milling <span class="required">*</span></label>
                                 <input type="number" id="milled_input_quantity" name="milled_input_quantity"
-                                       class="form-control" value="{{ old('milled_input_quantity', 0) }}" step="0.001" min="0" inputmode="decimal">
+                                       class="form-control" value="{{ old('milled_input_quantity', $cleaning->milled_input_quantity ?? 0) }}" step="0.001" min="0" inputmode="decimal">
                             </div>
 
                             <div class="form-field">
@@ -173,7 +182,7 @@
                                     'name' => 'dal_product_id',
                                     'id' => 'dal_product_id',
                                     'products' => $products,
-                                    'selectedId' => old('dal_product_id'),
+                                    'selectedId' => old('dal_product_id', $cleaning->dal_product_id),
                                     'placeholder' => 'Search Dal product...',
                                     'allowEmpty' => true,
                                     'emptyLabel' => 'Select Dal product',
@@ -183,7 +192,7 @@
                             <div class="form-field">
                                 <label for="dal_quantity" class="form-label">Dal Output Qty <span class="required">*</span></label>
                                 <input type="number" id="dal_quantity" name="dal_quantity"
-                                       class="form-control" value="{{ old('dal_quantity', 0) }}" step="0.001" min="0" inputmode="decimal">
+                                       class="form-control" value="{{ old('dal_quantity', $cleaning->dal_quantity ?? 0) }}" step="0.001" min="0" inputmode="decimal">
                             </div>
 
                             <div class="form-field">
@@ -199,7 +208,7 @@
                                     'name' => 'dal_byproduct_product_id',
                                     'id' => 'dal_byproduct_product_id',
                                     'products' => $products,
-                                    'selectedId' => old('dal_byproduct_product_id'),
+                                    'selectedId' => old('dal_byproduct_product_id', $cleaning->dal_byproduct_product_id),
                                     'placeholder' => 'Search chilka / byproduct...',
                                     'allowEmpty' => true,
                                     'emptyLabel' => 'None',
@@ -209,7 +218,7 @@
                             <div class="form-field">
                                 <label for="dal_byproduct_quantity" class="form-label">Dal Byproduct Qty</label>
                                 <input type="number" id="dal_byproduct_quantity" name="dal_byproduct_quantity"
-                                       class="form-control" value="{{ old('dal_byproduct_quantity', 0) }}" step="0.001" min="0" inputmode="decimal">
+                                       class="form-control" value="{{ old('dal_byproduct_quantity', $cleaning->dal_byproduct_quantity ?? 0) }}" step="0.001" min="0" inputmode="decimal">
                             </div>
 
                             <div class="form-field">
@@ -222,7 +231,7 @@
 
                 {{-- STEP 3: PACKING (BAG VS LOOSE) --}}
                 <div class="wizard-panel" data-step-panel="3" hidden>
-                    @php $packMode = old('packing_mode', 'loose'); @endphp
+                    @php $packMode = old('packing_mode', $cleaning->packing_mode ?? 'loose'); @endphp
                     <div class="packing-mode-pills" role="radiogroup" aria-label="Packing mode">
                         <label class="packing-mode-pill">
                             <input type="radio" name="packing_mode" value="loose" @checked($packMode === 'loose')>
@@ -247,13 +256,13 @@
                         <div class="form-field" id="bagWeightField" @if ($packMode === 'loose') hidden @endif>
                             <label for="bag_weight" class="form-label">Weight per Bag (KG) <span class="required">*</span></label>
                             <input type="number" id="bag_weight" name="bag_weight"
-                                   class="form-control" value="{{ old('bag_weight', 25) }}" step="0.001" min="0.001" inputmode="decimal" placeholder="e.g. 25 or 50">
+                                   class="form-control" value="{{ old('bag_weight', $cleaning->bag_weight ?? 25) }}" step="0.001" min="0.001" inputmode="decimal" placeholder="e.g. 25 or 50">
                         </div>
 
                         <div class="form-field" id="bagCountField" @if ($packMode === 'loose') hidden @endif>
                             <label for="bag_count" class="form-label">Number of Bags <span class="required">*</span></label>
                             <input type="number" id="bag_count" name="bag_count"
-                                   class="form-control" value="{{ old('bag_count', 0) }}" step="1" min="0" inputmode="numeric">
+                                   class="form-control" value="{{ old('bag_count', $cleaning->bag_count ?? 0) }}" step="1" min="0" inputmode="numeric">
                         </div>
 
                         <div class="form-field">
@@ -272,8 +281,9 @@
                     <button type="button" class="btn btn-outline" id="wizardPrevBtn" hidden>&larr; Previous</button>
                     <div class="wizard-footer-right">
                         <a href="{{ route('stock.cleanings.index') }}" class="btn btn-outline">Cancel</a>
+                        <button type="submit" name="save_mode" value="pending" class="btn btn-outline">Save as Pending</button>
                         <button type="button" class="btn btn-primary" id="wizardNextBtn">Next Step &rarr;</button>
-                        <button type="submit" class="btn btn-primary" id="submitCleaningBtn" hidden>Process &amp; Save Batch</button>
+                        <button type="submit" name="save_mode" value="complete" class="btn btn-primary" id="submitCleaningBtn" hidden>Complete &amp; Close Batch</button>
                     </div>
                 </div>
             </form>

@@ -50,6 +50,7 @@ class StockLedgerService
             'milling_out' => 'Dal Milling (Cleaned Used)',
             'milling_in' => 'Dal Milling (Dal Output)',
             'milling_byproduct' => 'Dal Milling (Byproduct / Chilka)',
+            'cleaning_reversal' => 'Cleaning Edit Reversal',
             'transfer_out' => 'Warehouse Transfer (Out)',
             'transfer_in' => 'Warehouse Transfer (In)',
             'purchase_return' => 'Purchase Return',

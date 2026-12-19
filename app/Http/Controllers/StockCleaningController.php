@@ -65,6 +65,12 @@ class StockCleaningController extends Controller
         $sourceId = $request->integer('source_product_id') ?: null;
 
         return view('stock.cleanings.create', [
+            'cleaning' => new StockCleaning([
+                'cleaning_date' => now()->toDateString(),
+                'status' => StockCleaning::STATUS_PENDING,
+                'packing_mode' => 'loose',
+                'bag_weight' => 25,
+            ]),
             'products' => $products,
             'selectedSourceId' => $sourceId,
         ]);
@@ -74,7 +80,66 @@ class StockCleaningController extends Controller
     {
         $this->authorize('stockViewAny', Product::class);
 
-        $validated = $request->validate([
+        $validated = $this->validateBatch($request);
+        $cleaning = $this->cleanings->saveBatch($validated, auth()->id());
+
+        $message = $cleaning->isPending()
+            ? 'Cleaning batch '.$cleaning->batch_number.' saved as Pending. You can edit and complete it later.'
+            : 'Cleaning batch '.$cleaning->batch_number.' completed & closed. Stock updated.';
+
+        return redirect()
+            ->route('stock.cleanings.show', $cleaning)
+            ->with('success', $message);
+    }
+
+    public function edit(Request $request, StockCleaning $cleaning): View|RedirectResponse
+    {
+        $this->authorize('stockViewAny', Product::class);
+
+        if ($cleaning->isCompleted() && ! $request->user()?->isSuperAdmin()) {
+            return redirect()
+                ->route('stock.cleanings.show', $cleaning)
+                ->with('error', 'Only Super Admin can edit a completed cleaning batch.');
+        }
+
+        $products = Product::query()
+            ->with(['stock', 'unit'])
+            ->orderBy('product_name')
+            ->get();
+
+        return view('stock.cleanings.create', [
+            'cleaning' => $cleaning,
+            'products' => $products,
+            'selectedSourceId' => $cleaning->source_product_id,
+        ]);
+    }
+
+    public function update(Request $request, StockCleaning $cleaning): RedirectResponse
+    {
+        $this->authorize('stockViewAny', Product::class);
+
+        $isSuperAdmin = (bool) $request->user()?->isSuperAdmin();
+        if ($cleaning->isCompleted() && ! $isSuperAdmin) {
+            return redirect()
+                ->route('stock.cleanings.show', $cleaning)
+                ->with('error', 'Only Super Admin can edit a completed cleaning batch.');
+        }
+
+        $validated = $this->validateBatch($request);
+        $updated = $this->cleanings->saveBatch($validated, auth()->id(), $cleaning, $isSuperAdmin);
+
+        $message = $updated->isPending()
+            ? 'Pending batch '.$updated->batch_number.' updated.'
+            : 'Cleaning batch '.$updated->batch_number.' completed & closed. Stock updated.';
+
+        return redirect()
+            ->route('stock.cleanings.show', $updated)
+            ->with('success', $message);
+    }
+
+    private function validateBatch(Request $request): array
+    {
+        return $request->validate([
             'cleaning_date' => ['required', 'date'],
             'source_product_id' => ['required', 'integer', 'exists:products,id'],
             'input_quantity' => ['required', 'numeric', 'min:0.001'],
@@ -91,14 +156,9 @@ class StockCleaningController extends Controller
             'packing_mode' => ['nullable', 'in:loose,bag,both'],
             'bag_weight' => ['nullable', 'numeric', 'min:0'],
             'bag_count' => ['nullable', 'integer', 'min:0'],
+            'save_mode' => ['nullable', 'in:pending,complete'],
             'notes' => ['nullable', 'string', 'max:1000'],
         ]);
-
-        $cleaning = $this->cleanings->process($validated, auth()->id());
-
-        return redirect()
-            ->route('stock.cleanings.show', $cleaning)
-            ->with('success', 'Cleaning batch '.$cleaning->batch_number.' recorded. Cleaned & Curancet stock updated.');
     }
 
     public function show(StockCleaning $cleaning): View

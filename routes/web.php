@@ -188,7 +188,7 @@ Route::middleware('auth')->group(function () {
         Route::resource('adjustments', StockAdjustmentController::class)
             ->only(['index', 'create', 'store', 'show']);
         Route::resource('cleanings', StockCleaningController::class)
-            ->only(['index', 'create', 'store', 'show']);
+            ->only(['index', 'create', 'store', 'show', 'edit', 'update']);
     });
 
     Route::resource('warehouses', WarehouseController::class);

@@ -10,10 +10,13 @@
 @endpush
 
 @section('content')
-    <x-admin.page-header :title="'Batch '.$cleaning->batch_number" :subtitle="'Cleaned on '.$cleaning->cleaning_date->format('d M Y')">
+    <x-admin.page-header :title="'Batch '.$cleaning->batch_number" :subtitle="'Cleaned on '.$cleaning->cleaning_date->format('d M Y').' · Status: '.ucfirst($cleaning->status ?? 'completed')">
         <x-slot:actions>
             <div class="quick-actions">
-                <a href="{{ route('stock.cleanings.create') }}" class="btn btn-primary">New Cleaning Batch</a>
+                @if ($cleaning->isPending() || auth()->user()?->isSuperAdmin())
+                    <a href="{{ route('stock.cleanings.edit', $cleaning) }}" class="btn btn-primary">{{ $cleaning->isPending() ? 'Edit / Complete Batch' : 'Edit Batch (Super Admin)' }}</a>
+                @endif
+                <a href="{{ route('stock.cleanings.create') }}" class="btn btn-outline">New Cleaning Batch</a>
                 <a href="{{ route('stock.cleanings.index') }}" class="btn btn-outline">&larr; All Batches</a>
             </div>
         </x-slot:actions>

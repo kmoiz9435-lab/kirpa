@@ -15,6 +15,9 @@ use Illuminate\Validation\ValidationException;
  * 1) Cleaning: Raw stock -> Cleaned stock + Curancet / Byproduct + Wastage.
  * 2) Optional Milling (Dal): Cleaned stock -> Dal + Dal Byproduct + Wastage.
  * 3) Packing: Loose vs Bag packing (requires bag weight, registers Bag ProductUnit for Sales).
+ *
+ * Batches can be saved as `pending` (editable until completed/closed) or
+ * `completed` (applies stock movements and locks the batch).
  */
 class StockCleaningService
 {
@@ -24,6 +27,19 @@ class StockCleaningService
 
     public function process(array $data, ?int $userId): StockCleaning
     {
+        return $this->saveBatch($data, $userId);
+    }
+
+    public function saveBatch(array $data, ?int $userId, ?StockCleaning $existing = null, bool $allowCompletedEdit = false): StockCleaning
+    {
+        if ($existing && $existing->isCompleted() && ! $allowCompletedEdit) {
+            throw ValidationException::withMessages([
+                'status' => 'Only Super Admin can edit a completed cleaning batch.',
+            ]);
+        }
+
+        $isComplete = ($data['save_mode'] ?? 'complete') !== 'pending';
+
         $sourceId = (int) $data['source_product_id'];
         $cleanedId = ! empty($data['cleaned_product_id']) ? (int) $data['cleaned_product_id'] : $sourceId;
         $byproductId = ! empty($data['byproduct_product_id']) ? (int) $data['byproduct_product_id'] : null;
@@ -157,6 +173,8 @@ class StockCleaningService
         }
 
         return DB::transaction(function () use (
+            $existing,
+            $isComplete,
             $data,
             $sourceId,
             $cleanedId,
@@ -180,10 +198,7 @@ class StockCleaningService
             $looseQty,
             $userId
         ) {
-            $batchNumber = StockCleaning::generateBatchNumber();
-
-            $cleaning = StockCleaning::create([
-                'batch_number' => $batchNumber,
+            $attributes = [
                 'cleaning_date' => $data['cleaning_date'],
                 'source_product_id' => $sourceId,
                 'input_quantity' => $inputQty,
@@ -205,89 +220,145 @@ class StockCleaningService
                 'bag_count' => $bagCount,
                 'packed_quantity' => $packedQty,
                 'loose_quantity' => $looseQty,
+                'status' => $isComplete ? StockCleaning::STATUS_COMPLETED : StockCleaning::STATUS_PENDING,
+                'completed_at' => $isComplete ? now() : null,
                 'notes' => isset($data['notes']) && trim((string) $data['notes']) !== '' ? trim((string) $data['notes']) : null,
-                'user_id' => $userId,
-            ]);
+                'user_id' => $existing ? $existing->user_id : $userId,
+            ];
 
-            // Stage 1 movements
-            $this->stock->decrease(
-                $sourceId,
-                $inputQty,
-                StockMovement::TYPE_CLEANING_OUT,
-                'stock_cleaning',
-                $cleaning->id,
-                'Cleaning batch '.$batchNumber.' — raw stock issued',
-                $userId
-            );
-
-            if ($cleanedQty > 0) {
-                $this->stock->increase(
-                    $cleanedId,
-                    $cleanedQty,
-                    StockMovement::TYPE_CLEANING_IN,
-                    'stock_cleaning',
-                    $cleaning->id,
-                    'Cleaning batch '.$batchNumber.' — cleaned stock received',
-                    $userId
-                );
+            if ($existing) {
+                if ($existing->isCompleted()) {
+                    $this->reversePreviousMovements($existing, $userId);
+                }
+                $existing->update($attributes);
+                $cleaning = $existing->fresh();
+                $batchNumber = $cleaning->batch_number;
+            } else {
+                $batchNumber = StockCleaning::generateBatchNumber();
+                $cleaning = StockCleaning::create(array_merge($attributes, [
+                    'batch_number' => $batchNumber,
+                ]));
             }
 
-            if ($byproductId && $byproductQty > 0) {
-                $this->stock->increase(
-                    $byproductId,
-                    $byproductQty,
-                    StockMovement::TYPE_CLEANING_BYPRODUCT,
-                    'stock_cleaning',
-                    $cleaning->id,
-                    'Cleaning batch '.$batchNumber.' — curancet / byproduct received',
-                    $userId
-                );
-            }
-
-            // Stage 2 movements (Optional Dal Milling)
-            if ($hasMilling) {
+            // Only apply stock movements & bag unit registration when completing/closing the batch
+            if ($isComplete) {
                 $this->stock->decrease(
-                    $cleanedId,
-                    $milledInputQty,
-                    StockMovement::TYPE_MILLING_OUT,
+                    $sourceId,
+                    $inputQty,
+                    StockMovement::TYPE_CLEANING_OUT,
                     'stock_cleaning',
                     $cleaning->id,
-                    'Batch '.$batchNumber.' — cleaned stock sent to Dal milling',
+                    'Cleaning batch '.$batchNumber.' — raw stock issued',
                     $userId
                 );
 
-                if ($dalQty > 0 && $dalProductId) {
+                if ($cleanedQty > 0) {
                     $this->stock->increase(
-                        $dalProductId,
-                        $dalQty,
-                        StockMovement::TYPE_MILLING_IN,
+                        $cleanedId,
+                        $cleanedQty,
+                        StockMovement::TYPE_CLEANING_IN,
                         'stock_cleaning',
                         $cleaning->id,
-                        'Batch '.$batchNumber.' — Dal output received',
+                        'Cleaning batch '.$batchNumber.' — cleaned stock received',
                         $userId
                     );
                 }
 
-                if ($dalByproductId && $dalByproductQty > 0) {
+                if ($byproductId && $byproductQty > 0) {
                     $this->stock->increase(
-                        $dalByproductId,
-                        $dalByproductQty,
-                        StockMovement::TYPE_MILLING_BYPRODUCT,
+                        $byproductId,
+                        $byproductQty,
+                        StockMovement::TYPE_CLEANING_BYPRODUCT,
                         'stock_cleaning',
                         $cleaning->id,
-                        'Batch '.$batchNumber.' — Dal byproduct / chilka received',
+                        'Cleaning batch '.$batchNumber.' — curancet / byproduct received',
                         $userId
                     );
                 }
-            }
 
-            // Stage 3: Ensure Bag ProductUnit exists on the packed product so Sales offers Bag vs Loose
-            if ($packingMode !== 'loose' && $packedProductId && $bagWeight > 0) {
-                $this->ensureBagUnitOnProduct($packedProductId, $bagWeight);
+                if ($hasMilling) {
+                    $this->stock->decrease(
+                        $cleanedId,
+                        $milledInputQty,
+                        StockMovement::TYPE_MILLING_OUT,
+                        'stock_cleaning',
+                        $cleaning->id,
+                        'Batch '.$batchNumber.' — cleaned stock sent to Dal milling',
+                        $userId
+                    );
+
+                    if ($dalQty > 0 && $dalProductId) {
+                        $this->stock->increase(
+                            $dalProductId,
+                            $dalQty,
+                            StockMovement::TYPE_MILLING_IN,
+                            'stock_cleaning',
+                            $cleaning->id,
+                            'Batch '.$batchNumber.' — Dal output received',
+                            $userId
+                        );
+                    }
+
+                    if ($dalByproductId && $dalByproductQty > 0) {
+                        $this->stock->increase(
+                            $dalByproductId,
+                            $dalByproductQty,
+                            StockMovement::TYPE_MILLING_BYPRODUCT,
+                            'stock_cleaning',
+                            $cleaning->id,
+                            'Batch '.$batchNumber.' — Dal byproduct / chilka received',
+                            $userId
+                        );
+                    }
+                }
+
+                if ($packingMode !== 'loose' && $packedProductId && $bagWeight > 0) {
+                    $this->ensureBagUnitOnProduct($packedProductId, $bagWeight);
+                }
             }
 
             return $cleaning;
         });
+    }
+
+    private function reversePreviousMovements(StockCleaning $cleaning, ?int $userId): void
+    {
+        $movements = StockMovement::query()
+            ->where('reference_type', 'stock_cleaning')
+            ->where('reference_id', $cleaning->id)
+            ->orderBy('id')
+            ->get();
+
+        foreach ($movements as $m) {
+            $qty = (float) $m->quantity;
+            if ($qty < 0) {
+                $this->stock->increase(
+                    $m->product_id,
+                    abs($qty),
+                    'cleaning_reversal',
+                    'stock_cleaning_reversal',
+                    $cleaning->id,
+                    'Reversal for edited batch '.$cleaning->batch_number,
+                    $userId
+                );
+            } elseif ($qty > 0) {
+                $this->stock->decrease(
+                    $m->product_id,
+                    $qty,
+                    'cleaning_reversal',
+                    'stock_cleaning_reversal',
+                    $cleaning->id,
+                    'Reversal for edited batch '.$cleaning->batch_number,
+                    $userId
+                );
+            }
+        }
+
+        // Clear reference_type on reversed movements so a subsequent edit only reverses the latest active set
+        StockMovement::query()
+            ->where('reference_type', 'stock_cleaning')
+            ->where('reference_id', $cleaning->id)
+            ->update(['reference_type' => 'stock_cleaning_superseded']);
     }
 
     private function ensureBagUnitOnProduct(int $productId, float $bagWeight): void

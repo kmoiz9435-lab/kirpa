@@ -66,6 +66,7 @@
                         <th scope="col" class="text-right">Curancet</th>
                         <th scope="col">Dal / Packing</th>
                         <th scope="col" class="text-right">Wastage</th>
+                        <th scope="col">Status</th>
                         <th scope="col" class="col-actions">Action</th>
                     </tr>
                 </thead>
@@ -91,12 +92,22 @@
                                 @endif
                             </td>
                             <td class="text-right numeric">{{ number_format((float) $batch->wastage_quantity, 3) }}</td>
+                            <td>
+                                <span class="status-badge status-badge--{{ $batch->isCompleted() ? 'active' : 'pending' }}">
+                                    {{ ucfirst($batch->status ?? 'completed') }}
+                                </span>
+                            </td>
                             <td class="col-actions">
-                                <a href="{{ route('stock.cleanings.show', $batch) }}" class="btn btn-outline btn-sm">View</a>
+                                <div class="row-actions">
+                                    <a href="{{ route('stock.cleanings.show', $batch) }}" class="btn btn-outline btn-sm">View</a>
+                                    @if ($batch->isPending() || auth()->user()?->isSuperAdmin())
+                                        <a href="{{ route('stock.cleanings.edit', $batch) }}" class="btn btn-primary btn-sm">Edit</a>
+                                    @endif
+                                </div>
                             </td>
                         </tr>
                     @empty
-                        <tr><td colspan="11" class="table-empty-cell">No cleaning batches recorded yet. Click "New Cleaning Batch" to start.</td></tr>
+                        <tr><td colspan="12" class="table-empty-cell">No cleaning batches recorded yet. Click "New Cleaning Batch" to start.</td></tr>
                     @endforelse
                 </tbody>
             </table>
