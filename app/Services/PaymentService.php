@@ -3,6 +3,8 @@
 namespace App\Services;
 
 use App\Models\CashAccount;
+use App\Models\ChartOfAccount;
+use App\Models\JournalEntry;
 use App\Models\Purchase;
 use App\Models\PurchasePayment;
 use App\Models\Sale;
@@ -11,14 +13,16 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Writes payments into the existing sale_payments / purchase_payments tables
- * and updates the linked invoice's paid amount, due amount and payment status.
- * Party balances are then derived from those invoices by PartyLedgerService.
+ * Writes payments into the existing sale_payments / purchase_payments tables,
+ * updates the linked invoice's paid amount, due amount and payment status,
+ * and posts balanced double-entry journals via JournalService.
  */
 class PaymentService
 {
-    public function __construct(private readonly CashAccountService $accounts)
-    {
+    public function __construct(
+        private readonly CashAccountService $accounts,
+        private readonly JournalService $journals,
+    ) {
     }
 
     /** @return SalePayment[] */
@@ -29,6 +33,26 @@ class PaymentService
 
         return DB::transaction(function () use ($data, $account, $amount) {
             $payments = [];
+
+            if (! empty($data['is_advance'])) {
+                $payment = SalePayment::create([
+                    'sale_id' => null,
+                    'party_id' => (int) $data['party_id'],
+                    'amount' => $amount,
+                    'payment_date' => $data['payment_date'],
+                    'method' => $data['method'],
+                    'reference' => $data['reference'] ?? null,
+                    'notes' => trim((string) ($data['notes'] ?? '')) ?: 'Advance receipt',
+                    'transaction_number' => $this->nextNumber('sale_payments', 'RCP'),
+                    'account_id' => $account->id,
+                    'status' => 'completed',
+                ]);
+
+                $this->postSalePaymentJournal($payment, $account, 'Advance');
+                $payments[] = $payment;
+
+                return $payments;
+            }
 
             foreach ($this->allocations($data) as $saleId => $allocated) {
                 $sale = Sale::query()->whereKey($saleId)->lockForUpdate()->firstOrFail();
@@ -47,7 +71,7 @@ class PaymentService
                     'payment_status' => $this->status($sale, $newPaid),
                 ]);
 
-                $payments[] = SalePayment::create([
+                $payment = SalePayment::create([
                     'sale_id' => $sale->id,
                     'party_id' => $sale->party_id,
                     'amount' => $allocated,
@@ -59,6 +83,9 @@ class PaymentService
                     'account_id' => $account->id,
                     'status' => 'completed',
                 ]);
+
+                $this->postSalePaymentJournal($payment, $account, $sale->invoice_number);
+                $payments[] = $payment;
             }
 
             return $payments;
@@ -72,8 +99,28 @@ class PaymentService
         $amount = round((float) $data['amount'], 2);
         $this->accounts->assertCanDebit($account, $amount);
 
-        return DB::transaction(function () use ($data, $account) {
+        return DB::transaction(function () use ($data, $account, $amount) {
             $payments = [];
+
+            if (! empty($data['is_advance'])) {
+                $payment = PurchasePayment::create([
+                    'purchase_id' => null,
+                    'party_id' => (int) $data['party_id'],
+                    'amount' => $amount,
+                    'payment_date' => $data['payment_date'],
+                    'method' => $data['method'],
+                    'reference' => $data['reference'] ?? null,
+                    'notes' => trim((string) ($data['notes'] ?? '')) ?: 'Advance payment',
+                    'transaction_number' => $this->nextNumber('purchase_payments', 'PAY'),
+                    'account_id' => $account->id,
+                    'status' => 'completed',
+                ]);
+
+                $this->postPurchasePaymentJournal($payment, $account, 'Advance');
+                $payments[] = $payment;
+
+                return $payments;
+            }
 
             foreach ($this->allocations($data) as $purchaseId => $allocated) {
                 $purchase = Purchase::query()->whereKey($purchaseId)->lockForUpdate()->firstOrFail();
@@ -92,7 +139,7 @@ class PaymentService
                     'payment_status' => $this->status($purchase, $newPaid),
                 ]);
 
-                $payments[] = PurchasePayment::create([
+                $payment = PurchasePayment::create([
                     'purchase_id' => $purchase->id,
                     'party_id' => $purchase->party_id,
                     'amount' => $allocated,
@@ -104,6 +151,9 @@ class PaymentService
                     'account_id' => $account->id,
                     'status' => 'completed',
                 ]);
+
+                $this->postPurchasePaymentJournal($payment, $account, $purchase->invoice_number);
+                $payments[] = $payment;
             }
 
             return $payments;
@@ -156,5 +206,110 @@ class PaymentService
         }
 
         return sprintf('%s-%05d', $prefix, $number);
+    }
+
+    public function postPurchasePaymentJournal(PurchasePayment $payment, CashAccount $account, ?string $invoiceNumber = null): ?JournalEntry
+    {
+        $amount = round((float) $payment->amount, 2);
+        if ($amount <= 0) {
+            return null;
+        }
+
+        $reference = 'purchase_payment:'.$payment->id;
+        if ($existing = JournalEntry::query()->where('reference', $reference)->first()) {
+            return $existing;
+        }
+
+        $payable = $this->chartAccountByCode('1300');
+        $cashChart = $this->cashChartAccount($account);
+        if (! $payable || ! $cashChart) {
+            return null;
+        }
+
+        $invLabel = $invoiceNumber ? ' ('.$invoiceNumber.')' : '';
+
+        return $this->journals->create([
+            'entry_date' => $payment->payment_date?->toDateString() ?? now()->toDateString(),
+            'description' => 'Supplier payment '.$payment->transaction_number.$invLabel,
+            'reference' => $reference,
+            'lines' => [
+                [
+                    'chart_account_id' => $payable->id,
+                    'debit' => $amount,
+                    'credit' => 0,
+                    'description' => 'Supplier payment'.$invLabel,
+                ],
+                [
+                    'chart_account_id' => $cashChart->id,
+                    'debit' => 0,
+                    'credit' => $amount,
+                    'description' => 'Paid from '.$account->account_name,
+                ],
+            ],
+        ], auth()->id());
+    }
+
+    public function postSalePaymentJournal(SalePayment $payment, CashAccount $account, ?string $invoiceNumber = null): ?JournalEntry
+    {
+        $amount = round((float) $payment->amount, 2);
+        if ($amount <= 0) {
+            return null;
+        }
+
+        $reference = 'sale_payment:'.$payment->id;
+        if ($existing = JournalEntry::query()->where('reference', $reference)->first()) {
+            return $existing;
+        }
+
+        $receivable = $this->chartAccountByCode('1200');
+        $cashChart = $this->cashChartAccount($account);
+        if (! $receivable || ! $cashChart) {
+            return null;
+        }
+
+        $invLabel = $invoiceNumber ? ' ('.$invoiceNumber.')' : '';
+
+        return $this->journals->create([
+            'entry_date' => $payment->payment_date?->toDateString() ?? now()->toDateString(),
+            'description' => 'Customer receipt '.$payment->transaction_number.$invLabel,
+            'reference' => $reference,
+            'lines' => [
+                [
+                    'chart_account_id' => $cashChart->id,
+                    'debit' => $amount,
+                    'credit' => 0,
+                    'description' => 'Received into '.$account->account_name,
+                ],
+                [
+                    'chart_account_id' => $receivable->id,
+                    'debit' => 0,
+                    'credit' => $amount,
+                    'description' => 'Customer receipt'.$invLabel,
+                ],
+            ],
+        ], auth()->id());
+    }
+
+    private function chartAccountByCode(string $code): ?ChartOfAccount
+    {
+        return ChartOfAccount::query()->where('code', $code)->where('status', 'active')->first();
+    }
+
+    private function cashChartAccount(CashAccount $account): ?ChartOfAccount
+    {
+        $name = trim((string) $account->account_name);
+        if ($name !== '') {
+            $byName = ChartOfAccount::query()
+                ->where('status', 'active')
+                ->whereRaw('LOWER(name) = ?', [mb_strtolower($name)])
+                ->first();
+            if ($byName) {
+                return $byName;
+            }
+        }
+
+        $fallbackCode = $account->account_type === CashAccount::TYPE_BANK ? '1100' : '1000';
+
+        return $this->chartAccountByCode($fallbackCode);
     }
 }

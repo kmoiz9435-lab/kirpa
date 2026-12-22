@@ -160,7 +160,10 @@ class LedgerService
 
             $receipts = SalePayment::query()
                 ->with(['sale', 'account'])
-                ->whereHas('sale', fn ($query) => $query->where('status', 'confirmed'))
+                ->where(function ($q) {
+                    $q->whereNull('sale_id')
+                        ->orWhereHas('sale', fn ($query) => $query->where('status', 'confirmed'));
+                })
                 ->where('party_id', $party->id)
                 ->where('method', 'not like', 'refund%')
                 ->where('method', 'not like', 'credit_%')
@@ -212,7 +215,10 @@ class LedgerService
 
             $payments = PurchasePayment::query()
                 ->with(['purchase', 'account'])
-                ->whereHas('purchase', fn ($query) => $query->where('status', 'confirmed'))
+                ->where(function ($q) {
+                    $q->whereNull('purchase_id')
+                        ->orWhereHas('purchase', fn ($query) => $query->where('status', 'confirmed'));
+                })
                 ->where('party_id', $party->id)
                 ->where('method', 'not like', 'refund%')
                 ->where('method', 'not like', 'credit_%')
@@ -573,7 +579,8 @@ class LedgerService
     private function buildPaymentRow(Party $party, SalePayment|PurchasePayment $payment, string $kind, string $book): array
     {
         $isReceipt = $kind === 'receipt';
-        $invoiceNumber = $isReceipt ? ($payment->sale?->invoice_number ?? 'sale') : ($payment->purchase?->invoice_number ?? 'purchase');
+        $isAdvance = ! $payment->sale_id && ! $payment->purchase_id;
+        $invoiceNumber = $isReceipt ? ($payment->sale?->invoice_number ?? 'Advance') : ($payment->purchase?->invoice_number ?? 'Advance');
         $invoiceModel = $isReceipt ? $payment->sale : $payment->purchase;
 
         $accountName = trim((string) ($payment->account?->account_name ?? ''));
@@ -597,7 +604,9 @@ class LedgerService
             $detail .= ' ('.$ref.')';
         }
 
-        $subParts = [($isReceipt ? 'Payment received for ' : 'Payment made for ').$invoiceNumber];
+        $subParts = [$isAdvance
+            ? ($isReceipt ? 'Advance customer receipt' : 'Advance supplier payment')
+            : (($isReceipt ? 'Payment received for ' : 'Payment made for ').$invoiceNumber)];
         if ($payment->transaction_number) {
             $subParts[] = $payment->transaction_number;
         }

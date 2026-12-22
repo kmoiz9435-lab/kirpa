@@ -30,7 +30,7 @@ class PurchaseOrderController extends Controller
         $this->authorize('viewAny', Purchase::class);
 
         $search = trim((string) $request->input('search', ''));
-        $status = in_array($request->input('status'), ['pending', 'confirmed', 'converted', 'cancelled'], true)
+        $status = in_array($request->input('status'), ['pending', 'confirmed', 'partial', 'converted', 'cancelled'], true)
             ? $request->input('status')
             : null;
 
@@ -142,9 +142,9 @@ class PurchaseOrderController extends Controller
 
     public function show(PurchaseOrder $purchaseOrder): View
     {
-        $this->authorize('view', Purchase::class);
+        $this->authorize('viewAny', Purchase::class);
 
-        $purchaseOrder->load(['party', 'broker', 'items.product.unit', 'purchase', 'user']);
+        $purchaseOrder->load(['party', 'broker', 'items.product.unit', 'purchase', 'purchases', 'user']);
 
         return view('purchase-orders.show', [
             'order' => $purchaseOrder,
@@ -176,59 +176,6 @@ class PurchaseOrderController extends Controller
             return back()->with('error', 'Cancelled order cannot be converted to Purchase.');
         }
 
-        $purchaseOrder->load('items');
-
-        $rawItems = $purchaseOrder->items->map(fn ($i) => [
-            'product_id' => $i->product_id,
-            'unit_id' => $i->unit_id,
-            'quantity' => (float) $i->quantity,
-            'purchase_price' => (float) $i->unit_price,
-            'discount' => 0,
-        ])->all();
-
-        $calculated = $this->calculator->calculate(
-            $rawItems,
-            $purchaseOrder->discount_type,
-            (float) $purchaseOrder->discount_value,
-            0
-        );
-
-        $userId = $request->user()?->id;
-
-        $purchase = DB::transaction(function () use ($purchaseOrder, $calculated, $userId) {
-            $purchase = Purchase::create([
-                'invoice_number' => Purchase::generateInvoiceNumber(),
-                'party_id' => $purchaseOrder->party_id,
-                'broker_id' => $purchaseOrder->broker_id,
-                'purchase_date' => now()->toDateString(),
-                'subtotal' => $calculated['subtotal'],
-                'discount_type' => $calculated['discount_type'],
-                'discount_value' => $calculated['discount_value'],
-                'discount_amount' => $calculated['discount_amount'],
-                'freight_charges' => 0,
-                'other_charges' => 0,
-                'grand_total' => $calculated['grand_total'],
-                'paid_amount' => 0,
-                'due_amount' => $calculated['grand_total'],
-                'payment_status' => Purchase::PAYMENT_UNPAID,
-                'status' => Purchase::STATUS_CONFIRMED,
-                'notes' => 'Converted from PO '.$purchaseOrder->order_number.($purchaseOrder->notes ? ' — '.$purchaseOrder->notes : ''),
-                'user_id' => $userId,
-            ]);
-
-            $purchase->items()->createMany($calculated['items']);
-            $this->stock->apply($purchase->load('items'), $userId);
-
-            $purchaseOrder->update([
-                'status' => PurchaseOrder::STATUS_CONVERTED,
-                'purchase_id' => $purchase->id,
-            ]);
-
-            return $purchase;
-        });
-
-        return redirect()
-            ->route('purchases.show', $purchase)
-            ->with('success', 'Purchase Order '.$purchaseOrder->order_number.' converted to Purchase '.$purchase->invoice_number.'.');
+        return redirect()->route('purchases.create', ['purchase_order_id' => $purchaseOrder->id]);
     }
 }

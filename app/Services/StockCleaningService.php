@@ -41,12 +41,7 @@ class StockCleaningService
         $isComplete = ($data['save_mode'] ?? 'complete') !== 'pending';
 
         $sourceId = (int) $data['source_product_id'];
-        $cleanedId = ! empty($data['cleaned_product_id']) ? (int) $data['cleaned_product_id'] : $sourceId;
-        $byproductId = ! empty($data['byproduct_product_id']) ? (int) $data['byproduct_product_id'] : null;
-
         $inputQty = round((float) $data['input_quantity'], 3);
-        $cleanedQty = round((float) $data['cleaned_quantity'], 3);
-        $byproductQty = round((float) ($data['byproduct_quantity'] ?? 0), 3);
 
         if ($inputQty <= 0) {
             throw ValidationException::withMessages([
@@ -54,31 +49,114 @@ class StockCleaningService
             ]);
         }
 
-        if ($cleanedQty <= 0 && $byproductQty <= 0) {
-            throw ValidationException::withMessages([
-                'cleaned_quantity' => 'Cleaned or curancet/byproduct quantity must be greater than zero.',
-            ]);
-        }
+        $rawOutputs = $data['outputs'] ?? null;
+        $outputRows = [];
 
-        if ($cleanedQty + $byproductQty > $inputQty + 0.0001) {
-            throw ValidationException::withMessages([
-                'cleaned_quantity' => 'Cleaned + Curancet quantity cannot exceed the input quantity ('.number_format($inputQty, 3).').',
-            ]);
-        }
+        if (is_array($rawOutputs) && count($rawOutputs) > 0) {
+            foreach ($rawOutputs as $idx => $row) {
+                $pid = (int) ($row['product_id'] ?? 0);
+                $qty = round((float) ($row['quantity'] ?? 0), 3);
+                $type = (string) ($row['output_type'] ?? 'cleaned');
+                if (! in_array($type, ['cleaned', 'byproduct', 'dal'], true)) {
+                    $type = 'cleaned';
+                }
 
-        if ($byproductQty > 0 && ! $byproductId) {
-            throw ValidationException::withMessages([
-                'byproduct_product_id' => 'Select a Curancet / Byproduct product when curancet quantity is greater than zero.',
-            ]);
-        }
+                if ($pid <= 0 && $qty <= 0) {
+                    continue;
+                }
+                if ($pid <= 0) {
+                    throw ValidationException::withMessages([
+                        "outputs.{$idx}.product_id" => 'Select a child output product.',
+                    ]);
+                }
+                if ($qty <= 0) {
+                    throw ValidationException::withMessages([
+                        "outputs.{$idx}.quantity" => 'Output quantity must be greater than zero.',
+                    ]);
+                }
 
-        if ($byproductId && ($byproductId === $sourceId || $byproductId === $cleanedId)) {
-            throw ValidationException::withMessages([
-                'byproduct_product_id' => 'Curancet / Byproduct product must be separate from raw and cleaned products.',
-            ]);
-        }
+                $outputRows[] = [
+                    'product_id' => $pid,
+                    'output_type' => $type,
+                    'quantity' => $qty,
+                ];
+            }
 
-        $wastageQty = max(0.0, round($inputQty - $cleanedQty - $byproductQty, 3));
+            if (empty($outputRows)) {
+                throw ValidationException::withMessages([
+                    'outputs' => 'Add at least one child output product with quantity greater than zero.',
+                ]);
+            }
+
+            $totalOutputQty = round(array_sum(array_column($outputRows, 'quantity')), 3);
+            if ($totalOutputQty > $inputQty + 0.0001) {
+                throw ValidationException::withMessages([
+                    'outputs' => 'Total child output quantity ('.number_format($totalOutputQty, 3).') cannot exceed input quantity ('.number_format($inputQty, 3).').',
+                ]);
+            }
+
+            $cleanedQty = round(array_sum(array_map(
+                fn ($r) => $r['output_type'] !== 'byproduct' ? $r['quantity'] : 0,
+                $outputRows
+            )), 3);
+            $byproductQty = round(array_sum(array_map(
+                fn ($r) => $r['output_type'] === 'byproduct' ? $r['quantity'] : 0,
+                $outputRows
+            )), 3);
+
+            $firstCleaned = collect($outputRows)->firstWhere('output_type', '!=', 'byproduct');
+            $firstByproduct = collect($outputRows)->firstWhere('output_type', 'byproduct');
+            $cleanedId = $firstCleaned ? (int) $firstCleaned['product_id'] : (int) $outputRows[0]['product_id'];
+            $byproductId = $firstByproduct ? (int) $firstByproduct['product_id'] : null;
+            $wastageQty = max(0.0, round($inputQty - $totalOutputQty, 3));
+        } else {
+            $cleanedId = ! empty($data['cleaned_product_id']) ? (int) $data['cleaned_product_id'] : $sourceId;
+            $byproductId = ! empty($data['byproduct_product_id']) ? (int) $data['byproduct_product_id'] : null;
+
+            $cleanedQty = round((float) ($data['cleaned_quantity'] ?? 0), 3);
+            $byproductQty = round((float) ($data['byproduct_quantity'] ?? 0), 3);
+
+            if ($cleanedQty <= 0 && $byproductQty <= 0) {
+                throw ValidationException::withMessages([
+                    'cleaned_quantity' => 'Cleaned or curancet/byproduct quantity must be greater than zero.',
+                ]);
+            }
+
+            if ($cleanedQty + $byproductQty > $inputQty + 0.0001) {
+                throw ValidationException::withMessages([
+                    'cleaned_quantity' => 'Cleaned + Curancet quantity cannot exceed the input quantity ('.number_format($inputQty, 3).').',
+                ]);
+            }
+
+            if ($byproductQty > 0 && ! $byproductId) {
+                throw ValidationException::withMessages([
+                    'byproduct_product_id' => 'Select a Curancet / Byproduct product when curancet quantity is greater than zero.',
+                ]);
+            }
+
+            if ($byproductId && ($byproductId === $sourceId || $byproductId === $cleanedId)) {
+                throw ValidationException::withMessages([
+                    'byproduct_product_id' => 'Curancet / Byproduct product must be separate from raw and cleaned products.',
+                ]);
+            }
+
+            $wastageQty = max(0.0, round($inputQty - $cleanedQty - $byproductQty, 3));
+
+            if ($cleanedQty > 0) {
+                $outputRows[] = [
+                    'product_id' => $cleanedId,
+                    'output_type' => 'cleaned',
+                    'quantity' => $cleanedQty,
+                ];
+            }
+            if ($byproductId && $byproductQty > 0) {
+                $outputRows[] = [
+                    'product_id' => $byproductId,
+                    'output_type' => 'byproduct',
+                    'quantity' => $byproductQty,
+                ];
+            }
+        }
 
         // Stage 2: Optional Dal / Milling
         $hasMilling = ! empty($data['has_milling']);
@@ -196,6 +274,7 @@ class StockCleaningService
             $bagCount,
             $packedQty,
             $looseQty,
+            $outputRows,
             $userId
         ) {
             $attributes = [
@@ -240,6 +319,11 @@ class StockCleaningService
                 ]));
             }
 
+            $cleaning->outputs()->delete();
+            if (! empty($outputRows)) {
+                $cleaning->outputs()->createMany($outputRows);
+            }
+
             // Only apply stock movements & bag unit registration when completing/closing the batch
             if ($isComplete) {
                 $this->stock->decrease(
@@ -252,26 +336,21 @@ class StockCleaningService
                     $userId
                 );
 
-                if ($cleanedQty > 0) {
-                    $this->stock->increase(
-                        $cleanedId,
-                        $cleanedQty,
-                        StockMovement::TYPE_CLEANING_IN,
-                        'stock_cleaning',
-                        $cleaning->id,
-                        'Cleaning batch '.$batchNumber.' — cleaned stock received',
-                        $userId
-                    );
-                }
+                foreach ($outputRows as $row) {
+                    $movementType = $row['output_type'] === 'byproduct'
+                        ? StockMovement::TYPE_CLEANING_BYPRODUCT
+                        : StockMovement::TYPE_CLEANING_IN;
+                    $label = $row['output_type'] === 'byproduct'
+                        ? 'curancet / byproduct received'
+                        : ($row['output_type'] === 'dal' ? 'dal / child output received' : 'cleaned / child output received');
 
-                if ($byproductId && $byproductQty > 0) {
                     $this->stock->increase(
-                        $byproductId,
-                        $byproductQty,
-                        StockMovement::TYPE_CLEANING_BYPRODUCT,
+                        $row['product_id'],
+                        $row['quantity'],
+                        $movementType,
                         'stock_cleaning',
                         $cleaning->id,
-                        'Cleaning batch '.$batchNumber.' — curancet / byproduct received',
+                        'Cleaning batch '.$batchNumber.' — '.$label,
                         $userId
                     );
                 }

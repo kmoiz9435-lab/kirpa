@@ -24,6 +24,7 @@ class StoreSaleRequest extends FormRequest
                 }),
             ],
             'warehouse_id' => ['nullable', 'integer', 'exists:warehouses,id'],
+            'sale_order_id' => ['nullable', 'integer', 'exists:sale_orders,id'],
             'broker_id' => [
                 'nullable', 'integer',
                 Rule::exists('brokers', 'id')->where(function ($query) {

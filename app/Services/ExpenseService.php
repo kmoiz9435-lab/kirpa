@@ -154,11 +154,20 @@ class ExpenseService
     /** Cash-or-bank chart account. Prefer account name match to the selected cash account. */
     private function cashChartAccount(Expense $expense): ?ChartOfAccount
     {
-        $type = $expense->payment_method === Expense::METHOD_BANK ? '1100' : '1000';
-        $name = $expense->account?->account_name;
+        $name = trim((string) ($expense->account?->account_name ?? ''));
+        if ($name !== '') {
+            $byName = ChartOfAccount::query()
+                ->where('status', 'active')
+                ->whereRaw('LOWER(name) = ?', [mb_strtolower($name)])
+                ->first();
+            if ($byName) {
+                return $byName;
+            }
+        }
 
-        return ChartOfAccount::query()->where('status', 'active')->where(fn ($q) => $q->where('name', $name)->orWhere('code', $type))->first()
-            ?? ChartOfAccount::query()->where('code', $type)->where('status', 'active')->first();
+        $type = $expense->payment_method === Expense::METHOD_BANK ? '1100' : '1000';
+
+        return ChartOfAccount::query()->where('code', $type)->where('status', 'active')->first();
     }
 
     public function nextNumber(): string

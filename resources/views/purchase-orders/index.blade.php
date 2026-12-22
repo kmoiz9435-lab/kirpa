@@ -37,6 +37,7 @@
                 <select name="status" class="filter-input js-auto-submit">
                     <option value="">All statuses</option>
                     <option value="pending" @selected($status === 'pending')>Pending</option>
+                    <option value="partial" @selected($status === 'partial')>Partial</option>
                     <option value="converted" @selected($status === 'converted')>Converted</option>
                     <option value="cancelled" @selected($status === 'cancelled')>Cancelled</option>
                 </select>

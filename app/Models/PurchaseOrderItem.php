@@ -13,15 +13,22 @@ class PurchaseOrderItem extends Model
         'unit_id',
         'unit_name',
         'quantity',
+        'received_quantity',
         'unit_price',
         'total',
     ];
 
     protected $casts = [
         'quantity' => 'decimal:3',
+        'received_quantity' => 'decimal:3',
         'unit_price' => 'decimal:2',
         'total' => 'decimal:2',
     ];
+
+    public function remainingQuantity(): float
+    {
+        return max(0.0, round((float) $this->quantity - (float) $this->received_quantity, 3));
+    }
 
     public function order(): BelongsTo
     {

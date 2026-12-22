@@ -10,6 +10,7 @@ class PurchaseOrder extends Model
 {
     public const STATUS_PENDING = 'pending';
     public const STATUS_CONFIRMED = 'confirmed';
+    public const STATUS_PARTIAL = 'partial';
     public const STATUS_CONVERTED = 'converted';
     public const STATUS_CANCELLED = 'cancelled';
 
@@ -61,6 +62,11 @@ class PurchaseOrder extends Model
     public function purchase(): BelongsTo
     {
         return $this->belongsTo(Purchase::class);
+    }
+
+    public function purchases(): HasMany
+    {
+        return $this->hasMany(Purchase::class, 'purchase_order_id');
     }
 
     public function items(): HasMany

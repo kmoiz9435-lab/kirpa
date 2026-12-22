@@ -23,6 +23,7 @@ class Purchase extends Model
     protected $fillable = [
         'invoice_number',
         'party_id',
+        'purchase_order_id',
         'warehouse_id',
         'broker_id',
         'broker_commission_type',
@@ -80,6 +81,11 @@ class Purchase extends Model
     public function warehouse(): BelongsTo
     {
         return $this->belongsTo(Warehouse::class);
+    }
+
+    public function purchaseOrder(): BelongsTo
+    {
+        return $this->belongsTo(PurchaseOrder::class);
     }
 
     public function user(): BelongsTo

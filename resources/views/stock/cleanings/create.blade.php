@@ -116,43 +116,107 @@
                         </div>
 
                         <div class="form-field">
-                            <label for="cleaned_quantity" class="form-label">Cleaned Qty <span class="required">*</span></label>
-                            <input type="number" id="cleaned_quantity" name="cleaned_quantity"
-                                   class="form-control @error('cleaned_quantity') is-invalid @enderror"
-                                   value="{{ old('cleaned_quantity', $cleaning->cleaned_quantity ?? 0) }}" step="0.001" min="0" required inputmode="decimal">
+                            <span class="form-label">Total Child Output</span>
+                            <div class="form-control form-control-static" id="totalOutputDisplay">0.000</div>
                         </div>
 
-                        <div class="form-field">
-                            <label for="byproduct_product_id" class="form-label">Curancet / Chilka Product</label>
-                            @include('stock.cleanings._product-combo', [
-                                'name' => 'byproduct_product_id',
-                                'id' => 'byproduct_product_id',
-                                'products' => $products,
-                                'selectedId' => old('byproduct_product_id', $cleaning->byproduct_product_id),
-                                'placeholder' => 'Search curancet product...',
-                                'allowEmpty' => true,
-                                'emptyLabel' => 'None (no curancet)',
-                            ])
-                        </div>
-
-                        <div class="form-field">
-                            <label for="byproduct_quantity" class="form-label">Curancet / Chilka Qty</label>
-                            <input type="number" id="byproduct_quantity" name="byproduct_quantity"
-                                   class="form-control @error('byproduct_quantity') is-invalid @enderror"
-                                   value="{{ old('byproduct_quantity', $cleaning->byproduct_quantity ?? 0) }}" step="0.001" min="0" inputmode="decimal">
-                        </div>
-                    </div>
-
-                    <div class="cleaning-grid-3">
                         <div class="form-field">
                             <span class="form-label">Cleaning Wastage</span>
                             <div class="form-control form-control-static" id="wastageDisplay">0.000</div>
                             <p class="form-help" id="cleaningWarning" hidden style="color: #b91c1c;">Outputs exceed raw input.</p>
                         </div>
 
-                        <div class="form-field cleaning-span-2">
+                        <div class="form-field">
                             <label for="notes" class="form-label">Notes (optional)</label>
                             <input type="text" id="notes" name="notes" class="form-control" value="{{ old('notes', $cleaning->notes) }}" maxlength="1000" placeholder="Shift / machine / remarks...">
+                        </div>
+                    </div>
+
+                    <input type="hidden" id="cleaned_quantity" name="cleaned_quantity" value="{{ old('cleaned_quantity', $cleaning->cleaned_quantity ?? 0) }}">
+                    <input type="hidden" id="byproduct_quantity" name="byproduct_quantity" value="{{ old('byproduct_quantity', $cleaning->byproduct_quantity ?? 0) }}">
+
+                    @php
+                        $initialOutputs = old('outputs');
+                        if (! is_array($initialOutputs)) {
+                            if ($cleaning->relationLoaded('outputs') && $cleaning->outputs->isNotEmpty()) {
+                                $initialOutputs = $cleaning->outputs->map(fn ($o) => [
+                                    'product_id' => $o->product_id,
+                                    'output_type' => $o->output_type,
+                                    'quantity' => $o->quantity,
+                                ])->values()->all();
+                            } elseif ($cleaning->exists) {
+                                $initialOutputs = [];
+                                if ((float) $cleaning->cleaned_quantity > 0) {
+                                    $initialOutputs[] = [
+                                        'product_id' => $cleaning->cleaned_product_id ?: $cleaning->source_product_id,
+                                        'output_type' => 'cleaned',
+                                        'quantity' => $cleaning->cleaned_quantity,
+                                    ];
+                                }
+                                if ($cleaning->byproduct_product_id && (float) $cleaning->byproduct_quantity > 0) {
+                                    $initialOutputs[] = [
+                                        'product_id' => $cleaning->byproduct_product_id,
+                                        'output_type' => 'byproduct',
+                                        'quantity' => $cleaning->byproduct_quantity,
+                                    ];
+                                }
+                            }
+                        }
+                        if (empty($initialOutputs)) {
+                            $initialOutputs = [['product_id' => '', 'output_type' => 'cleaned', 'quantity' => '']];
+                        }
+                    @endphp
+
+                    <div style="margin-top: 14px; border: 1px solid #e2e8f0; border-radius: 10px; padding: 12px; background: #f8fafc;">
+                        <div style="display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px;">
+                            <div>
+                                <div style="font-weight: 600; font-size: 14px; color: #0f172a;">Child Output Products</div>
+                                <div style="font-size: 12px; color: #64748b;">Add one or more child products produced from the parent product (Cleaned, Dal, Curancet / Chilka). Each child product's stock will increase on completion.</div>
+                            </div>
+                            <button type="button" id="addOutputRowBtn" class="btn btn-secondary" style="white-space: nowrap;">+ Add Output Product</button>
+                        </div>
+
+                        <div class="table-responsive">
+                            <table class="data-table" id="outputsTable" style="margin: 0; background: #fff;">
+                                <thead>
+                                    <tr>
+                                        <th style="width: 46%;">Child Product <span class="required">*</span></th>
+                                        <th style="width: 24%;">Output Type</th>
+                                        <th style="width: 22%;">Quantity <span class="required">*</span></th>
+                                        <th style="width: 8%;"></th>
+                                    </tr>
+                                </thead>
+                                <tbody id="outputsTableBody">
+                                    @foreach ($initialOutputs as $idx => $outRow)
+                                        <tr class="output-row">
+                                            <td>
+                                                <select name="outputs[{{ $idx }}][product_id]" class="form-control output-product-select" required>
+                                                    <option value="">Select child product...</option>
+                                                    @foreach ($products as $p)
+                                                        <option value="{{ $p->id }}" @selected((string) ($outRow['product_id'] ?? '') === (string) $p->id)>
+                                                            {{ $p->product_name }} ({{ $p->item_code }}) — {{ $p->unit?->short_name ?? 'Unit' }}
+                                                        </option>
+                                                    @endforeach
+                                                </select>
+                                            </td>
+                                            <td>
+                                                <select name="outputs[{{ $idx }}][output_type]" class="form-control output-type-select">
+                                                    <option value="cleaned" @selected(($outRow['output_type'] ?? 'cleaned') === 'cleaned')>Cleaned</option>
+                                                    <option value="dal" @selected(($outRow['output_type'] ?? '') === 'dal')>Dal / Grade</option>
+                                                    <option value="byproduct" @selected(($outRow['output_type'] ?? '') === 'byproduct')>Curancet / Byproduct</option>
+                                                </select>
+                                            </td>
+                                            <td>
+                                                <input type="number" name="outputs[{{ $idx }}][quantity]" class="form-control output-qty-input"
+                                                       value="{{ $outRow['quantity'] ?? '' }}" step="0.001" min="0.001" required inputmode="decimal" placeholder="0.000">
+                                            </td>
+                                            <td class="text-right">
+                                                <button type="button" class="btn btn-secondary remove-output-row" title="Remove row" style="padding: 6px 10px;">&times;</button>
+                                            </td>
+                                        </tr>
+                                    @endforeach
+                                </tbody>
+                            </table>
                         </div>
                     </div>
                 </div>
@@ -477,8 +541,11 @@ document.addEventListener('DOMContentLoaded', function () {
     const inputQty = document.getElementById('input_quantity');
     const cleanedQty = document.getElementById('cleaned_quantity');
     const byproductQty = document.getElementById('byproduct_quantity');
+    const totalOutputDisplay = document.getElementById('totalOutputDisplay');
     const wastageDisplay = document.getElementById('wastageDisplay');
     const warning = document.getElementById('cleaningWarning');
+    const outputsBody = document.getElementById('outputsTableBody');
+    const addOutputRowBtn = document.getElementById('addOutputRowBtn');
 
     const hasMilling = document.getElementById('has_milling');
     const millingWrap = document.getElementById('millingFieldsWrap');
@@ -509,11 +576,72 @@ document.addEventListener('DOMContentLoaded', function () {
         availableDisplay.textContent = qty.toFixed(3) + unit;
     }
 
+    function reindexOutputRows() {
+        const rows = outputsBody ? outputsBody.querySelectorAll('.output-row') : [];
+        rows.forEach((row, idx) => {
+            const prodSel = row.querySelector('.output-product-select');
+            const typeSel = row.querySelector('.output-type-select');
+            const qtyInp = row.querySelector('.output-qty-input');
+            const rmBtn = row.querySelector('.remove-output-row');
+            if (prodSel) prodSel.name = `outputs[${idx}][product_id]`;
+            if (typeSel) typeSel.name = `outputs[${idx}][output_type]`;
+            if (qtyInp) qtyInp.name = `outputs[${idx}][quantity]`;
+            if (rmBtn) rmBtn.disabled = rows.length <= 1;
+        });
+    }
+
+    function bindOutputRow(row) {
+        row.querySelector('.output-type-select')?.addEventListener('change', recalcAll);
+        row.querySelector('.output-qty-input')?.addEventListener('input', recalcAll);
+        row.querySelector('.remove-output-row')?.addEventListener('click', function () {
+            const rows = outputsBody.querySelectorAll('.output-row');
+            if (rows.length <= 1) return;
+            row.remove();
+            reindexOutputRows();
+            recalcAll();
+        });
+    }
+
+    if (outputsBody) {
+        outputsBody.querySelectorAll('.output-row').forEach(bindOutputRow);
+        reindexOutputRows();
+    }
+
+    addOutputRowBtn?.addEventListener('click', function () {
+        const firstRow = outputsBody.querySelector('.output-row');
+        if (!firstRow) return;
+        const clone = firstRow.cloneNode(true);
+        const prodSel = clone.querySelector('.output-product-select');
+        const typeSel = clone.querySelector('.output-type-select');
+        const qtyInp = clone.querySelector('.output-qty-input');
+        if (prodSel) prodSel.value = '';
+        if (typeSel) typeSel.value = 'cleaned';
+        if (qtyInp) qtyInp.value = '';
+        outputsBody.appendChild(clone);
+        bindOutputRow(clone);
+        reindexOutputRows();
+        recalcAll();
+    });
+
     function recalcAll() {
         const inp = parseFloat(inputQty.value || '0') || 0;
-        const cln = parseFloat(cleanedQty.value || '0') || 0;
-        const byp = parseFloat(byproductQty.value || '0') || 0;
-        const diff = inp - cln - byp;
+        let cln = 0;
+        let byp = 0;
+        const rows = outputsBody ? outputsBody.querySelectorAll('.output-row') : [];
+        rows.forEach(row => {
+            const type = row.querySelector('.output-type-select')?.value || 'cleaned';
+            const qty = parseFloat(row.querySelector('.output-qty-input')?.value || '0') || 0;
+            if (type === 'byproduct') {
+                byp += qty;
+            } else {
+                cln += qty;
+            }
+        });
+        if (cleanedQty) cleanedQty.value = cln.toFixed(3);
+        if (byproductQty) byproductQty.value = byp.toFixed(3);
+        const totalOut = cln + byp;
+        if (totalOutputDisplay) totalOutputDisplay.textContent = totalOut.toFixed(3);
+        const diff = inp - totalOut;
 
         if (diff < -0.0001) {
             wastageDisplay.textContent = 'Invalid';

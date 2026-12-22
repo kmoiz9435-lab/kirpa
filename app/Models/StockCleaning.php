@@ -105,6 +105,11 @@ class StockCleaning extends Model
         return $this->belongsTo(User::class);
     }
 
+    public function outputs(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(StockCleaningOutput::class);
+    }
+
     public function isPending(): bool
     {
         return ($this->status ?? self::STATUS_PENDING) === self::STATUS_PENDING;

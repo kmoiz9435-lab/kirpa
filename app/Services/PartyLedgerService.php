@@ -43,12 +43,28 @@ class PartyLedgerService
                 ->first();
         }
 
+        $advancePaid = 0.0;
+        if (Schema::hasTable('purchase_payments')) {
+            $advancePaid = (float) DB::table('purchase_payments')
+                ->where('party_id', $party->id)
+                ->whereNull('purchase_id')
+                ->sum('amount');
+        }
+
+        $advanceReceived = 0.0;
+        if (Schema::hasTable('sale_payments')) {
+            $advanceReceived = (float) DB::table('sale_payments')
+                ->where('party_id', $party->id)
+                ->whereNull('sale_id')
+                ->sum('amount');
+        }
+
         $totalPurchases = (float) ($purchaseTotals->total_purchases ?? 0);
-        $totalPaid = (float) ($purchaseTotals->total_paid ?? 0);
+        $totalPaid = round((float) ($purchaseTotals->total_paid ?? 0) + $advancePaid, 2);
         $purchaseOutstanding = (float) ($purchaseTotals->outstanding ?? 0);
 
         $totalSales = (float) ($saleTotals->total_sales ?? 0);
-        $totalReceived = (float) ($saleTotals->total_received ?? 0);
+        $totalReceived = round((float) ($saleTotals->total_received ?? 0) + $advanceReceived, 2);
         $saleOutstanding = (float) ($saleTotals->outstanding ?? 0);
 
         return [
@@ -59,8 +75,8 @@ class PartyLedgerService
             'total_received' => $totalReceived,
             'total_paid' => $totalPaid,
             // Separate sides: sales only ever affect receivable.
-            'current_receivable' => round($openingReceivable + $saleOutstanding, 2),
-            'current_payable' => round($openingPayable + $purchaseOutstanding, 2),
+            'current_receivable' => round($openingReceivable + $saleOutstanding - $advanceReceived, 2),
+            'current_payable' => round($openingPayable + $purchaseOutstanding - $advancePaid, 2),
             'transactions_integrated' => ($totalPurchases + $totalPaid + $totalSales + $totalReceived) > 0,
         ];
     }

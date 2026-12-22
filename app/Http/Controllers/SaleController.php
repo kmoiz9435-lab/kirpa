@@ -9,6 +9,8 @@ use App\Models\CashAccount;
 use App\Models\Party;
 use App\Models\Product;
 use App\Models\Sale;
+use App\Models\SaleItem;
+use App\Models\SaleOrder;
 use App\Models\SalePayment;
 use App\Models\Warehouse;
 use App\Services\BrokerCommissionService;
@@ -64,27 +66,59 @@ class SaleController extends Controller
         ]);
     }
 
-    public function create(): View
+    public function create(Request $request): View
     {
         $this->authorize('create', Sale::class);
 
+        $sourceOrder = null;
+        $prefilledItems = collect();
+        $saleDefaults = [
+            'sale_date' => now()->toDateString(),
+            'invoice_number' => Sale::generateInvoiceNumber(),
+            'discount_type' => Sale::DISCOUNT_FIXED,
+            'discount_value' => 0,
+            'freight_charges' => 0,
+            'other_charges' => 0,
+            'paid_amount' => 0,
+            'status' => Sale::STATUS_CONFIRMED,
+        ];
+
+        if ($request->filled('sale_order_id')) {
+            $sourceOrder = SaleOrder::query()
+                ->with(['party', 'broker', 'items.product.unit'])
+                ->find($request->integer('sale_order_id'));
+
+            if ($sourceOrder && ! in_array($sourceOrder->status, [SaleOrder::STATUS_CANCELLED, SaleOrder::STATUS_CONVERTED], true)) {
+                $saleDefaults['party_id'] = $sourceOrder->party_id;
+                $saleDefaults['broker_id'] = $sourceOrder->broker_id;
+                $saleDefaults['sale_order_id'] = $sourceOrder->id;
+                $saleDefaults['notes'] = 'SO '.$sourceOrder->order_number.($sourceOrder->notes ? ' — '.$sourceOrder->notes : '');
+
+                $prefilledItems = $sourceOrder->items
+                    ->filter(fn ($oi) => $oi->remainingQuantity() > 0)
+                    ->map(fn ($oi) => new SaleItem([
+                        'product_id' => $oi->product_id,
+                        'unit_id' => $oi->unit_id,
+                        'unit_name' => $oi->unit_name,
+                        'quantity' => $oi->remainingQuantity(),
+                        'sale_price' => (float) $oi->unit_price,
+                        'discount' => 0,
+                    ]))
+                    ->values();
+            } else {
+                $sourceOrder = null;
+            }
+        }
+
         return view('sales.create', [
-            'sale' => new Sale([
-                'sale_date' => now()->toDateString(),
-                'invoice_number' => Sale::generateInvoiceNumber(),
-                'discount_type' => Sale::DISCOUNT_FIXED,
-                'discount_value' => 0,
-                'freight_charges' => 0,
-                'other_charges' => 0,
-                'paid_amount' => 0,
-                'status' => Sale::STATUS_CONFIRMED,
-            ]),
+            'sale' => new Sale($saleDefaults),
             'parties' => $this->customers(),
-            'brokers' => $this->brokers(),
+            'brokers' => $this->brokers($saleDefaults['broker_id'] ?? null),
             'products' => $this->products(),
             'warehouses' => Warehouse::query()->active()->orderByDesc('is_default')->orderBy('name')->get(),
             'defaultWarehouseId' => Warehouse::query()->where('is_default', true)->value('id'),
-            'items' => collect(),
+            'items' => $prefilledItems,
+            'sourceOrder' => $sourceOrder,
         ]);
     }
 
@@ -114,6 +148,7 @@ class SaleController extends Controller
             $sale = Sale::create([
                 'invoice_number' => Sale::generateInvoiceNumber(),
                 'party_id' => $validated['party_id'],
+                'sale_order_id' => $validated['sale_order_id'] ?? null,
                 'warehouse_id' => $validated['warehouse_id'] ?? Warehouse::query()->where('is_default', true)->value('id'),
                 'sale_date' => $validated['sale_date'],
                 'truck_no' => filled($validated['truck_no'] ?? null) ? trim((string) $validated['truck_no']) : null,
@@ -145,6 +180,10 @@ class SaleController extends Controller
             $this->stock->apply($sale->load('items'), $userId);
 
             $this->commissions->syncFromSale($sale->fresh('items'), $validated, $userId);
+
+            if (! empty($validated['sale_order_id'])) {
+                $this->syncSaleOrderDispatch((int) $validated['sale_order_id'], $sale);
+            }
 
             return $sale;
         });
@@ -285,6 +324,30 @@ class SaleController extends Controller
 
         return view('sales.print', [
             'sale' => $sale->load(['party', 'broker', 'items.product.unit']),
+        ]);
+    }
+
+    private function syncSaleOrderDispatch(int $orderId, Sale $sale): void
+    {
+        $order = SaleOrder::query()->with('items')->lockForUpdate()->find($orderId);
+        if (! $order || $order->status === SaleOrder::STATUS_CANCELLED) {
+            return;
+        }
+
+        foreach ($sale->items as $sItem) {
+            $orderItem = $order->items->firstWhere('product_id', $sItem->product_id);
+            if ($orderItem) {
+                $newDelivered = round((float) $orderItem->delivered_quantity + (float) $sItem->quantity, 3);
+                $orderItem->update(['delivered_quantity' => $newDelivered]);
+            }
+        }
+
+        $order->refresh();
+        $allDone = $order->items->every(fn ($oi) => (float) $oi->delivered_quantity + 0.0001 >= (float) $oi->quantity);
+
+        $order->update([
+            'status' => $allDone ? SaleOrder::STATUS_CONVERTED : SaleOrder::STATUS_PARTIAL,
+            'sale_id' => $sale->id,
         ]);
     }
 

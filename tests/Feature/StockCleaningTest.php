@@ -372,4 +372,42 @@ class StockCleaningTest extends TestCase
         $this->assertDatabaseCount('stock_cleanings', 0);
         $this->assertSame(10.0, (float) ProductStock::where('product_id', $raw->id)->value('quantity'));
     }
+
+    public function test_cleaning_can_produce_multiple_child_products_from_one_parent(): void
+    {
+        $parent = $this->makeProduct('Parent Raw Chana', 1000);
+        $childA = $this->makeProduct('Child Grade A', 0);
+        $childB = $this->makeProduct('Child Grade B', 50);
+        $childCurancet = $this->makeProduct('Child Curancet', 0);
+
+        $this->post(route('stock.cleanings.store'), [
+            'cleaning_date' => now()->toDateString(),
+            'source_product_id' => $parent->id,
+            'input_quantity' => 1000,
+            'outputs' => [
+                ['product_id' => $childA->id, 'output_type' => 'cleaned', 'quantity' => 500],
+                ['product_id' => $childB->id, 'output_type' => 'dal', 'quantity' => 300],
+                ['product_id' => $childCurancet->id, 'output_type' => 'byproduct', 'quantity' => 150],
+            ],
+            'save_mode' => 'complete',
+        ])->assertSessionHasNoErrors()->assertRedirect();
+
+        $cleaning = StockCleaning::firstOrFail();
+        $this->assertCount(3, $cleaning->outputs);
+        $this->assertSame(800.0, (float) $cleaning->cleaned_quantity);
+        $this->assertSame(150.0, (float) $cleaning->byproduct_quantity);
+        $this->assertSame(50.0, (float) $cleaning->wastage_quantity);
+
+        $this->assertSame(0.0, (float) ProductStock::where('product_id', $parent->id)->value('quantity'));
+        $this->assertSame(500.0, (float) ProductStock::where('product_id', $childA->id)->value('quantity'));
+        $this->assertSame(350.0, (float) ProductStock::where('product_id', $childB->id)->value('quantity'));
+        $this->assertSame(150.0, (float) ProductStock::where('product_id', $childCurancet->id)->value('quantity'));
+
+        $this->get(route('stock.cleanings.show', $cleaning))
+            ->assertOk()
+            ->assertSee('Child Output Products')
+            ->assertSee('Child Grade A')
+            ->assertSee('Child Grade B')
+            ->assertSee('Child Curancet');
+    }
 }

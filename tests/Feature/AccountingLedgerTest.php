@@ -489,4 +489,45 @@ class AccountingLedgerTest extends TestCase
             ->assertSee('Cash in Hand')
             ->assertSee('Sales Revenue');
     }
+
+    public function test_outgoing_payment_from_named_bank_reduces_its_trial_balance_account(): void
+    {
+        $this->post(route('accounting.chart.store'), [
+            'code' => '1130',
+            'name' => 'Meezan',
+            'account_category' => 'bank',
+            'opening_balance' => 100000,
+            'bank_name' => 'Meezan Bank',
+        ])->assertSessionHasNoErrors();
+
+        $meezanCash = CashAccount::where('account_name', 'Meezan')->firstOrFail();
+        $meezanChart = ChartOfAccount::where('name', 'Meezan')->firstOrFail();
+
+        $supplier = $this->party(Party::TYPE_SUPPLIER, 'Meezan Supplier', 0);
+        $purchase = $this->purchase($supplier, 40000, '2026-12-22');
+
+        $this->post(route('payments.outgoing.store'), [
+            'party_id' => $supplier->id,
+            'payment_date' => '2026-12-22',
+            'amount' => 25000,
+            'method' => 'bank_transfer',
+            'account_id' => $meezanCash->id,
+            'reference' => 'MEEZAN-01',
+            'allocations' => [$purchase->id => 25000],
+        ])->assertSessionHasNoErrors();
+
+        $trial = app(\App\Services\JournalService::class)->trialBalance();
+        $meezanRow = collect($trial['rows'])->firstWhere('code', $meezanChart->code);
+
+        $this->assertNotNull($meezanRow);
+        $this->assertSame(100000.0, $meezanRow['debit']);
+        $this->assertSame(25000.0, $meezanRow['credit']);
+        $this->assertSame(75000.0, $meezanRow['debit_balance']);
+        $this->assertTrue($trial['balanced']);
+
+        $this->get(route('accounting.trial-balance'))
+            ->assertOk()
+            ->assertSee('Meezan')
+            ->assertSee('75,000.00');
+    }
 }

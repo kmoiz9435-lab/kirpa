@@ -218,10 +218,19 @@ class BrokerAccountingService
 
     private function cashChartAccount(?CashAccount $account): ?ChartOfAccount
     {
+        $name = trim((string) ($account?->account_name ?? ''));
+        if ($name !== '') {
+            $byName = ChartOfAccount::query()
+                ->where('status', 'active')
+                ->whereRaw('LOWER(name) = ?', [mb_strtolower($name)])
+                ->first();
+            if ($byName) {
+                return $byName;
+            }
+        }
+
         $code = $account?->account_type === CashAccount::TYPE_BANK ? self::CODE_BANK : self::CODE_CASH;
 
-        return ChartOfAccount::query()->where('status', 'active')
-            ->where(fn ($query) => $query->where('name', $account?->account_name)->orWhere('code', $code))
-            ->first() ?? $this->account($code);
+        return $this->account($code);
     }
 }

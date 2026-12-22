@@ -107,6 +107,8 @@ class StockCleaningController extends Controller
             ->orderBy('product_name')
             ->get();
 
+        $cleaning->load('outputs.product.unit');
+
         return view('stock.cleanings.create', [
             'cleaning' => $cleaning,
             'products' => $products,
@@ -144,9 +146,13 @@ class StockCleaningController extends Controller
             'source_product_id' => ['required', 'integer', 'exists:products,id'],
             'input_quantity' => ['required', 'numeric', 'min:0.001'],
             'cleaned_product_id' => ['nullable', 'integer', 'exists:products,id'],
-            'cleaned_quantity' => ['required', 'numeric', 'min:0'],
+            'cleaned_quantity' => ['nullable', 'numeric', 'min:0'],
             'byproduct_product_id' => ['nullable', 'integer', 'exists:products,id'],
             'byproduct_quantity' => ['nullable', 'numeric', 'min:0'],
+            'outputs' => ['nullable', 'array'],
+            'outputs.*.product_id' => ['nullable', 'integer', 'exists:products,id'],
+            'outputs.*.output_type' => ['nullable', 'in:cleaned,byproduct,dal'],
+            'outputs.*.quantity' => ['nullable', 'numeric', 'min:0'],
             'has_milling' => ['nullable', 'boolean'],
             'milled_input_quantity' => ['nullable', 'numeric', 'min:0'],
             'dal_product_id' => ['nullable', 'integer', 'exists:products,id'],
@@ -172,6 +178,7 @@ class StockCleaningController extends Controller
             'dalProduct.unit',
             'dalByproductProduct.unit',
             'packedProduct.unit',
+            'outputs.product.unit',
             'user',
         ]);
 

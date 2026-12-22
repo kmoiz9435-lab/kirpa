@@ -36,6 +36,48 @@
         <x-admin.kpi-card label="Packing" :value="$cleaning->packing_mode === 'loose' ? 'All Loose' : $cleaning->bag_count.' Bags'" :note="$cleaning->packing_mode === 'loose' ? number_format((float) $cleaning->loose_quantity, 3).' loose' : number_format((float) $cleaning->bag_weight, 3).' KG/bag · Loose: '.number_format((float) $cleaning->loose_quantity, 3)" tone="sky" />
     </section>
 
+    @if ($cleaning->outputs->isNotEmpty())
+        <section class="card stock-card" aria-label="Child output products" style="margin-bottom: 16px;">
+            <div class="card-header">
+                <div class="card-header-text">
+                    <h2 class="card-title">Child Output Products</h2>
+                    <p class="card-subtitle">Multiple child products produced from {{ $cleaning->sourceProduct?->product_name ?? 'parent product' }}.</p>
+                </div>
+            </div>
+            <div class="table-responsive">
+                <table class="data-table stock-table">
+                    <thead>
+                        <tr>
+                            <th scope="col">#</th>
+                            <th scope="col">Child Product</th>
+                            <th scope="col">Output Type</th>
+                            <th scope="col" class="text-right">Quantity</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach ($cleaning->outputs as $idx => $out)
+                            <tr>
+                                <td>{{ $idx + 1 }}</td>
+                                <td>
+                                    <a href="{{ route('stock.products.show', $out->product_id) }}" class="record-name">
+                                        {{ $out->product?->product_name ?? '—' }}
+                                    </a>
+                                    <span class="text-muted" style="font-size: 12px;">{{ $out->product?->item_code }}</span>
+                                </td>
+                                <td>
+                                    <span class="type-badge type-badge--{{ $out->output_type === 'byproduct' ? 'out' : 'in' }}">
+                                        {{ ucfirst($out->output_type) }}
+                                    </span>
+                                </td>
+                                <td class="text-right numeric">{{ number_format((float) $out->quantity, 3) }} {{ $out->product?->unit?->short_name ?? '' }}</td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    @endif
+
     <section class="card stock-card" aria-label="Batch stock movements">
         <div class="card-header">
             <div class="card-header-text">

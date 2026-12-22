@@ -96,6 +96,49 @@
     <script type="application/json" id="brokerCatalogData">@json($brokerCatalogData)</script>
     <script type="application/json" id="productCatalogData">@json($productCatalogData)</script>
 
+    @if (! empty($sourceOrder))
+        <input type="hidden" name="sale_order_id" value="{{ $sourceOrder->id }}">
+        <section class="card" style="margin-bottom: 14px; border-color: #93c5fd; background: #eff6ff;">
+            <div class="card-body card-body--compact" style="display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap;">
+                <div>
+                    <strong style="color: #1e40af;">Dispatching Sale Order {{ $sourceOrder->order_number }}</strong>
+                    <div style="font-size: 0.82rem; color: #334155;">
+                        Choose <strong>Fully Dispatched</strong> (all remaining qty) or <strong>Partially Dispatched</strong> (reduce item qty below; remaining qty stays pending on the order).
+                    </div>
+                </div>
+                <div style="display: flex; align-items: center; gap: 12px;">
+                    <label style="display: inline-flex; align-items: center; gap: 6px; font-size: 0.84rem; font-weight: 600; cursor: pointer;">
+                        <input type="radio" name="so_dispatch_mode" value="full" checked class="js-so-mode">
+                        <span>Fully Dispatched</span>
+                    </label>
+                    <label style="display: inline-flex; align-items: center; gap: 6px; font-size: 0.84rem; font-weight: 600; cursor: pointer;">
+                        <input type="radio" name="so_dispatch_mode" value="partial" class="js-so-mode">
+                        <span>Partially Dispatched</span>
+                    </label>
+                </div>
+            </div>
+        </section>
+        <script>
+            document.addEventListener('DOMContentLoaded', function () {
+                const qtyInputs = Array.from(document.querySelectorAll('#itemRows .js-qty'));
+                const fullValues = qtyInputs.map(el => el.value);
+                document.querySelectorAll('.js-so-mode').forEach(radio => {
+                    radio.addEventListener('change', function () {
+                        if (this.value === 'full') {
+                            qtyInputs.forEach((el, i) => {
+                                el.value = fullValues[i];
+                                el.dispatchEvent(new Event('input', { bubbles: true }));
+                            });
+                        } else if (qtyInputs[0]) {
+                            qtyInputs[0].focus();
+                            qtyInputs[0].select();
+                        }
+                    });
+                });
+            });
+        </script>
+    @endif
+
     <div class="invoice-form-stack">
         <section class="card" aria-label="Sale header">
             <div class="card-body card-body--compact">

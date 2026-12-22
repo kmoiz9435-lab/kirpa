@@ -9,6 +9,8 @@ use App\Models\CashAccount;
 use App\Models\Party;
 use App\Models\Product;
 use App\Models\Purchase;
+use App\Models\PurchaseItem;
+use App\Models\PurchaseOrder;
 use App\Models\PurchasePayment;
 use App\Models\Warehouse;
 use App\Services\BrokerCommissionService;
@@ -64,27 +66,59 @@ class PurchaseController extends Controller
         ]);
     }
 
-    public function create(): View
+    public function create(Request $request): View
     {
         $this->authorize('create', Purchase::class);
 
+        $sourceOrder = null;
+        $prefilledItems = collect();
+        $purchaseDefaults = [
+            'purchase_date' => now()->toDateString(),
+            'invoice_number' => Purchase::generateInvoiceNumber(),
+            'discount_type' => Purchase::DISCOUNT_FIXED,
+            'discount_value' => 0,
+            'freight_charges' => 0,
+            'other_charges' => 0,
+            'paid_amount' => 0,
+            'status' => Purchase::STATUS_CONFIRMED,
+        ];
+
+        if ($request->filled('purchase_order_id')) {
+            $sourceOrder = PurchaseOrder::query()
+                ->with(['party', 'broker', 'items.product.unit'])
+                ->find($request->integer('purchase_order_id'));
+
+            if ($sourceOrder && ! in_array($sourceOrder->status, [PurchaseOrder::STATUS_CANCELLED, PurchaseOrder::STATUS_CONVERTED], true)) {
+                $purchaseDefaults['party_id'] = $sourceOrder->party_id;
+                $purchaseDefaults['broker_id'] = $sourceOrder->broker_id;
+                $purchaseDefaults['purchase_order_id'] = $sourceOrder->id;
+                $purchaseDefaults['notes'] = 'PO '.$sourceOrder->order_number.($sourceOrder->notes ? ' — '.$sourceOrder->notes : '');
+
+                $prefilledItems = $sourceOrder->items
+                    ->filter(fn ($oi) => $oi->remainingQuantity() > 0)
+                    ->map(fn ($oi) => new PurchaseItem([
+                        'product_id' => $oi->product_id,
+                        'unit_id' => $oi->unit_id,
+                        'unit_name' => $oi->unit_name,
+                        'quantity' => $oi->remainingQuantity(),
+                        'purchase_price' => (float) $oi->unit_price,
+                        'discount' => 0,
+                    ]))
+                    ->values();
+            } else {
+                $sourceOrder = null;
+            }
+        }
+
         return view('purchases.create', [
-            'purchase' => new Purchase([
-                'purchase_date' => now()->toDateString(),
-                'invoice_number' => Purchase::generateInvoiceNumber(),
-                'discount_type' => Purchase::DISCOUNT_FIXED,
-                'discount_value' => 0,
-                'freight_charges' => 0,
-                'other_charges' => 0,
-                'paid_amount' => 0,
-                'status' => Purchase::STATUS_CONFIRMED,
-            ]),
+            'purchase' => new Purchase($purchaseDefaults),
             'parties' => $this->suppliers(),
-            'brokers' => $this->brokers(),
+            'brokers' => $this->brokers($purchaseDefaults['broker_id'] ?? null),
             'products' => $this->products(),
             'warehouses' => Warehouse::query()->active()->orderByDesc('is_default')->orderBy('name')->get(),
             'defaultWarehouseId' => Warehouse::query()->where('is_default', true)->value('id'),
-            'items' => collect(),
+            'items' => $prefilledItems,
+            'sourceOrder' => $sourceOrder,
         ]);
     }
 
@@ -112,6 +146,7 @@ class PurchaseController extends Controller
             $purchase = Purchase::create([
                 'invoice_number' => Purchase::generateInvoiceNumber(),
                 'party_id' => $validated['party_id'],
+                'purchase_order_id' => $validated['purchase_order_id'] ?? null,
                 'warehouse_id' => $validated['warehouse_id'] ?? Warehouse::query()->where('is_default', true)->value('id'),
                 'purchase_date' => $validated['purchase_date'],
                 'truck_no' => filled($validated['truck_no'] ?? null) ? trim((string) $validated['truck_no']) : null,
@@ -144,6 +179,10 @@ class PurchaseController extends Controller
             $this->stock->apply($purchase->load('items'), $userId);
 
             $this->commissions->syncFromPurchase($purchase->fresh('items'), $validated, $userId);
+
+            if (! empty($validated['purchase_order_id'])) {
+                $this->syncPurchaseOrderReceiving((int) $validated['purchase_order_id'], $purchase);
+            }
 
             return $purchase;
         });
@@ -288,6 +327,30 @@ class PurchaseController extends Controller
 
         return view('purchases.print', [
             'purchase' => $purchase->load(['party', 'broker', 'items.product.unit']),
+        ]);
+    }
+
+    private function syncPurchaseOrderReceiving(int $orderId, Purchase $purchase): void
+    {
+        $order = PurchaseOrder::query()->with('items')->lockForUpdate()->find($orderId);
+        if (! $order || $order->status === PurchaseOrder::STATUS_CANCELLED) {
+            return;
+        }
+
+        foreach ($purchase->items as $pItem) {
+            $orderItem = $order->items->firstWhere('product_id', $pItem->product_id);
+            if ($orderItem) {
+                $newReceived = round((float) $orderItem->received_quantity + (float) $pItem->quantity, 3);
+                $orderItem->update(['received_quantity' => $newReceived]);
+            }
+        }
+
+        $order->refresh();
+        $allDone = $order->items->every(fn ($oi) => (float) $oi->received_quantity + 0.0001 >= (float) $oi->quantity);
+
+        $order->update([
+            'status' => $allDone ? PurchaseOrder::STATUS_CONVERTED : PurchaseOrder::STATUS_PARTIAL,
+            'purchase_id' => $purchase->id,
         ]);
     }
 

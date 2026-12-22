@@ -801,14 +801,20 @@ class ReportingService
 
         $saleDue = (float) Sale::query()->where('status', Sale::STATUS_CONFIRMED)->sum('due_amount');
         $purchaseDue = (float) Purchase::query()->where('status', Purchase::STATUS_CONFIRMED)->sum('due_amount');
+        $advanceReceived = Schema::hasTable('sale_payments')
+            ? (float) SalePayment::query()->whereNull('sale_id')->sum('amount')
+            : 0.0;
+        $advancePaid = Schema::hasTable('purchase_payments')
+            ? (float) PurchasePayment::query()->whereNull('purchase_id')->sum('amount')
+            : 0.0;
 
         // ledger adjustments
         $adjustments = DB::table('ledger_adjustments')
             ->selectRaw('book, SUM(CASE WHEN direction = \'increase\' THEN amount ELSE -amount END) AS delta')
             ->groupBy('book')->pluck('delta', 'book');
 
-        $receivable = round($openingReceivable + $saleDue + (float) ($adjustments['receivable'] ?? 0), 2);
-        $payable = round($openingPayable + $purchaseDue + (float) ($adjustments['payable'] ?? 0), 2);
+        $receivable = round($openingReceivable + $saleDue + (float) ($adjustments['receivable'] ?? 0) - $advanceReceived, 2);
+        $payable = round($openingPayable + $purchaseDue + (float) ($adjustments['payable'] ?? 0) - $advancePaid, 2);
 
         return [
             'total_receivables' => $receivable,
@@ -830,16 +836,26 @@ class ReportingService
             ->selectRaw('party_id, COALESCE(SUM(due_amount),0) due')->groupBy('party_id')->pluck('due', 'party_id');
         $purchaseDue = Purchase::query()->where('status', Purchase::STATUS_CONFIRMED)
             ->selectRaw('party_id, COALESCE(SUM(due_amount),0) due')->groupBy('party_id')->pluck('due', 'party_id');
+        $advanceReceivedByParty = Schema::hasTable('sale_payments')
+            ? SalePayment::query()->whereNull('sale_id')
+                ->selectRaw('party_id, COALESCE(SUM(amount),0) received')->groupBy('party_id')->pluck('received', 'party_id')
+            : collect();
+        $advancePaidByParty = Schema::hasTable('purchase_payments')
+            ? PurchasePayment::query()->whereNull('purchase_id')
+                ->selectRaw('party_id, COALESCE(SUM(amount),0) paid')->groupBy('party_id')->pluck('paid', 'party_id')
+            : collect();
         $adj = DB::table('ledger_adjustments')
             ->selectRaw('party_id, book, SUM(CASE WHEN direction = \'increase\' THEN amount ELSE -amount END) delta')
             ->groupBy('party_id', 'book')->get()->groupBy('party_id');
 
-        $rows = $parties->map(function (Party $p) use ($salesDue, $purchaseDue, $adj) {
+        $rows = $parties->map(function (Party $p) use ($salesDue, $purchaseDue, $advanceReceivedByParty, $advancePaidByParty, $adj) {
             $partyAdj = $adj[$p->id] ?? collect();
             $adjRec = (float) (optional($partyAdj->firstWhere('book', 'receivable'))->delta ?? 0);
             $adjPay = (float) (optional($partyAdj->firstWhere('book', 'payable'))->delta ?? 0);
-            $receivable = round((float) $p->opening_receivable + (float) ($salesDue[$p->id] ?? 0) + $adjRec, 2);
-            $payable = round((float) $p->opening_payable + (float) ($purchaseDue[$p->id] ?? 0) + $adjPay, 2);
+            $advanceReceived = (float) ($advanceReceivedByParty[$p->id] ?? 0);
+            $advancePaid = (float) ($advancePaidByParty[$p->id] ?? 0);
+            $receivable = round((float) $p->opening_receivable + (float) ($salesDue[$p->id] ?? 0) + $adjRec - $advanceReceived, 2);
+            $payable = round((float) $p->opening_payable + (float) ($purchaseDue[$p->id] ?? 0) + $adjPay - $advancePaid, 2);
 
             return [
                 'party_code' => $p->party_code,

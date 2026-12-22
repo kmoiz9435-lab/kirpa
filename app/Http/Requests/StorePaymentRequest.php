@@ -31,15 +31,25 @@ class StorePaymentRequest extends FormRequest
             ],
             'reference' => ['nullable', 'string', 'max:80'],
             'notes' => ['nullable', 'string', 'max:1000'],
-            'allocations' => ['required', 'array', 'min:1'],
-            'allocations.*' => ['numeric', 'min:0.01', 'max:9999999999.99'],
+            'is_advance' => ['nullable', 'boolean'],
+            'allocations' => [Rule::requiredIf(fn () => ! $this->boolean('is_advance')), 'nullable', 'array'],
+            'allocations.*' => ['nullable', 'numeric', 'min:0', 'max:9999999999.99'],
         ];
     }
 
     public function after(): array
     {
         return [function (Validator $validator) {
+            if ($this->boolean('is_advance')) {
+                return;
+            }
+
             $total = collect($this->input('allocations', []))->sum(fn ($value) => (float) $value);
+
+            if ($total <= 0) {
+                $validator->errors()->add('allocations', 'Select at least one outstanding invoice or check Advance Payment.');
+                return;
+            }
 
             if (abs($total - (float) $this->input('amount', 0)) > 0.01) {
                 $validator->errors()->add('allocations', 'Allocated amounts must equal the amount paid.');

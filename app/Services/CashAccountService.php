@@ -52,12 +52,18 @@ class CashAccountService
     /** Payments belonging to cancelled invoices are reversed and must not move cash. */
     private function activeReceipts()
     {
-        return SalePayment::query()->whereHas('sale', fn ($query) => $query->where('status', 'confirmed'));
+        return SalePayment::query()->where(function ($q) {
+            $q->whereNull('sale_id')
+                ->orWhereHas('sale', fn ($query) => $query->where('status', 'confirmed'));
+        });
     }
 
     private function activePayments()
     {
-        return PurchasePayment::query()->whereHas('purchase', fn ($query) => $query->where('status', 'confirmed'));
+        return PurchasePayment::query()->where(function ($q) {
+            $q->whereNull('purchase_id')
+                ->orWhereHas('purchase', fn ($query) => $query->where('status', 'confirmed'));
+        });
     }
 
     public function assertCanDebit(CashAccount $account, float $amount): void

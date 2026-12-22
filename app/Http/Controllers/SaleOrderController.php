@@ -30,7 +30,7 @@ class SaleOrderController extends Controller
         $this->authorize('viewAny', Sale::class);
 
         $search = trim((string) $request->input('search', ''));
-        $status = in_array($request->input('status'), ['pending', 'confirmed', 'converted', 'cancelled'], true)
+        $status = in_array($request->input('status'), ['pending', 'confirmed', 'partial', 'converted', 'cancelled'], true)
             ? $request->input('status')
             : null;
 
@@ -142,9 +142,9 @@ class SaleOrderController extends Controller
 
     public function show(SaleOrder $saleOrder): View
     {
-        $this->authorize('view', Sale::class);
+        $this->authorize('viewAny', Sale::class);
 
-        $saleOrder->load(['party', 'broker', 'items.product.unit', 'sale', 'user']);
+        $saleOrder->load(['party', 'broker', 'items.product.unit', 'sale', 'sales', 'user']);
 
         return view('sale-orders.show', [
             'order' => $saleOrder,
@@ -176,61 +176,6 @@ class SaleOrderController extends Controller
             return back()->with('error', 'Cancelled order cannot be converted to Sale.');
         }
 
-        $saleOrder->load('items');
-
-        $rawItems = $saleOrder->items->map(fn ($i) => [
-            'product_id' => $i->product_id,
-            'unit_id' => $i->unit_id,
-            'quantity' => (float) $i->quantity,
-            'sale_price' => (float) $i->unit_price,
-            'discount' => 0,
-        ])->all();
-
-        $calculated = $this->calculator->calculate(
-            $rawItems,
-            $saleOrder->discount_type,
-            (float) $saleOrder->discount_value,
-            0
-        );
-
-        $userId = $request->user()?->id;
-
-        $sale = DB::transaction(function () use ($saleOrder, $calculated, $userId) {
-            $this->stock->assertStockAvailable(collect($calculated['items']));
-
-            $sale = Sale::create([
-                'invoice_number' => Sale::generateInvoiceNumber(),
-                'party_id' => $saleOrder->party_id,
-                'broker_id' => $saleOrder->broker_id,
-                'sale_date' => now()->toDateString(),
-                'subtotal' => $calculated['subtotal'],
-                'discount_type' => $calculated['discount_type'],
-                'discount_value' => $calculated['discount_value'],
-                'discount_amount' => $calculated['discount_amount'],
-                'freight_charges' => 0,
-                'other_charges' => 0,
-                'grand_total' => $calculated['grand_total'],
-                'paid_amount' => 0,
-                'due_amount' => $calculated['grand_total'],
-                'payment_status' => Sale::PAYMENT_UNPAID,
-                'status' => Sale::STATUS_CONFIRMED,
-                'notes' => 'Converted from SO '.$saleOrder->order_number.($saleOrder->notes ? ' — '.$saleOrder->notes : ''),
-                'user_id' => $userId,
-            ]);
-
-            $sale->items()->createMany($calculated['items']);
-            $this->stock->apply($sale->load('items'), $userId);
-
-            $saleOrder->update([
-                'status' => SaleOrder::STATUS_CONVERTED,
-                'sale_id' => $sale->id,
-            ]);
-
-            return $sale;
-        });
-
-        return redirect()
-            ->route('sales.show', $sale)
-            ->with('success', 'Sale Order '.$saleOrder->order_number.' converted to Sale '.$sale->invoice_number.'.');
+        return redirect()->route('sales.create', ['sale_order_id' => $saleOrder->id]);
     }
 }

@@ -10,6 +10,7 @@ class SaleOrder extends Model
 {
     public const STATUS_PENDING = 'pending';
     public const STATUS_CONFIRMED = 'confirmed';
+    public const STATUS_PARTIAL = 'partial';
     public const STATUS_CONVERTED = 'converted';
     public const STATUS_CANCELLED = 'cancelled';
 
@@ -61,6 +62,11 @@ class SaleOrder extends Model
     public function sale(): BelongsTo
     {
         return $this->belongsTo(Sale::class);
+    }
+
+    public function sales(): HasMany
+    {
+        return $this->hasMany(Sale::class, 'sale_order_id');
     }
 
     public function items(): HasMany

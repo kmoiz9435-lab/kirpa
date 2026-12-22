@@ -94,6 +94,14 @@
                                         @error('reference') <p class="form-error">{{ $message }}</p> @enderror
                                     </div>
 
+                                    <div class="form-field">
+                                        <span class="form-label">Payment mode</span>
+                                        <label style="display: flex; align-items: center; gap: 8px; padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 8px; background: #f8fafc; cursor: pointer;">
+                                            <input type="checkbox" name="is_advance" id="is_advance" value="1" class="js-advance-toggle" @checked(old('is_advance'))>
+                                            <span style="font-size: 13px; font-weight: 500; color: #0f172a;">Advance Payment (Without Bill)</span>
+                                        </label>
+                                    </div>
+
                                     <div class="form-field form-field--wide">
                                         <label for="notes" class="form-label">Notes</label>
                                         <textarea id="notes" name="notes" rows="2" maxlength="1000" class="form-control @error('notes') is-invalid @enderror">{{ old('notes') }}</textarea>
@@ -103,7 +111,7 @@
                             </div>
                         </section>
 
-                        <section class="card" aria-label="Outstanding invoices">
+                        <section class="card js-allocations-card" aria-label="Outstanding invoices">
                             <div class="card-header">
                                 <div class="card-header-text">
                                     <h2 class="card-title">Outstanding Purchase Invoices</h2>

@@ -20,10 +20,16 @@
     if (form) {
         var partySelect = form.querySelector('.js-party-select');
         var amountInput = form.querySelector('.js-amount');
+        var advanceToggle = form.querySelector('.js-advance-toggle');
+        var allocationsCard = form.querySelector('.js-allocations-card');
         var rows = Array.from(form.querySelectorAll('.js-allocation-row'));
         var amountEl = document.getElementById('receiptAmount');
         var allocatedEl = document.getElementById('allocatedTotal');
         var remainingEl = document.getElementById('remainingTotal');
+
+        function isAdvance() {
+            return Boolean(advanceToggle && advanceToggle.checked);
+        }
 
         function money(value) {
             return Number(value || 0).toFixed(2);
@@ -31,6 +37,19 @@
 
         function recalculate() {
             var amount = Number(amountInput && amountInput.value ? amountInput.value : 0);
+            var advance = isAdvance();
+            if (allocationsCard) {
+                allocationsCard.hidden = advance;
+            }
+
+            if (advance) {
+                if (amountEl) amountEl.textContent = money(amount);
+                if (allocatedEl) allocatedEl.textContent = money(amount) + ' (Advance)';
+                if (remainingEl) remainingEl.textContent = '0.00';
+                if (amountInput) amountInput.classList.remove('is-invalid');
+                return;
+            }
+
             var allocated = rows.reduce(function (total, row) {
                 var check = row.querySelector('.js-allocate-check');
                 var input = row.querySelector('.js-allocation-input');
@@ -61,6 +80,19 @@
 
         if (partySelect) partySelect.addEventListener('change', filterRows);
         if (amountInput) amountInput.addEventListener('input', recalculate);
+        if (advanceToggle) {
+            advanceToggle.addEventListener('change', function () {
+                if (isAdvance()) {
+                    rows.forEach(function (row) {
+                        var check = row.querySelector('.js-allocate-check');
+                        var input = row.querySelector('.js-allocation-input');
+                        if (check) check.checked = false;
+                        if (input) { input.value = 0; input.disabled = true; }
+                    });
+                }
+                recalculate();
+            });
+        }
 
         rows.forEach(function (row) {
             var check = row.querySelector('.js-allocate-check');
@@ -87,16 +119,18 @@
 
         form.addEventListener('submit', function (event) {
             var amount = Number(amountInput && amountInput.value ? amountInput.value : 0);
-            var allocated = rows.reduce(function (total, row) {
-                var check = row.querySelector('.js-allocate-check');
-                var input = row.querySelector('.js-allocation-input');
-                return total + (check && check.checked && input ? Number(input.value || 0) : 0);
-            }, 0);
+            if (!isAdvance()) {
+                var allocated = rows.reduce(function (total, row) {
+                    var check = row.querySelector('.js-allocate-check');
+                    var input = row.querySelector('.js-allocation-input');
+                    return total + (check && check.checked && input ? Number(input.value || 0) : 0);
+                }, 0);
 
-            if (Math.abs(allocated - amount) > 0.01) {
-                event.preventDefault();
-                notify('Allocated amounts must equal the payment amount.', 'error');
-                return;
+                if (Math.abs(allocated - amount) > 0.01) {
+                    event.preventDefault();
+                    notify('Allocated amounts must equal the payment amount.', 'error');
+                    return;
+                }
             }
 
             var button = form.querySelector('.js-submit-btn');

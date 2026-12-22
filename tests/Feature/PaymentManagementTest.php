@@ -373,4 +373,76 @@ class PaymentManagementTest extends TestCase
         $this->assertStringContainsString('@media (max-width: 575px)', $css);
         $this->assertStringContainsString('.payment-table', $css);
     }
+
+    public function test_advance_supplier_payment_can_be_recorded_without_any_bill(): void
+    {
+        $supplier = $this->party(Party::TYPE_SUPPLIER, 'Advance Supplier', 0, 500);
+        $bank = CashAccount::create([
+            'account_name' => 'Advance Bank',
+            'account_type' => 'bank',
+            'opening_balance' => 1000,
+            'status' => 'active',
+        ]);
+
+        $this->post(route('payments.outgoing.store'), [
+            'party_id' => $supplier->id,
+            'payment_date' => '2026-12-22',
+            'amount' => 300,
+            'method' => 'bank_transfer',
+            'account_id' => $bank->id,
+            'reference' => 'ADV-001',
+            'is_advance' => 1,
+        ])->assertRedirect(route('payments.history'))
+            ->assertSessionHas('success');
+
+        $payment = \App\Models\PurchasePayment::latest('id')->firstOrFail();
+        $this->assertNull($payment->purchase_id);
+        $this->assertSame('300.00', (string) $payment->amount);
+        $this->assertSame(700.0, app(CashAccountService::class)->balance($bank));
+
+        $summary = app(PartyLedgerService::class)->summary($supplier->fresh());
+        $this->assertSame(300.0, $summary['total_paid']);
+        $this->assertSame(200.0, $summary['current_payable']);
+
+        $this->get(route('reports.show', 'party-outstanding'))
+            ->assertOk()
+            ->assertSee('Advance Supplier')
+            ->assertSee('200.00');
+    }
+
+    public function test_advance_customer_receipt_can_be_recorded_without_any_bill(): void
+    {
+        $customer = $this->party(Party::TYPE_CUSTOMER, 'Advance Customer', 600);
+        $bank = CashAccount::create([
+            'account_name' => 'Receipt Bank',
+            'account_type' => 'bank',
+            'opening_balance' => 1000,
+            'status' => 'active',
+        ]);
+
+        $this->post(route('payments.receipts.store'), [
+            'party_id' => $customer->id,
+            'payment_date' => '2026-12-22',
+            'amount' => 250,
+            'method' => 'bank_transfer',
+            'account_id' => $bank->id,
+            'reference' => 'ADV-RCP-01',
+            'is_advance' => 1,
+        ])->assertRedirect(route('payments.history'))
+            ->assertSessionHas('success');
+
+        $receipt = \App\Models\SalePayment::latest('id')->firstOrFail();
+        $this->assertNull($receipt->sale_id);
+        $this->assertSame('250.00', (string) $receipt->amount);
+        $this->assertSame(1250.0, app(CashAccountService::class)->balance($bank));
+
+        $summary = app(PartyLedgerService::class)->summary($customer->fresh());
+        $this->assertSame(250.0, $summary['total_received']);
+        $this->assertSame(350.0, $summary['current_receivable']);
+
+        $this->get(route('reports.show', 'party-outstanding'))
+            ->assertOk()
+            ->assertSee('Advance Customer')
+            ->assertSee('350.00');
+    }
 }
