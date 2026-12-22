@@ -45,15 +45,43 @@
         @if ($showParty ?? in_array($group ?? '', ['Sales', 'Purchases', 'Party', 'Cash'], true))
             @php
                 $partyOptions = $partyOptions ?? (in_array($group ?? '', ['Sales'], true) ? ($customers ?? []) : (in_array($group ?? '', ['Purchases'], true) ? ($suppliers ?? []) : ($parties ?? [])));
+                $selectedPartyId = (string) ($filters['party_id'] ?? '');
+                $selectedPartyObj = $selectedPartyId !== '' ? collect($partyOptions)->first(fn ($p) => (string) $p->id === $selectedPartyId) : null;
+                $selectedPartyLabel = $selectedPartyObj
+                    ? ($selectedPartyObj->party_name . ($selectedPartyObj->party_code ? ' (' . $selectedPartyObj->party_code . ')' : ''))
+                    : '';
             @endphp
-            <div class="field">
-                <label class="field-label" for="party_id">Party</label>
-                <select name="party_id" id="party_id" class="field-input">
-                    <option value="">All parties</option>
-                    @foreach ($partyOptions as $opt)
-                        <option value="{{ $opt->id }}" @selected((string) ($filters['party_id'] ?? '') === (string) $opt->id)>{{ $opt->party_name }}@if ($opt->party_code) ({{ $opt->party_code }})@endif</option>
-                    @endforeach
-                </select>
+            <div class="field field-party">
+                <label class="field-label" for="partyFilterSearch">Party</label>
+                <div class="report-combo" data-report-party-combo>
+                    <input type="hidden" name="party_id" id="party_id" class="js-rp-value" value="{{ $selectedPartyId }}">
+                    <div class="report-combo-wrap">
+                        <input type="search"
+                               id="partyFilterSearch"
+                               class="field-input report-combo-input js-rp-search"
+                               value="{{ $selectedPartyLabel }}"
+                               placeholder="Search party (All parties)..."
+                               autocomplete="off">
+                        <button type="button" class="report-combo-btn js-rp-toggle" aria-label="Search parties" title="Search parties">
+                            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <circle cx="11" cy="11" r="8" />
+                                <line x1="21" y1="21" x2="16.65" y2="16.65" />
+                            </svg>
+                        </button>
+                    </div>
+                    <div class="report-combo-list js-rp-list" hidden role="listbox">
+                        <button type="button" class="report-combo-opt js-rp-opt {{ $selectedPartyId === '' ? 'is-selected' : '' }}" data-id="" data-label="" data-search="all parties">All parties</button>
+                        @foreach ($partyOptions as $opt)
+                            @php $optLabel = $opt->party_name . ($opt->party_code ? ' (' . $opt->party_code . ')' : ''); @endphp
+                            <button type="button"
+                                    class="report-combo-opt js-rp-opt {{ $selectedPartyId === (string) $opt->id ? 'is-selected' : '' }}"
+                                    data-id="{{ $opt->id }}"
+                                    data-label="{{ $optLabel }}"
+                                    data-search="{{ strtolower($optLabel) }}">{{ $optLabel }}</button>
+                        @endforeach
+                        <div class="report-combo-empty js-rp-empty" hidden>No matching party found.</div>
+                    </div>
+                </div>
             </div>
         @endif
 
@@ -163,3 +191,77 @@
         @endif
     </p>
 </form>
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    document.querySelectorAll('[data-report-party-combo]').forEach(function (combo) {
+        const valInput = combo.querySelector('.js-rp-value');
+        const searchInput = combo.querySelector('.js-rp-search');
+        const toggleBtn = combo.querySelector('.js-rp-toggle');
+        const list = combo.querySelector('.js-rp-list');
+        const opts = Array.from(combo.querySelectorAll('.js-rp-opt'));
+        const emptyMsg = combo.querySelector('.js-rp-empty');
+        let activeIdx = -1;
+
+        function visibleOpts() { return opts.filter(o => !o.hidden); }
+
+        function highlight(idx) {
+            const vis = visibleOpts();
+            opts.forEach(o => o.classList.remove('is-active'));
+            if (!vis.length) { activeIdx = -1; return; }
+            activeIdx = Math.max(0, Math.min(vis.length - 1, idx));
+            vis[activeIdx].classList.add('is-active');
+            vis[activeIdx].scrollIntoView({ block: 'nearest' });
+        }
+
+        function filter(q) {
+            const term = (q || '').trim().toLowerCase();
+            let count = 0;
+            opts.forEach(o => {
+                const match = !term || (o.dataset.search || '').includes(term);
+                o.hidden = !match;
+                if (match) count++;
+            });
+            if (emptyMsg) emptyMsg.hidden = count > 0;
+            highlight(0);
+        }
+
+        function selectOpt(opt) {
+            opts.forEach(o => o.classList.remove('is-selected', 'is-active'));
+            opt.classList.add('is-selected');
+            valInput.value = opt.dataset.id || '';
+            searchInput.value = opt.dataset.label || '';
+            list.hidden = true;
+        }
+
+        searchInput.addEventListener('focus', function () { filter(''); list.hidden = false; });
+        searchInput.addEventListener('input', function () {
+            list.hidden = false;
+            filter(searchInput.value);
+            if (!searchInput.value.trim()) valInput.value = '';
+        });
+        searchInput.addEventListener('keydown', function (e) {
+            if (e.key === 'ArrowDown') {
+                e.preventDefault();
+                if (list.hidden) { filter(''); list.hidden = false; } else { highlight(activeIdx + 1); }
+            } else if (e.key === 'ArrowUp') {
+                e.preventDefault();
+                if (!list.hidden) highlight(activeIdx - 1);
+            } else if (e.key === 'Enter' && !list.hidden) {
+                const vis = visibleOpts();
+                if (activeIdx >= 0 && vis[activeIdx]) {
+                    e.preventDefault();
+                    selectOpt(vis[activeIdx]);
+                }
+            } else if (e.key === 'Escape' && !list.hidden) {
+                list.hidden = true;
+            }
+        });
+        toggleBtn.addEventListener('click', function () {
+            if (list.hidden) { filter(''); list.hidden = false; searchInput.focus(); } else { list.hidden = true; }
+        });
+        opts.forEach(o => o.addEventListener('click', () => selectOpt(o)));
+        document.addEventListener('click', function (e) { if (!combo.contains(e.target)) list.hidden = true; });
+    });
+});
+</script>

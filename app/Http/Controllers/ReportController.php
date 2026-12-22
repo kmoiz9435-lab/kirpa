@@ -77,8 +77,9 @@ class ReportController extends Controller
         'cheque-report' => ['title' => 'Cheque Management Report', 'group' => 'Cash', 'model' => CashAccount::class, 'ability' => 'viewAny'],
         // Operations
         'todo-tasks' => ['title' => 'To-Do & Follow-up Tasks Report', 'group' => 'Operations', 'model' => Product::class, 'ability' => 'stockViewAny'],
-        // Profit & Loss
+        // Profit & Loss & Trial Balance
         'profit-and-loss' => ['title' => 'Profit & Loss', 'group' => 'Finance', 'model' => Party::class, 'ability' => 'manageJournal'],
+        'trial-balance' => ['title' => 'Trial Balance', 'group' => 'Finance', 'model' => Party::class, 'ability' => 'manageJournal'],
         // Brokers
         'broker-summary' => ['title' => 'Broker Summary Report', 'group' => 'Brokers', 'model' => Broker::class, 'ability' => 'viewAny'],
         'broker-commissions' => ['title' => 'Broker Commission Report', 'group' => 'Brokers', 'model' => Broker::class, 'ability' => 'viewAny'],
@@ -279,6 +280,7 @@ class ReportController extends Controller
             'daily-cash-flow' => $this->reporting->dailyCashFlow($f),
             'payment-dues' => $this->reporting->paymentDuesReport($f, $page, $perPage),
             'cheque-report' => $this->reporting->chequeReport($f, $page, $perPage),
+            'trial-balance' => $this->reporting->trialBalanceReport($f, $page, $perPage),
             // Operations
             'todo-tasks' => $this->reporting->todoTasksReport($f, $page, $perPage),
             // Brokers

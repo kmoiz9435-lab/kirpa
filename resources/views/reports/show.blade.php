@@ -6,7 +6,7 @@
 
 @push('styles')
     <link rel="stylesheet" href="{{ asset('assets/css/dashboard.css') }}">
-    <link rel="stylesheet" href="{{ asset('assets/css/reports.css') }}">
+    <link rel="stylesheet" href="{{ asset('assets/css/reports.css') }}?v={{ filemtime(public_path('assets/css/reports.css')) }}">
 @endpush
 
 @section('content')
@@ -81,12 +81,18 @@
                 @endif
 
                 {{-- Table --}}
+                @php
+                    $numericCols = [];
+                    foreach ($columns as $ck => $cl) {
+                        $numericCols[$ck] = collect($rows)->contains(fn ($r) => is_numeric($r[$ck] ?? null));
+                    }
+                @endphp
                 <div class="table-responsive">
                     <table class="data-table report-table">
                         <thead>
                             <tr>
                                 @foreach ($columns as $colKey => $colLabel)
-                                    <th scope="col" @if (is_numeric($rows[0][$colKey] ?? null)) class="text-right" @endif>{{ $colLabel }}</th>
+                                    <th scope="col" class="{{ ($numericCols[$colKey] ?? false) ? 'text-right' : 'text-left' }}">{{ $colLabel }}</th>
                                 @endforeach
                             </tr>
                         </thead>
@@ -94,8 +100,11 @@
                             @forelse ($rows as $row)
                                 <tr>
                                     @foreach ($columns as $colKey => $colLabel)
-                                        @php $value = $row[$colKey] ?? null; @endphp
-                                        <td @if (is_numeric($value)) class="text-right numeric" @endif>
+                                        @php
+                                            $value = $row[$colKey] ?? null;
+                                            $isNumCol = ($numericCols[$colKey] ?? false) || is_numeric($value);
+                                        @endphp
+                                        <td class="{{ $isNumCol ? 'text-right numeric' : 'text-left' }}">
                                             @if (is_bool($value))
                                                 <span class="badge {{ $value ? 'badge-success' : 'badge-neutral' }}">{{ $value ? 'Yes' : 'No' }}</span>
                                             @elseif (is_numeric($value) && ! in_array($colKey, ['quantity','minimum_stock','balance_after','qty'], true))

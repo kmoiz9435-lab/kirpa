@@ -453,4 +453,40 @@ class AccountingLedgerTest extends TestCase
             ->assertRedirect(route('accounting.chart.index'));
         $this->assertSame('active', $chartAccount->fresh()->status);
     }
+
+    public function test_trial_balance_and_accounting_dashboard_show_live_party_ledgers_and_balanced_totals(): void
+    {
+        $customer = $this->party(Party::TYPE_CUSTOMER, 'TB Customer', 0);
+        $this->sale($customer, 500, '2026-12-10');
+
+        $cashAcc = ChartOfAccount::firstOrCreate(['code' => '1010'], ['name' => 'Cash in Hand', 'account_type' => 'asset', 'status' => 'active']);
+        $salesAcc = ChartOfAccount::firstOrCreate(['code' => '4010'], ['name' => 'Sales Revenue', 'account_type' => 'income', 'status' => 'active']);
+
+        app(\App\Services\JournalService::class)->create([
+            'entry_date' => '2026-12-10',
+            'description' => 'Cash sale journal',
+            'lines' => [
+                ['chart_account_id' => $cashAcc->id, 'debit' => 1500, 'credit' => 0],
+                ['chart_account_id' => $salesAcc->id, 'debit' => 0, 'credit' => 1500],
+            ],
+        ], null);
+
+        $this->get(route('accounting.dashboard'))
+            ->assertOk()
+            ->assertSee('TB Customer')
+            ->assertSee('500.00');
+
+        $this->get(route('accounting.trial-balance'))
+            ->assertOk()
+            ->assertSee('Trial Balance')
+            ->assertSee('Balanced (Dr = Cr)')
+            ->assertSee('Cash in Hand')
+            ->assertSee('Sales Revenue')
+            ->assertSee('1,500.00');
+
+        $this->get(route('reports.show', 'trial-balance'))
+            ->assertOk()
+            ->assertSee('Cash in Hand')
+            ->assertSee('Sales Revenue');
+    }
 }

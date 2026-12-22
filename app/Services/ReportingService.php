@@ -821,6 +821,7 @@ class ReportingService
     public function partyOutstandingReport(array $f, int $page = 1, int $perPage = 15): array
     {
         $parties = Party::query()
+            ->when(! empty($f['party_id']), fn (Builder $q) => $q->where('id', (int) $f['party_id']))
             ->when(($f['search'] ?? '') !== '', fn (Builder $q) => $q->search($f['search']))
             ->when(! empty($f['party_type']), fn (Builder $q) => $q->ofType($f['party_type']))
             ->orderBy('party_name')->get();
@@ -1999,6 +2000,38 @@ class ReportingService
             'count' => $rows->count(),
             'payable_due' => round((float) $rows->where('type', 'Payable')->sum('due_amount'), 2),
             'receivable_due' => round((float) $rows->where('type', 'Receivable')->sum('due_amount'), 2),
+        ];
+
+        return $this->paginateCollection($rows, $page, $perPage, $columns, $summary);
+    }
+
+    public function trialBalanceReport(array $f, int $page, int $perPage): array
+    {
+        $trial = app(JournalService::class)->trialBalance($f['from'] ?? null, $f['to'] ?? null);
+
+        $rows = $trial['rows']->map(fn (array $r) => [
+            'code' => $r['code'],
+            'account' => $r['name'],
+            'type' => $r['type'],
+            'debit' => $r['debit'],
+            'credit' => $r['credit'],
+            'debit_balance' => $r['debit_balance'],
+            'credit_balance' => $r['credit_balance'],
+        ]);
+
+        $columns = [
+            'code' => 'Code',
+            'account' => 'Account',
+            'type' => 'Type',
+            'debit' => 'Total Debit',
+            'credit' => 'Total Credit',
+            'debit_balance' => 'Debit Balance',
+            'credit_balance' => 'Credit Balance',
+        ];
+
+        $summary = [
+            'debit_balance' => $trial['total_debit_balance'],
+            'credit_balance' => $trial['total_credit_balance'],
         ];
 
         return $this->paginateCollection($rows, $page, $perPage, $columns, $summary);

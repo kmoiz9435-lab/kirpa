@@ -173,6 +173,7 @@ Route::middleware('auth')->group(function () {
         Route::post('journals', [AccountingController::class, 'storeJournal'])->name('journals.store');
         Route::get('journals/{journal}', [AccountingController::class, 'journalShow'])->name('journals.show');
         Route::get('general-ledger', [AccountingController::class, 'generalLedger'])->name('general-ledger');
+        Route::get('trial-balance', [AccountingController::class, 'trialBalance'])->name('trial-balance');
     });
 
     Route::prefix('stock')->name('stock.')->group(function () {

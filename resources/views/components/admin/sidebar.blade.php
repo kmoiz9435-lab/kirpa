@@ -360,13 +360,40 @@
                 <x-admin.nav-item
                     label="Accounting"
                     :href="route('accounting.dashboard')"
-                    :active="request()->routeIs('accounting.*', 'ledger.*')"
+                    :active="request()->routeIs('accounting.*') && ! request()->routeIs('accounting.trial-balance')"
                 >
                     <x-slot:icon>
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
                             <path d="M3 3v18h18" />
                             <path d="M7 15l4-4 3 3 5-6" />
                             <path d="M16 8h3v3" />
+                        </svg>
+                    </x-slot:icon>
+                </x-admin.nav-item>
+
+                <x-admin.nav-item
+                    label="Party Ledgers"
+                    :href="route('ledger.index')"
+                    :active="request()->routeIs('ledger.*')"
+                >
+                    <x-slot:icon>
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20" />
+                        </svg>
+                    </x-slot:icon>
+                </x-admin.nav-item>
+
+                <x-admin.nav-item
+                    label="Trial Balance"
+                    :href="route('accounting.trial-balance')"
+                    :active="request()->routeIs('accounting.trial-balance')"
+                >
+                    <x-slot:icon>
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M12 3v18" />
+                            <path d="M5 7h14" />
+                            <path d="M3 14h6" />
+                            <path d="M15 14h6" />
                         </svg>
                     </x-slot:icon>
                 </x-admin.nav-item>
@@ -405,6 +432,7 @@
                             <li><a href="{{ route('reports.show', 'cheque-report') }}" class="nav-sublink {{ request()->is('reports/cheque-report') ? 'is-active' : '' }}">Cheque Report</a></li>
                             <li><a href="{{ route('reports.show', 'party-outstanding') }}" class="nav-sublink {{ request()->is('reports/party-outstanding') ? 'is-active' : '' }}">Party Outstanding</a></li>
                             <li><a href="{{ route('reports.show', 'profit-and-loss') }}" class="nav-sublink {{ request()->is('reports/profit-and-loss') ? 'is-active' : '' }}">Profit &amp; Loss</a></li>
+                            <li><a href="{{ route('reports.show', 'trial-balance') }}" class="nav-sublink {{ request()->is('reports/trial-balance') ? 'is-active' : '' }}">Trial Balance</a></li>
                             <li><a href="{{ route('reports.show', 'todo-tasks') }}" class="nav-sublink {{ request()->is('reports/todo-tasks') ? 'is-active' : '' }}">To-Do Tasks</a></li>
                         </ul>
                     </details>

@@ -31,10 +31,34 @@ class AccountingController extends Controller
     {
         $this->authorize('manageJournal', Party::class);
 
+        $partyRows = Party::query()->orderBy('party_name')->limit(10)->get()
+            ->map(fn (Party $party) => [
+                'party' => $party,
+                'summary' => $this->ledger->summary($party),
+            ]);
+
         return view('accounting.dashboard', [
             'totals' => $this->ledger->totals(),
             'journalTotals' => $this->journals->totals(),
-            'parties' => Party::query()->orderBy('party_name')->limit(10)->get(),
+            'parties' => $partyRows,
+        ]);
+    }
+
+    public function trialBalance(Request $request): View
+    {
+        $this->authorize('manageJournal', Party::class);
+
+        $from = $request->date('from')?->format('Y-m-d');
+        $to = $request->date('to')?->format('Y-m-d');
+
+        $trial = $this->journals->trialBalance($from, $to);
+
+        return view('accounting.trial-balance', [
+            'trial' => $trial,
+            'ledgerTotals' => $this->ledger->totals(),
+            'from' => $from,
+            'to' => $to,
+            'hasFilters' => (bool) ($from || $to),
         ]);
     }
 

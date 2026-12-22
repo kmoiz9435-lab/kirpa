@@ -14,6 +14,7 @@
         <x-slot:actions>
             <div class="quick-actions">
                 <a href="{{ route('ledger.index') }}" class="btn btn-primary">Party Ledgers</a>
+                <a href="{{ route('accounting.trial-balance') }}" class="btn btn-outline">Trial Balance</a>
                 <a href="{{ route('accounting.chart.index') }}" class="btn btn-outline">Chart of Accounts</a>
                 <a href="{{ route('accounting.journals.create') }}" class="btn btn-outline">New Journal</a>
                 <a href="{{ route('accounting.general-ledger') }}" class="btn btn-outline">General Ledger</a>
@@ -56,25 +57,35 @@
         <div class="card-header">
             <div class="card-header-text">
                 <h2 class="card-title">Party Balances</h2>
-                <p class="card-subtitle">Most recent parties with derived balances.</p>
+                <p class="card-subtitle">Live customer receivables &amp; supplier payables from transactions.</p>
+            </div>
+            <div class="card-actions">
+                <a href="{{ route('ledger.index') }}" class="card-link">All Party Ledgers</a>
             </div>
         </div>
         <div class="table-responsive">
             <table class="data-table ledger-table">
                 <thead>
-                    <tr><th>Party</th><th>Type</th><th class="text-right">Receivable</th><th class="text-right">Payable</th><th class="col-actions">Actions</th></tr>
+                    <tr><th>Party</th><th>Type</th><th class="text-right">Receivable</th><th class="text-right">Payable</th><th class="text-right">Net Balance</th><th class="col-actions">Actions</th></tr>
                 </thead>
                 <tbody>
-                    @forelse ($parties as $party)
+                    @forelse ($parties as $row)
+                        @php $p = $row['party']; $sum = $row['summary']; @endphp
                         <tr>
-                            <td><span class="record-name">{{ $party->party_name }}</span></td>
-                            <td>{{ ucfirst($party->party_type) }}</td>
-                            <td class="text-right numeric">{{ number_format((float) $party->opening_receivable, 2) }}</td>
-                            <td class="text-right numeric">{{ number_format((float) $party->opening_payable, 2) }}</td>
-                            <td><a href="{{ route('ledger.show', $party) }}" class="btn btn-sm btn-outline">Ledger</a></td>
+                            <td><span class="record-name">{{ $p->party_name }}</span></td>
+                            <td>{{ ucfirst($p->party_type) }}</td>
+                            <td class="text-right numeric">{{ number_format((float) $sum['current_receivable'], 2) }}</td>
+                            <td class="text-right numeric">{{ number_format((float) $sum['current_payable'], 2) }}</td>
+                            <td class="text-right numeric"><strong>{{ number_format((float) $sum['net_balance'], 2) }}</strong></td>
+                            <td>
+                                <div class="row-actions">
+                                    <a href="{{ route('ledger.show', $p) }}" class="btn btn-sm btn-outline">Ledger</a>
+                                    <a href="{{ route('ledger.statement', $p) }}" class="btn btn-sm btn-outline">Statement</a>
+                                </div>
+                            </td>
                         </tr>
                     @empty
-                        <tr><td colspan="5" class="table-empty-cell">No parties yet.</td></tr>
+                        <tr><td colspan="6" class="table-empty-cell">No parties yet.</td></tr>
                     @endforelse
                 </tbody>
             </table>

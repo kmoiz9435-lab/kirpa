@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\ChartOfAccount;
 use App\Models\JournalEntry;
 use App\Models\JournalLine;
 use Illuminate\Support\Facades\DB;
@@ -95,5 +96,56 @@ class JournalService
         $credit = (float) JournalLine::query()->where('chart_account_id', $accountId)->sum('credit');
 
         return round($debit - $credit, 2);
+    }
+
+    /**
+     * Trial Balance across all Chart of Accounts from posted journal lines,
+     * optionally filtered by entry_date range.
+     */
+    public function trialBalance(?string $from = null, ?string $to = null): array
+    {
+        $lineAgg = JournalLine::query()
+            ->join('journal_entries', 'journal_entries.id', '=', 'journal_lines.journal_entry_id')
+            ->where('journal_entries.status', 'posted')
+            ->when($from, fn ($q) => $q->whereDate('journal_entries.entry_date', '>=', $from))
+            ->when($to, fn ($q) => $q->whereDate('journal_entries.entry_date', '<=', $to))
+            ->groupBy('journal_lines.chart_account_id')
+            ->selectRaw('journal_lines.chart_account_id, COALESCE(SUM(journal_lines.debit), 0) AS total_debit, COALESCE(SUM(journal_lines.credit), 0) AS total_credit')
+            ->get()
+            ->keyBy('chart_account_id');
+
+        $accounts = ChartOfAccount::query()->orderBy('code')->get();
+
+        $rows = $accounts->map(function (ChartOfAccount $account) use ($lineAgg) {
+            $agg = $lineAgg->get($account->id);
+            $debit = round((float) ($agg->total_debit ?? 0), 2);
+            $credit = round((float) ($agg->total_credit ?? 0), 2);
+            $net = round($debit - $credit, 2);
+
+            return [
+                'account' => $account,
+                'code' => $account->code,
+                'name' => $account->name,
+                'type' => ucfirst($account->account_type),
+                'debit' => $debit,
+                'credit' => $credit,
+                'debit_balance' => $net > 0 ? $net : 0.0,
+                'credit_balance' => $net < 0 ? abs($net) : 0.0,
+            ];
+        });
+
+        $totalDebit = round((float) $rows->sum('debit'), 2);
+        $totalCredit = round((float) $rows->sum('credit'), 2);
+        $totalDebitBalance = round((float) $rows->sum('debit_balance'), 2);
+        $totalCreditBalance = round((float) $rows->sum('credit_balance'), 2);
+
+        return [
+            'rows' => $rows,
+            'total_debit' => $totalDebit,
+            'total_credit' => $totalCredit,
+            'total_debit_balance' => $totalDebitBalance,
+            'total_credit_balance' => $totalCreditBalance,
+            'balanced' => abs($totalDebitBalance - $totalCreditBalance) < 0.01,
+        ];
     }
 }

@@ -29,5 +29,9 @@ class DatabaseSeeder extends Seeder
         if ($superAdmin) {
             $user->forceFill(['role_id' => $superAdmin->id])->save();
         }
+
+        gd:
+
+        
     }
 }
