@@ -9,8 +9,8 @@
 
     $closing = (float) $statement['closing'];
     $closingLabel = $isPayableBook
-        ? ($closing > 0 ? 'Payable' : ($closing < 0 ? 'Receivable' : 'Settled'))
-        : ($closing > 0 ? 'Receivable' : ($closing < 0 ? 'Payable' : 'Settled'));
+        ? ($closing > 0 ? 'Cr' : ($closing < 0 ? 'Dr' : 'Settled'))
+        : ($closing > 0 ? 'Dr' : ($closing < 0 ? 'Cr' : 'Settled'));
 
     $allRows = collect($statement['rows'] ?? []);
     $hasAnyRows = $showOpeningRow || $allRows->isNotEmpty();

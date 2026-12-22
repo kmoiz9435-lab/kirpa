@@ -27,8 +27,8 @@
         <x-admin.kpi-card label="Overdue" :value="(string) $reminders['overdue_count']" note="Past due date" tone="rose" />
         <x-admin.kpi-card label="Due Today" :value="(string) $reminders['due_today_count']" note="Due today" tone="amber" />
         <x-admin.kpi-card label="Upcoming" :value="(string) $reminders['upcoming_count']" :note="$filters['horizon'] === 'all' ? 'All future scheduled' : 'Next 7 days'" tone="blue" />
-        <x-admin.kpi-card label="Payable Due" :value="number_format((float) $reminders['payable_total'], 2)" note="To suppliers" tone="indigo" />
-        <x-admin.kpi-card label="Receivable Due" :value="number_format((float) $reminders['receivable_total'], 2)" note="From customers" tone="emerald" />
+        <x-admin.kpi-card label="Credit Due (Cr)" :value="number_format((float) $reminders['payable_total'], 2)" note="To suppliers" tone="indigo" />
+        <x-admin.kpi-card label="Debit Due (Dr)" :value="number_format((float) $reminders['receivable_total'], 2)" note="From customers" tone="emerald" />
     </section>
 
     <section class="card payment-card" aria-label="Payment dues list">

@@ -63,11 +63,11 @@
                 <x-slot:icon><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="m7 14 4-4 4 4 5-5"/></svg></x-slot:icon>
             </x-admin.kpi-card>
 
-            <x-admin.kpi-card label="Total Receivables" tone="amber" :value="number_format($cards['total_receivables'], 2)" note="Customers owe you" status="Ledger">
+            <x-admin.kpi-card label="Total Debit (Dr)" tone="amber" :value="number_format($cards['total_receivables'], 2)" note="Customers owe you" status="Ledger">
                 <x-slot:icon><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v20"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg></x-slot:icon>
             </x-admin.kpi-card>
 
-            <x-admin.kpi-card label="Total Payables" tone="rose" :value="number_format($cards['total_payables'], 2)" note="You owe suppliers" status="Ledger">
+            <x-admin.kpi-card label="Total Credit (Cr)" tone="rose" :value="number_format($cards['total_payables'], 2)" note="You owe suppliers" status="Ledger">
                 <x-slot:icon><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg></x-slot:icon>
             </x-admin.kpi-card>
 

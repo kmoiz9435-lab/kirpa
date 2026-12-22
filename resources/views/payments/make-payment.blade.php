@@ -1,8 +1,8 @@
 @extends('layouts.admin')
 
-@section('title', 'Make Payment — ProWave Technologies')
-@section('page_title', 'Payments')
-@section('page_subtitle', 'Supplier payment')
+@section('title', 'Payment Voucher — ProWave Technologies')
+@section('page_title', 'Vouchers')
+@section('page_subtitle', 'Payment Voucher (Credit / Outgoing)')
 
 @push('styles')
     <link rel="stylesheet" href="{{ asset('assets/css/dashboard.css') }}">
@@ -10,7 +10,7 @@
 @endpush
 
 @section('content')
-    <x-admin.page-header title="Make Payment" subtitle="Record a supplier payment against outstanding purchase invoices.">
+    <x-admin.page-header title="Payment Voucher" subtitle="Record an outgoing payment voucher against outstanding bills or as an advance.">
         <x-slot:actions>
             <a href="{{ route('payments.history') }}" class="btn btn-outline">&larr; Payment history</a>
         </x-slot:actions>
@@ -28,14 +28,14 @@
                         <section class="card" aria-label="Payment details">
                             <div class="card-header">
                                 <div class="card-header-text">
-                                    <h2 class="card-title">Payment Details</h2>
-                                    <p class="card-subtitle">Supplier, amount and payment method.</p>
+                                    <h2 class="card-title">Payment Voucher Details</h2>
+                                    <p class="card-subtitle">Party, amount, cash/bank account and payment mode.</p>
                                 </div>
                             </div>
                             <div class="card-body">
                                 <div class="form-grid">
                                     <div class="form-field">
-                                        <span class="form-label">Payment number</span>
+                                        <span class="form-label">Voucher No.</span>
                                         <div class="form-control form-control-static"><code class="record-code">{{ $suggestedNumber }}</code></div>
                                         <p class="form-help">Generated automatically and unique.</p>
                                     </div>
@@ -165,7 +165,7 @@
                                     <div><dt>Allocated</dt><dd id="allocatedTotal">0.00</dd></div>
                                     <div><dt>Remaining to allocate</dt><dd id="remainingTotal">0.00</dd></div>
                                 </dl>
-                                <p class="form-help">Supplier payments reduce outstanding payable and decrease the selected account balance.</p>
+                                <p class="form-help">Payment vouchers reduce Credit (Cr) balance and decrease the selected cash/bank account.</p>
                             </div>
                         </section>
                     </aside>
@@ -173,7 +173,7 @@
 
                 <div class="form-footer">
                     <a href="{{ route('payments.history') }}" class="btn btn-outline">Cancel</a>
-                    <button type="submit" class="btn btn-primary js-submit-btn">Record payment</button>
+                    <button type="submit" class="btn btn-primary js-submit-btn">Save Payment Voucher</button>
                 </div>
             </form>
         </div>

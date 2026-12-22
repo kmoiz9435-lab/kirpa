@@ -70,18 +70,18 @@
         <div class="card-header">
             <div class="card-header-text">
                 <h2 class="card-title">Opening Balances</h2>
-                <p class="card-subtitle">Receivable and payable are stored and reported separately.</p>
+                <p class="card-subtitle">Debit (Dr) and Credit (Cr) balances are stored and reported separately.</p>
             </div>
         </div>
         <div class="card-body">
             <div class="party-balance-grid">
                 <div class="party-balance party-balance--receivable">
-                    <span class="party-balance-label">Opening receivable</span>
+                    <span class="party-balance-label">Opening Debit (Dr)</span>
                     <span class="party-balance-value">{{ number_format($summary['opening_receivable'], 2) }}</span>
                     <span class="party-balance-note">Amount this party owes you at the start</span>
                 </div>
                 <div class="party-balance party-balance--payable">
-                    <span class="party-balance-label">Opening payable</span>
+                    <span class="party-balance-label">Opening Credit (Cr)</span>
                     <span class="party-balance-value">{{ number_format($summary['opening_payable'], 2) }}</span>
                     <span class="party-balance-note">Amount you owe this party at the start</span>
                 </div>

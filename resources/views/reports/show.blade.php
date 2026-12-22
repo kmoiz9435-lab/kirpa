@@ -70,10 +70,18 @@
                 {{-- Summary totals --}}
                 @if (! empty($summary))
                     <div class="summary-strip" aria-label="Summary totals">
+                        @php
+                            $summaryLabels = [
+                                'receivable' => 'Debit (Dr)',
+                                'payable' => 'Credit (Cr)',
+                                'total_receivable' => 'Total Debit (Dr)',
+                                'total_payable' => 'Total Credit (Cr)',
+                            ];
+                        @endphp
                         @foreach ($summary as $key => $value)
                             @if (is_array($value) || is_object($value)) @continue @endif
                             <div class="summary-item">
-                                <span class="summary-label">{{ ucwords(str_replace('_', ' ', $key)) }}</span>
+                                <span class="summary-label">{{ $summaryLabels[$key] ?? ucwords(str_replace('_', ' ', $key)) }}</span>
                                 <span class="summary-value">{{ is_bool($value) ? ($value ? 'Yes' : 'No') : (is_numeric($value) ? number_format((float) $value, 2) : $value) }}</span>
                             </div>
                         @endforeach
@@ -107,6 +115,8 @@
                                         <td class="{{ $isNumCol ? 'text-right numeric' : 'text-left' }}">
                                             @if (is_bool($value))
                                                 <span class="badge {{ $value ? 'badge-success' : 'badge-neutral' }}">{{ $value ? 'Yes' : 'No' }}</span>
+                                            @elseif ($colKey === 'net' && is_numeric($value))
+                                                {{ \App\Services\LedgerService::formatDrCr((float) $value) }}
                                             @elseif (is_numeric($value) && ! in_array($colKey, ['quantity','minimum_stock','balance_after','qty'], true))
                                                 {{ number_format((float) $value, 2) }}
                                             @elseif (is_numeric($value) && in_array($colKey, ['quantity','minimum_stock','balance_after','qty'], true))

@@ -13,8 +13,8 @@
     <x-admin.page-header title="Payments and Cash" subtitle="Actual cash movements from recorded receipts and payments.">
         <x-slot:actions>
             <div class="quick-actions">
-                <a href="{{ route('payments.receipts.create') }}" class="btn btn-primary">Receive Payment</a>
-                <a href="{{ route('payments.outgoing.create') }}" class="btn btn-outline">Make Payment</a>
+                <a href="{{ route('payments.receipts.create') }}" class="btn btn-primary">Receipt Voucher</a>
+                <a href="{{ route('payments.outgoing.create') }}" class="btn btn-outline">Payment Voucher</a>
                 <a href="{{ route('payments.dues') }}" class="btn btn-outline">
                     Due &amp; Upcoming
                     @if (!empty($paymentReminders['total_count']))

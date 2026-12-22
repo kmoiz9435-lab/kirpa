@@ -8,8 +8,8 @@
     $openCredit = $isPayableBook ? ($opening > 0 ? $opening : 0.0) : ($opening < 0 ? abs($opening) : 0.0);
     $closing = (float) $statement['closing'];
     $closingLabel = $isPayableBook
-        ? ($closing > 0 ? 'Payable' : ($closing < 0 ? 'Receivable' : 'Settled'))
-        : ($closing > 0 ? 'Receivable' : ($closing < 0 ? 'Payable' : 'Settled'));
+        ? ($closing > 0 ? 'Cr' : ($closing < 0 ? 'Dr' : 'Settled'))
+        : ($closing > 0 ? 'Dr' : ($closing < 0 ? 'Cr' : 'Settled'));
 
     $allLedgerRows = collect($statement['rows'] ?? []);
 
@@ -45,19 +45,19 @@
     @include('ledger.partials.flash')
 
     <section class="ledger-summary" aria-label="Ledger summary">
-        <div class="ledger-summary-item"><span>Opening Receivable</span><strong>{{ number_format($summary['opening_receivable'], 2) }}</strong></div>
-        <div class="ledger-summary-item"><span>Opening Payable</span><strong>{{ number_format($summary['opening_payable'], 2) }}</strong></div>
+        <div class="ledger-summary-item"><span>Opening Debit (Dr)</span><strong>{{ number_format($summary['opening_receivable'], 2) }}</strong></div>
+        <div class="ledger-summary-item"><span>Opening Credit (Cr)</span><strong>{{ number_format($summary['opening_payable'], 2) }}</strong></div>
         <div class="ledger-summary-item"><span>Total Sales</span><strong>{{ number_format($summary['total_sales'], 2) }}</strong></div>
         <div class="ledger-summary-item"><span>Total Purchases</span><strong>{{ number_format($summary['total_purchases'], 2) }}</strong></div>
         <div class="ledger-summary-item"><span>Payments Received</span><strong>{{ number_format($summary['total_received'], 2) }}</strong></div>
         <div class="ledger-summary-item"><span>Payments Paid</span><strong>{{ number_format($summary['total_paid'], 2) }}</strong></div>
         <div class="ledger-summary-item"><span>Sales Returns</span><strong>{{ number_format($summary['sales_returns_total'] ?? 0, 2) }}</strong></div>
         <div class="ledger-summary-item"><span>Purchase Returns</span><strong>{{ number_format($summary['purchase_returns_total'] ?? 0, 2) }}</strong></div>
-        <div class="ledger-summary-item"><span>Returns adjusted to Receivable</span><strong>{{ number_format($summary['sales_returns_adjusted'] ?? 0, 2) }}</strong></div>
-        <div class="ledger-summary-item"><span>Returns adjusted to Payable</span><strong>{{ number_format($summary['purchase_returns_adjusted'] ?? 0, 2) }}</strong></div>
-        <div class="ledger-summary-item"><span>Current Receivable</span><strong>{{ number_format($summary['current_receivable'], 2) }}</strong></div>
-        <div class="ledger-summary-item"><span>Current Payable</span><strong>{{ number_format($summary['current_payable'], 2) }}</strong></div>
-        <div class="ledger-summary-item ledger-summary-item--net"><span>Net Balance</span><strong>{{ LedgerService::formatBalance((float) $summary['net_balance']) }}</strong></div>
+        <div class="ledger-summary-item"><span>Returns adjusted to Dr</span><strong>{{ number_format($summary['sales_returns_adjusted'] ?? 0, 2) }}</strong></div>
+        <div class="ledger-summary-item"><span>Returns adjusted to Cr</span><strong>{{ number_format($summary['purchase_returns_adjusted'] ?? 0, 2) }}</strong></div>
+        <div class="ledger-summary-item"><span>Current Debit (Dr)</span><strong>{{ number_format($summary['current_receivable'], 2) }}</strong></div>
+        <div class="ledger-summary-item"><span>Current Credit (Cr)</span><strong>{{ number_format($summary['current_payable'], 2) }}</strong></div>
+        <div class="ledger-summary-item ledger-summary-item--net"><span>Net Balance</span><strong>{{ LedgerService::formatDrCr((float) $summary['net_balance']) }}</strong></div>
     </section>
 
     <section class="card ledger-card" aria-label="Ledger transactions">

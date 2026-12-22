@@ -79,8 +79,8 @@
                         <th scope="col">Party Name</th>
                         <th scope="col">Party Type</th>
                         <th scope="col">Mobile</th>
-                        <th scope="col" class="text-right">Opening Receivable</th>
-                        <th scope="col" class="text-right">Opening Payable</th>
+                        <th scope="col" class="text-right">Opening Debit (Dr)</th>
+                        <th scope="col" class="text-right">Opening Credit (Cr)</th>
                         <th scope="col">Status</th>
                         <th scope="col" class="col-actions">Actions</th>
                     </tr>

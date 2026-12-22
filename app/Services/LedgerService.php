@@ -54,6 +54,17 @@ class LedgerService
             : number_format($amount, 2);
     }
 
+    public static function formatDrCr(float $amount): string
+    {
+        if (abs($amount) < 0.005) {
+            return '0.00';
+        }
+
+        return $amount < 0
+            ? number_format(abs($amount), 2).' Cr'
+            : number_format($amount, 2).' Dr';
+    }
+
     public static function formatWeight(?float $weight): string
     {
         if ($weight === null || abs($weight) < 0.0005) {

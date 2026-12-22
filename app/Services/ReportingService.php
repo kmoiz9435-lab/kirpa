@@ -870,7 +870,7 @@ class ReportingService
         });
 
         $summary = ['receivable' => round($rows->sum('receivable'), 2), 'payable' => round($rows->sum('payable'), 2)];
-        $columns = ['party_code' => 'Code', 'name' => 'Party', 'party_type' => 'Type', 'opening_receivable' => 'Opening Receivable', 'opening_payable' => 'Opening Payable', 'receivable' => 'Receivable', 'payable' => 'Payable', 'net' => 'Net'];
+        $columns = ['party_code' => 'Code', 'name' => 'Party', 'party_type' => 'Type', 'opening_receivable' => 'Opening Debit (Dr)', 'opening_payable' => 'Opening Credit (Cr)', 'receivable' => 'Debit (Dr)', 'payable' => 'Credit (Cr)', 'net' => 'Net'];
 
         return $this->paginateCollection($rows, $page, $perPage, $columns, $summary);
     }

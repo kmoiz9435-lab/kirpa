@@ -61,8 +61,8 @@ class DashboardController extends Controller
             ['key' => 'suppliers', 'label' => 'Total Suppliers', 'value' => (string) ($this->has('parties') ? Party::query()->whereIn('party_type', ['supplier', 'both'])->count() : 0), 'note' => 'Supplier & both-type parties', 'status' => 'Live'],
             ['key' => 'products', 'label' => 'Total Products', 'value' => (string) ($this->has('products') ? Product::query()->count() : 0), 'note' => 'Catalogue items', 'status' => 'Live'],
             ['key' => 'stock_value', 'label' => 'Total Stock Value', 'value' => number_format($stockValue, 2), 'note' => 'Weighted average costing', 'status' => 'Live'],
-            ['key' => 'receivables', 'label' => 'Total Receivables', 'value' => number_format((float) ($ledgerTotals['receivables'] ?? 0), 2), 'note' => 'Customer outstanding', 'status' => 'Live'],
-            ['key' => 'payables', 'label' => 'Total Payables', 'value' => number_format((float) ($ledgerTotals['payables'] ?? 0), 2), 'note' => 'Supplier outstanding', 'status' => 'Live'],
+            ['key' => 'receivables', 'label' => 'Total Debit (Dr)', 'value' => number_format((float) ($ledgerTotals['receivables'] ?? 0), 2), 'note' => 'Customer outstanding', 'status' => 'Live'],
+            ['key' => 'payables', 'label' => 'Total Credit (Cr)', 'value' => number_format((float) ($ledgerTotals['payables'] ?? 0), 2), 'note' => 'Supplier outstanding', 'status' => 'Live'],
             ['key' => 'broker_payables', 'label' => 'Broker Payables', 'value' => number_format($brokerPayables, 2), 'note' => 'Month comm: '.number_format($monthCommissions, 2), 'status' => 'Live'],
         ];
 

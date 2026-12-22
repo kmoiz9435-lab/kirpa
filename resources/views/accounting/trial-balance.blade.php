@@ -23,8 +23,8 @@
     <section class="accounting-kpi-grid" aria-label="Trial balance summary">
         <x-admin.kpi-card label="Debit Balance Total" :value="number_format($trial['total_debit_balance'], 2)" note="Sum of debit balances" tone="blue" />
         <x-admin.kpi-card label="Credit Balance Total" :value="number_format($trial['total_credit_balance'], 2)" note="Sum of credit balances" tone="indigo" />
-        <x-admin.kpi-card label="Party Receivables (Dr)" :value="number_format($ledgerTotals['receivables'], 2)" note="Live customer balances" tone="emerald" />
-        <x-admin.kpi-card label="Party Payables (Cr)" :value="number_format($ledgerTotals['payables'], 2)" note="Live supplier balances" tone="rose" />
+        <x-admin.kpi-card label="Party Debit (Dr)" :value="number_format($ledgerTotals['receivables'], 2)" note="Live customer balances" tone="emerald" />
+        <x-admin.kpi-card label="Party Credit (Cr)" :value="number_format($ledgerTotals['payables'], 2)" note="Live supplier balances" tone="rose" />
     </section>
 
     <section class="card ledger-card" aria-label="Chart of Accounts Trial Balance">

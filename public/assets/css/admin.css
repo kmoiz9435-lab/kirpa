@@ -260,7 +260,7 @@ input {
 
 .nav-section-title {
     padding: 0 12px 6px;
-    font-size: 0.6875rem;
+    font-size: 0.75rem;
     font-weight: 600;
     text-transform: uppercase;
     letter-spacing: 0.08em;
@@ -284,7 +284,7 @@ input {
     padding: 9px 12px;
     border-radius: var(--radius-sm);
     color: var(--sidebar-text);
-    font-size: 0.875rem;
+    font-size: 0.9375rem;
     font-weight: 500;
     transition: background-color 0.15s ease, color 0.15s ease;
     white-space: nowrap;
@@ -363,9 +363,9 @@ input {
 }
 .nav-sublink {
     display: block;
-    padding: 5px 10px;
+    padding: 6px 10px;
     border-radius: 6px;
-    font-size: 0.78rem;
+    font-size: 0.875rem;
     color: #94a3b8;
     text-decoration: none;
     transition: background-color 0.15s ease, color 0.15s ease;

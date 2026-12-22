@@ -25,8 +25,8 @@
     @include('ledger.partials.flash')
 
     <section class="accounting-kpi-grid" aria-label="Accounting summary">
-        <x-admin.kpi-card label="Total Receivables" :value="number_format($totals['receivables'], 2)" note="Confirmed sales and opening balances" tone="blue" />
-        <x-admin.kpi-card label="Total Payables" :value="number_format($totals['payables'], 2)" note="Confirmed purchases and opening balances" tone="rose" />
+        <x-admin.kpi-card label="Total Debit (Dr)" :value="number_format($totals['receivables'], 2)" note="Confirmed sales and opening balances" tone="blue" />
+        <x-admin.kpi-card label="Total Credit (Cr)" :value="number_format($totals['payables'], 2)" note="Confirmed purchases and opening balances" tone="rose" />
         <x-admin.kpi-card label="Total Cash Balance" :value="number_format($totals['cash'], 2)" note="Cash accounts" tone="emerald" />
         <x-admin.kpi-card label="Total Bank Balance" :value="number_format($totals['bank'], 2)" note="Bank accounts" tone="indigo" />
         <x-admin.kpi-card label="Total Sales" :value="number_format($totals['sales'], 2)" note="Confirmed sale invoices" tone="sky" />
@@ -57,7 +57,7 @@
         <div class="card-header">
             <div class="card-header-text">
                 <h2 class="card-title">Party Balances</h2>
-                <p class="card-subtitle">Live customer receivables &amp; supplier payables from transactions.</p>
+                <p class="card-subtitle">Live party Debit (Dr) &amp; Credit (Cr) balances from transactions.</p>
             </div>
             <div class="card-actions">
                 <a href="{{ route('ledger.index') }}" class="card-link">All Party Ledgers</a>
@@ -66,7 +66,7 @@
         <div class="table-responsive">
             <table class="data-table ledger-table">
                 <thead>
-                    <tr><th>Party</th><th>Type</th><th class="text-right">Receivable</th><th class="text-right">Payable</th><th class="text-right">Net Balance</th><th class="col-actions">Actions</th></tr>
+                    <tr><th>Party</th><th>Type</th><th class="text-right">Debit (Dr)</th><th class="text-right">Credit (Cr)</th><th class="text-right">Net Balance</th><th class="col-actions">Actions</th></tr>
                 </thead>
                 <tbody>
                     @forelse ($parties as $row)
@@ -76,7 +76,7 @@
                             <td>{{ ucfirst($p->party_type) }}</td>
                             <td class="text-right numeric">{{ number_format((float) $sum['current_receivable'], 2) }}</td>
                             <td class="text-right numeric">{{ number_format((float) $sum['current_payable'], 2) }}</td>
-                            <td class="text-right numeric"><strong>{{ number_format((float) $sum['net_balance'], 2) }}</strong></td>
+                            <td class="text-right numeric"><strong>{{ \App\Services\LedgerService::formatDrCr((float) $sum['net_balance']) }}</strong></td>
                             <td>
                                 <div class="row-actions">
                                     <a href="{{ route('ledger.show', $p) }}" class="btn btn-sm btn-outline">Ledger</a>

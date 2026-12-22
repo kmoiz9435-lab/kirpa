@@ -1,8 +1,8 @@
 @extends('layouts.admin')
 
-@section('title', 'Receive Payment — ProWave Technologies')
-@section('page_title', 'Payments')
-@section('page_subtitle', 'Customer receipt')
+@section('title', 'Receipt Voucher — ProWave Technologies')
+@section('page_title', 'Vouchers')
+@section('page_subtitle', 'Receipt Voucher (Debit / Incoming)')
 
 @push('styles')
     <link rel="stylesheet" href="{{ asset('assets/css/dashboard.css') }}">
@@ -10,7 +10,7 @@
 @endpush
 
 @section('content')
-    <x-admin.page-header title="Receive Payment" subtitle="Record a customer receipt against outstanding sale invoices.">
+    <x-admin.page-header title="Receipt Voucher" subtitle="Record an incoming receipt voucher against outstanding bills or as an advance.">
         <x-slot:actions>
             <a href="{{ route('payments.history') }}" class="btn btn-outline">&larr; Payment history</a>
         </x-slot:actions>
@@ -28,14 +28,14 @@
                         <section class="card" aria-label="Receipt details">
                             <div class="card-header">
                                 <div class="card-header-text">
-                                    <h2 class="card-title">Receipt Details</h2>
-                                    <p class="card-subtitle">Customer, amount and payment method.</p>
+                                    <h2 class="card-title">Receipt Voucher Details</h2>
+                                    <p class="card-subtitle">Party, amount, cash/bank account and receipt mode.</p>
                                 </div>
                             </div>
                             <div class="card-body">
                                 <div class="form-grid">
                                     <div class="form-field">
-                                        <span class="form-label">Receipt number</span>
+                                        <span class="form-label">Voucher No.</span>
                                         <div class="form-control form-control-static"><code class="record-code">{{ $suggestedNumber }}</code></div>
                                         <p class="form-help">Generated automatically and unique.</p>
                                     </div>
@@ -165,7 +165,7 @@
                                     <div><dt>Allocated</dt><dd id="allocatedTotal">0.00</dd></div>
                                     <div><dt>Remaining to allocate</dt><dd id="remainingTotal">0.00</dd></div>
                                 </dl>
-                                <p class="form-help">Receipts reduce the customer's outstanding receivable and increase the selected account balance.</p>
+                                <p class="form-help">Receipt vouchers reduce Debit (Dr) balance and increase the selected cash/bank account.</p>
                             </div>
                         </section>
                     </aside>
@@ -173,7 +173,7 @@
 
                 <div class="form-footer">
                     <a href="{{ route('payments.history') }}" class="btn btn-outline">Cancel</a>
-                    <button type="submit" class="btn btn-primary js-submit-btn">Record receipt</button>
+                    <button type="submit" class="btn btn-primary js-submit-btn">Save Receipt Voucher</button>
                 </div>
             </form>
         </div>

@@ -337,7 +337,7 @@ class AccountingLedgerTest extends TestCase
 
         $response = $this->get(route('accounting.dashboard'));
         $response->assertOk()->assertSee('assets/css/accounting.css', false);
-        foreach (['Total Receivables', 'Total Payables', 'Total Cash Balance', 'Total Bank Balance', 'Total Sales', 'Total Purchases', 'Total Customer Payments', 'Total Supplier Payments'] as $card) {
+        foreach (['Total Debit (Dr)', 'Total Credit (Cr)', 'Total Cash Balance', 'Total Bank Balance', 'Total Sales', 'Total Purchases', 'Total Customer Payments', 'Total Supplier Payments'] as $card) {
             $response->assertSee($card);
         }
     }

@@ -58,8 +58,8 @@
                         <th scope="col">Type</th>
                         <th scope="col" class="text-right">Sales Returns</th>
                         <th scope="col" class="text-right">Purchase Returns</th>
-                        <th scope="col" class="text-right">Receivable</th>
-                        <th scope="col" class="text-right">Payable</th>
+                        <th scope="col" class="text-right">Debit (Dr)</th>
+                        <th scope="col" class="text-right">Credit (Cr)</th>
                         <th scope="col" class="text-right">Net Balance</th>
                         <th scope="col" class="col-actions">Actions</th>
                     </tr>
@@ -74,7 +74,7 @@
                             <td class="text-right numeric">{{ number_format($row['summary']['purchase_returns_total'] ?? 0, 2) }}</td>
                             <td class="text-right numeric">{{ number_format($row['summary']['current_receivable'], 2) }}</td>
                             <td class="text-right numeric">{{ number_format($row['summary']['current_payable'], 2) }}</td>
-                            <td class="text-right numeric">{{ number_format($row['summary']['net_balance'], 2) }}</td>
+                            <td class="text-right numeric">{{ \App\Services\LedgerService::formatDrCr((float) $row['summary']['net_balance']) }}</td>
                             <td>
                                 <div class="row-actions">
                                     <a href="{{ route('ledger.show', $row['party']) }}" class="btn btn-sm btn-outline">Ledger</a>

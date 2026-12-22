@@ -58,12 +58,12 @@
     <section class="party-form-section">
         <div class="party-form-heading party-form-heading--inline">
             <h2 class="party-form-title">Balances, Address &amp; Notes</h2>
-            <p class="party-form-subtitle">Opening receivable/payable stored separately (editing replaces values).</p>
+            <p class="party-form-subtitle">Opening Debit (Dr) / Credit (Cr) stored separately (editing replaces values).</p>
         </div>
 
         <div class="form-grid form-grid--4">
             <div class="form-field">
-                <label for="opening_receivable" class="form-label">Opening receivable</label>
+                <label for="opening_receivable" class="form-label">Opening Debit (Dr)</label>
                 <input type="number" id="opening_receivable" name="opening_receivable"
                        class="form-control @error('opening_receivable') is-invalid @enderror"
                        value="{{ $value('opening_receivable', $isEdit ? $party->opening_receivable : 0) }}" step="0.01" min="0" inputmode="decimal">
@@ -71,7 +71,7 @@
             </div>
 
             <div class="form-field">
-                <label for="opening_payable" class="form-label">Opening payable</label>
+                <label for="opening_payable" class="form-label">Opening Credit (Cr)</label>
                 <input type="number" id="opening_payable" name="opening_payable"
                        class="form-control @error('opening_payable') is-invalid @enderror"
                        value="{{ $value('opening_payable', $isEdit ? $party->opening_payable : 0) }}" step="0.01" min="0" inputmode="decimal">
