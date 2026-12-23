@@ -19,11 +19,39 @@ class StoreJournalEntryRequest extends FormRequest
             'description' => ['required', 'string', 'max:200'],
             'reference' => ['nullable', 'string', 'max:80'],
             'lines' => ['required', 'array', 'min:2'],
-            'lines.*.chart_account_id' => ['required', 'integer', 'exists:chart_of_accounts,id'],
+            'lines.*.chart_account_id' => ['nullable', 'integer', 'exists:chart_of_accounts,id'],
+            'lines.*.party_id' => ['nullable', 'integer', 'exists:parties,id'],
+            'lines.*.target' => ['nullable', 'string', 'max:40'],
             'lines.*.debit' => ['nullable', 'numeric', 'min:0', 'max:9999999999.99'],
             'lines.*.credit' => ['nullable', 'numeric', 'min:0', 'max:9999999999.99'],
             'lines.*.description' => ['nullable', 'string', 'max:200'],
         ];
+    }
+
+    protected function prepareForValidation(): void
+    {
+        $lines = $this->input('lines');
+        if (! is_array($lines)) {
+            return;
+        }
+
+        $normalized = [];
+        foreach ($lines as $idx => $line) {
+            if (! is_array($line)) {
+                continue;
+            }
+            $target = (string) ($line['target'] ?? '');
+            if (str_starts_with($target, 'account:')) {
+                $line['chart_account_id'] = (int) substr($target, 8);
+                $line['party_id'] = null;
+            } elseif (str_starts_with($target, 'party:')) {
+                $line['party_id'] = (int) substr($target, 6);
+                $line['chart_account_id'] = null;
+            }
+            $normalized[$idx] = $line;
+        }
+
+        $this->merge(['lines' => $normalized]);
     }
 
     public function after(): array

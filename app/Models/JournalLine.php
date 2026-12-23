@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 class JournalLine extends Model
 {
     protected $fillable = [
-        'journal_entry_id', 'chart_account_id', 'debit', 'credit', 'description',
+        'journal_entry_id', 'chart_account_id', 'party_id', 'debit', 'credit', 'description',
     ];
 
     protected $casts = [
@@ -24,5 +24,10 @@ class JournalLine extends Model
     public function account(): BelongsTo
     {
         return $this->belongsTo(ChartOfAccount::class, 'chart_account_id');
+    }
+
+    public function party(): BelongsTo
+    {
+        return $this->belongsTo(Party::class, 'party_id');
     }
 }

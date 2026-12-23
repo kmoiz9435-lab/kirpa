@@ -237,7 +237,54 @@ class AccountingController extends Controller
 
         return view('accounting.journals.create', [
             'accounts' => ChartOfAccount::query()->where('status', 'active')->orderBy('code')->get(),
+            'parties' => Party::query()->where('status', Party::STATUS_ACTIVE)->orderBy('party_name')->get(['id', 'party_name', 'party_code', 'party_type']),
             'suggestedNumber' => 'JRN-'.str_pad((string) (JournalEntry::query()->max('id') + 1), 5, '0', STR_PAD_LEFT),
+        ]);
+    }
+
+    public function searchJournalTargets(Request $request)
+    {
+        $this->authorize('manageJournal', Party::class);
+
+        $term = trim((string) $request->query('q', ''));
+
+        $accounts = ChartOfAccount::query()
+            ->where('status', 'active')
+            ->when($term !== '', function ($q) use ($term) {
+                $q->where(function ($sub) use ($term) {
+                    $sub->where('code', 'like', '%'.$term.'%')
+                        ->orWhere('name', 'like', '%'.$term.'%');
+                });
+            })
+            ->orderBy('code')
+            ->limit(20)
+            ->get()
+            ->map(fn (ChartOfAccount $a) => [
+                'value' => 'account:'.$a->id,
+                'label' => $a->code.' — '.$a->name,
+                'group' => 'Chart of Accounts',
+            ]);
+
+        $parties = Party::query()
+            ->where('status', Party::STATUS_ACTIVE)
+            ->when($term !== '', function ($q) use ($term) {
+                $q->where(function ($sub) use ($term) {
+                    $sub->where('party_name', 'like', '%'.$term.'%')
+                        ->orWhere('party_code', 'like', '%'.$term.'%')
+                        ->orWhere('mobile', 'like', '%'.$term.'%');
+                });
+            })
+            ->orderBy('party_name')
+            ->limit(20)
+            ->get(['id', 'party_name', 'party_code', 'party_type'])
+            ->map(fn (Party $p) => [
+                'value' => 'party:'.$p->id,
+                'label' => $p->party_name.' ('.$p->party_code.') — '.ucfirst($p->party_type),
+                'group' => 'Parties',
+            ]);
+
+        return response()->json([
+            'results' => $accounts->concat($parties)->values(),
         ]);
     }
 
@@ -256,7 +303,7 @@ class AccountingController extends Controller
         $this->authorize('manageJournal', Party::class);
 
         return view('accounting.journals.show', [
-            'entry' => $journal->load(['lines.account', 'user']),
+            'entry' => $journal->load(['lines.account', 'lines.party', 'user']),
         ]);
     }
 

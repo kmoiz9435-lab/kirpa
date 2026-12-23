@@ -530,4 +530,37 @@ class AccountingLedgerTest extends TestCase
             ->assertSee('Meezan')
             ->assertSee('75,000.00');
     }
+
+    public function test_journal_entry_page_displays_parties_and_posts_party_journal_to_ledger(): void
+    {
+        $party = $this->party(Party::TYPE_CUSTOMER, 'Journal Party A', 0);
+        $cash = ChartOfAccount::where('code', '1000')->firstOrFail();
+
+        $this->get(route('accounting.journals.create'))
+            ->assertOk()
+            ->assertSee('From — Credit (Cr)')
+            ->assertSee('To — Debit (Dr)')
+            ->assertSee('Search account or party...');
+
+        $this->getJson(route('accounting.journals.targets', ['q' => 'Journal Party A']))
+            ->assertOk()
+            ->assertJsonFragment(['value' => 'party:'.$party->id]);
+
+        $this->post(route('accounting.journals.store'), [
+            'entry_date' => '2026-12-23',
+            'description' => 'Cash paid to party via journal',
+            'lines' => [
+                ['target' => 'account:'.$cash->id, 'debit' => 0, 'credit' => 5000, 'description' => 'Cash out'],
+                ['target' => 'party:'.$party->id, 'debit' => 5000, 'credit' => 0, 'description' => 'Given to Party A'],
+            ],
+        ])->assertSessionHasNoErrors()->assertRedirect();
+
+        $entry = JournalEntry::latest('id')->firstOrFail();
+        $this->assertTrue($entry->lines()->where('party_id', $party->id)->exists());
+        $this->assertSame(5000.0, $this->ledger()->summary($party->fresh())['current_receivable']);
+
+        $this->get(route('accounting.journals.show', $entry))
+            ->assertOk()
+            ->assertSee('Journal Party A');
+    }
 }

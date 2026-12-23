@@ -170,6 +170,7 @@ Route::middleware('auth')->group(function () {
         Route::patch('chart/{account}/toggle', [AccountingController::class, 'toggleChartAccount'])->name('chart.toggle');
         Route::get('journals', [AccountingController::class, 'journalsIndex'])->name('journals.index');
         Route::get('journals/create', [AccountingController::class, 'journalForm'])->name('journals.create');
+        Route::get('journals/targets', [AccountingController::class, 'searchJournalTargets'])->name('journals.targets');
         Route::post('journals', [AccountingController::class, 'storeJournal'])->name('journals.store');
         Route::get('journals/{journal}', [AccountingController::class, 'journalShow'])->name('journals.show');
         Route::get('general-ledger', [AccountingController::class, 'generalLedger'])->name('general-ledger');

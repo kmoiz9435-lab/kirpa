@@ -5,6 +5,8 @@ namespace App\Services;
 use App\Models\ChartOfAccount;
 use App\Models\JournalEntry;
 use App\Models\JournalLine;
+use App\Models\LedgerAdjustment;
+use App\Models\Party;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -26,9 +28,21 @@ class JournalService
             $debit = round((float) ($line['debit'] ?? 0), 2);
             $credit = round((float) ($line['credit'] ?? 0), 2);
             $accountId = (int) ($line['chart_account_id'] ?? 0);
+            $partyId = ! empty($line['party_id']) ? (int) $line['party_id'] : null;
+
+            if ($partyId && $accountId <= 0) {
+                $party = Party::query()->find($partyId);
+                if (! $party) {
+                    throw ValidationException::withMessages(['lines' => 'Selected party was not found.']);
+                }
+                $controlCode = $party->party_type === Party::TYPE_SUPPLIER ? '1300' : '1200';
+                $controlAccount = ChartOfAccount::query()->where('code', $controlCode)->first()
+                    ?? ChartOfAccount::query()->whereIn('code', ['1200', '1300'])->first();
+                $accountId = (int) ($controlAccount?->id ?? 0);
+            }
 
             if ($accountId <= 0) {
-                throw ValidationException::withMessages(['lines' => 'Every journal line needs an account.']);
+                throw ValidationException::withMessages(['lines' => 'Every journal line needs an account or party.']);
             }
             if ($debit < 0 || $credit < 0 || ($debit > 0 && $credit > 0)) {
                 throw ValidationException::withMessages(['lines' => 'Each line must be either a debit or a credit, never both.']);
@@ -36,6 +50,7 @@ class JournalService
             if ($debit > 0 || $credit > 0) {
                 $valid[] = [
                     'chart_account_id' => $accountId,
+                    'party_id' => $partyId,
                     'debit' => $debit,
                     'credit' => $credit,
                     'description' => $line['description'] ?? null,
@@ -72,6 +87,29 @@ class JournalService
 
             foreach ($valid as $line) {
                 $entry->lines()->create($line);
+
+                if (! empty($line['party_id'])) {
+                    $party = Party::query()->find((int) $line['party_id']);
+                    if ($party) {
+                        $isSupplier = $party->party_type === Party::TYPE_SUPPLIER;
+                        $book = $isSupplier ? LedgerService::BOOK_PAYABLE : LedgerService::BOOK_RECEIVABLE;
+                        $isDebit = (float) $line['debit'] > 0;
+                        $direction = $isSupplier
+                            ? ($isDebit ? 'decrease' : 'increase')
+                            : ($isDebit ? 'increase' : 'decrease');
+
+                        LedgerAdjustment::create([
+                            'party_id' => $party->id,
+                            'book' => $book,
+                            'direction' => $direction,
+                            'amount' => $isDebit ? $line['debit'] : $line['credit'],
+                            'adjustment_date' => $data['entry_date'],
+                            'reason' => trim((string) ($line['description'] ?? '')) ?: $data['description'],
+                            'reference' => $entry->entry_number,
+                            'user_id' => $userId,
+                        ]);
+                    }
+                }
             }
 
             return $entry;

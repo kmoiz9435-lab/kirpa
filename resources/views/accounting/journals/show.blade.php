@@ -34,7 +34,15 @@
                 <tbody>
                     @foreach ($entry->lines as $line)
                         <tr>
-                            <td><span class="record-name">{{ $line->account?->name }}</span><span class="record-subtitle">{{ $line->account?->code }}</span></td>
+                            <td>
+                                @if ($line->party)
+                                    <span class="record-name">{{ $line->party->party_name }}</span>
+                                    <span class="record-subtitle">{{ $line->party->party_code }} · {{ $line->account?->code }} {{ $line->account?->name }}</span>
+                                @else
+                                    <span class="record-name">{{ $line->account?->name }}</span>
+                                    <span class="record-subtitle">{{ $line->account?->code }}</span>
+                                @endif
+                            </td>
                             <td>{{ $line->description ?: '—' }}</td>
                             <td class="text-right numeric">{{ (float) $line->debit > 0 ? number_format((float) $line->debit, 2) : '—' }}</td>
                             <td class="text-right numeric">{{ (float) $line->credit > 0 ? number_format((float) $line->credit, 2) : '—' }}</td>
