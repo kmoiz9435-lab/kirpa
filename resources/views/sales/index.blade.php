@@ -6,7 +6,7 @@
 
 @push('styles')
     <link rel="stylesheet" href="{{ asset('assets/css/dashboard.css') }}">
-    <link rel="stylesheet" href="{{ asset('assets/css/sales.css') }}">
+    <link rel="stylesheet" href="{{ asset('assets/css/sales.css') }}?v={{ filemtime(public_path('assets/css/sales.css')) }}">
 @endpush
 
 @section('content')
@@ -141,7 +141,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="11" class="table-empty-cell">
+                            <td colspan="12" class="table-empty-cell">
                                 <x-admin.empty-state
                                     title="No sale invoices found"
                                     :description="$hasFilters ? 'Try different filters or reset them.' : 'Record your first customer sale to dispatch stock from inventory.'"
