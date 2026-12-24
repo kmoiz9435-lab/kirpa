@@ -48,13 +48,16 @@ class JournalService
                 throw ValidationException::withMessages(['lines' => 'Each line must be either a debit or a credit, never both.']);
             }
             if ($debit > 0 || $credit > 0) {
-                $valid[] = [
+                $row = [
                     'chart_account_id' => $accountId,
-                    'party_id' => $partyId,
                     'debit' => $debit,
                     'credit' => $credit,
                     'description' => $line['description'] ?? null,
                 ];
+                if ($partyId !== null) {
+                    $row['party_id'] = $partyId;
+                }
+                $valid[] = $row;
                 $totalDebit += $debit;
                 $totalCredit += $credit;
             }

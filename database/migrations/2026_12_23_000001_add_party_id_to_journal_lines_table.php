@@ -8,9 +8,11 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::table('journal_lines', function (Blueprint $table) {
-            $table->foreignId('party_id')->nullable()->after('chart_account_id')->constrained('parties')->nullOnDelete();
-        });
+        if (! Schema::hasColumn('journal_lines', 'party_id')) {
+            Schema::table('journal_lines', function (Blueprint $table) {
+                $table->foreignId('party_id')->nullable()->after('chart_account_id')->constrained('parties')->nullOnDelete();
+            });
+        }
     }
 
     public function down(): void
