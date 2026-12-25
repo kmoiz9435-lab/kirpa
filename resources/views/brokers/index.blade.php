@@ -8,6 +8,109 @@
     <link rel="stylesheet" href="{{ asset('assets/css/dashboard.css') }}">
     <link rel="stylesheet" href="{{ asset('assets/css/parties.css') }}">
     <link rel="stylesheet" href="{{ asset('assets/css/brokers.css') }}">
+    <style>
+        .broker-table thead th {
+            padding: 9px 10px;
+            font-size: 0.68rem;
+            white-space: nowrap;
+        }
+        .broker-table tbody td {
+            padding: 9px 10px;
+            font-size: 0.78rem;
+            vertical-align: middle;
+        }
+        .broker-action-menu summary {
+            list-style: none;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            padding: 4px 10px;
+            font-size: 0.75rem;
+        }
+        .broker-action-menu summary::-webkit-details-marker { display: none; }
+        .broker-action-dropdown {
+            position: absolute;
+            right: 0;
+            top: calc(100% + 4px);
+            z-index: 30;
+            min-width: 120px;
+            background: #fff;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            box-shadow: 0 8px 20px rgba(15, 23, 42, 0.12);
+            padding: 4px;
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+        }
+        .broker-action-dropdown .btn {
+            border: 0;
+            justify-content: flex-start;
+            width: 100%;
+            font-size: 0.76rem;
+            padding: 5px 8px;
+        }
+        .broker-mobile-list {
+            display: none;
+            gap: 10px;
+            padding: 10px;
+        }
+        .broker-mobile-card {
+            border: 1px solid #e2e8f0;
+            border-radius: 10px;
+            background: #fff;
+            padding: 12px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        .broker-mobile-head {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 8px;
+        }
+        .broker-mobile-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 6px 10px;
+            margin: 0;
+        }
+        .broker-mobile-grid dt {
+            font-size: 0.65rem;
+            text-transform: uppercase;
+            color: #64748b;
+            letter-spacing: 0.03em;
+        }
+        .broker-mobile-grid dd {
+            margin: 0;
+            font-size: 0.78rem;
+            font-weight: 600;
+            color: #0f172a;
+            word-break: break-word;
+        }
+        .broker-mobile-actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+        }
+        .broker-mobile-actions .btn {
+            flex: 1 1 calc(50% - 6px);
+            justify-content: center;
+            font-size: 0.75rem;
+            padding: 5px 8px;
+        }
+        @media (max-width: 900px) {
+            .broker-table-wrap { display: none; }
+            .broker-mobile-list { display: grid; }
+        }
+        @media (max-width: 360px) {
+            .broker-mobile-card { padding: 10px; }
+            .broker-mobile-grid { grid-template-columns: 1fr; }
+            .broker-mobile-actions .btn { flex: 1 1 100%; }
+        }
+    </style>
 @endpush
 
 @section('content')
@@ -83,7 +186,7 @@
             </div>
         </form>
 
-        <div class="table-responsive">
+        <div class="table-responsive broker-table-wrap">
             <table class="data-table party-table broker-table">
                 <thead>
                     <tr>
@@ -92,13 +195,14 @@
                         <th scope="col">Scope</th>
                         <th scope="col">Default Rule</th>
                         <th scope="col">Mobile</th>
-                        <th scope="col" class="text-right">Payable Balance</th>
+                        <th scope="col" class="text-right">Current Balance</th>
                         <th scope="col">Status</th>
-                        <th scope="col" class="col-actions">Actions</th>
+                        <th scope="col" class="col-actions text-right">Actions</th>
                     </tr>
                 </thead>
                 <tbody>
                     @forelse ($brokers as $broker)
+                        @php $bal = (float) ($payables[$broker->id] ?? 0); @endphp
                         <tr>
                             <td><a href="{{ route('brokers.show', $broker) }}" class="record-code">{{ $broker->broker_code }}</a></td>
                             <td>
@@ -117,26 +221,36 @@
                                 @endif
                             </td>
                             <td class="numeric">{{ $broker->mobile }}</td>
-                            <td class="text-right numeric">{{ number_format((float) ($payables[$broker->id] ?? 0), 2) }}</td>
+                            <td class="text-right numeric" style="white-space: nowrap;">
+                                <strong style="color: {{ $bal > 0.004 ? '#b91c1c' : ($bal < -0.004 ? '#1d4ed8' : '#334155') }};">
+                                    {{ \App\Services\LedgerService::formatDrCr(-$bal) }}
+                                </strong>
+                            </td>
                             <td>
                                 <span class="status-badge status-badge--{{ $broker->status }}">
                                     <span class="status-badge-dot" aria-hidden="true"></span>
                                     {{ ucfirst($broker->status) }}
                                 </span>
                             </td>
-                            <td>
-                                <div class="row-actions">
-                                    <a href="{{ route('brokers.show', $broker) }}" class="btn btn-sm btn-outline">View</a>
-                                    <a href="{{ route('brokers.ledger.show', $broker) }}" class="btn btn-sm btn-outline">Ledger</a>
-                                    <a href="{{ route('brokers.edit', $broker) }}" class="btn btn-sm btn-outline">Edit</a>
-                                    <form id="delete-broker-{{ $broker->id }}" method="POST" action="{{ route('brokers.destroy', $broker) }}">
-                                        @csrf
-                                        @method('DELETE')
-                                        <button type="button" class="btn btn-sm btn-danger js-delete-record"
-                                                data-form="delete-broker-{{ $broker->id }}"
-                                                data-name="{{ $broker->broker_name }}">Delete</button>
-                                    </form>
-                                </div>
+                            <td class="text-right" style="white-space: nowrap;">
+                                <details class="broker-action-menu" style="position: relative; display: inline-block; text-align: left;">
+                                    <summary class="btn btn-sm btn-outline">
+                                        Actions <span aria-hidden="true" style="font-size: 10px;">&#9662;</span>
+                                    </summary>
+                                    <div class="broker-action-dropdown">
+                                        <a href="{{ route('brokers.show', $broker) }}" class="btn btn-sm btn-outline">View</a>
+                                        <a href="{{ route('brokers.ledger.show', $broker) }}" class="btn btn-sm btn-outline">Ledger</a>
+                                        <a href="{{ route('brokers.edit', $broker) }}" class="btn btn-sm btn-outline">Edit</a>
+                                        <form id="delete-broker-{{ $broker->id }}" method="POST" action="{{ route('brokers.destroy', $broker) }}" style="margin: 0;">
+                                            @csrf
+                                            @method('DELETE')
+                                            <button type="button" class="btn btn-sm btn-danger js-delete-record"
+                                                    style="background: transparent; color: #b91c1c;"
+                                                    data-form="delete-broker-{{ $broker->id }}"
+                                                    data-name="{{ $broker->broker_name }}">Delete</button>
+                                        </form>
+                                    </div>
+                                </details>
                             </td>
                         </tr>
                     @empty
@@ -151,6 +265,57 @@
                     @endforelse
                 </tbody>
             </table>
+        </div>
+
+        <div class="broker-mobile-list" aria-label="Brokers mobile list">
+            @forelse ($brokers as $broker)
+                @php $bal = (float) ($payables[$broker->id] ?? 0); @endphp
+                <article class="broker-mobile-card">
+                    <div class="broker-mobile-head">
+                        <div>
+                            <a href="{{ route('brokers.show', $broker) }}" class="record-code">{{ $broker->broker_code }}</a>
+                            <div style="font-weight: 700; font-size: 0.88rem; color: #0f172a; margin-top: 2px;">{{ $broker->broker_name }}</div>
+                            @if ($broker->city)
+                                <div class="record-subtitle">{{ $broker->city }}</div>
+                            @endif
+                        </div>
+                        <span class="status-badge status-badge--{{ $broker->status }}">
+                            <span class="status-badge-dot" aria-hidden="true"></span>
+                            {{ ucfirst($broker->status) }}
+                        </span>
+                    </div>
+                    <dl class="broker-mobile-grid">
+                        <div><dt>Scope</dt><dd>{{ ucfirst($broker->applicable_on) }}</dd></div>
+                        <div><dt>Mobile</dt><dd class="numeric">{{ $broker->mobile ?: '—' }}</dd></div>
+                        <div>
+                            <dt>Default Rule</dt>
+                            <dd>
+                                @if ((float) $broker->default_commission_rate > 0)
+                                    {{ ucfirst(str_replace('_', ' ', $broker->commission_type)) }} · {{ number_format((float) $broker->default_commission_rate, 2) }}{{ $broker->commission_type === 'percent' ? '%' : '' }}
+                                @else
+                                    Per deal
+                                @endif
+                            </dd>
+                        </div>
+                        <div>
+                            <dt>Current Balance</dt>
+                            <dd class="numeric" style="color: {{ $bal > 0.004 ? '#b91c1c' : ($bal < -0.004 ? '#1d4ed8' : '#334155') }};">
+                                {{ \App\Services\LedgerService::formatDrCr(-$bal) }}
+                            </dd>
+                        </div>
+                    </dl>
+                    <div class="broker-mobile-actions">
+                        <a href="{{ route('brokers.show', $broker) }}" class="btn btn-sm btn-outline">View</a>
+                        <a href="{{ route('brokers.ledger.show', $broker) }}" class="btn btn-sm btn-outline">Ledger</a>
+                        <a href="{{ route('brokers.edit', $broker) }}" class="btn btn-sm btn-outline">Edit</a>
+                        <button type="button" class="btn btn-sm btn-danger js-delete-record"
+                                data-form="delete-broker-{{ $broker->id }}"
+                                data-name="{{ $broker->broker_name }}">Delete</button>
+                    </div>
+                </article>
+            @empty
+                <div class="table-empty-cell">No brokers found.</div>
+            @endforelse
         </div>
 
         <div class="party-table-footer">

@@ -24,7 +24,8 @@
 }
 
 .broker-table {
-    min-width: 980px;
+    width: 100%;
+    min-width: 0;
 }
 
 .broker-allocation-table {

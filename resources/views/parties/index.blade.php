@@ -81,12 +81,14 @@
                         <th scope="col">Mobile</th>
                         <th scope="col" class="text-right">Opening Debit (Dr)</th>
                         <th scope="col" class="text-right">Opening Credit (Cr)</th>
+                        <th scope="col" class="text-right">Current Balance</th>
                         <th scope="col">Status</th>
-                        <th scope="col" class="col-actions">Actions</th>
+                        <th scope="col" class="col-actions text-right">Actions</th>
                     </tr>
                 </thead>
                 <tbody>
                     @forelse ($parties as $party)
+                        @php $currentBalance = (float) ($balances[$party->id] ?? 0); @endphp
                         <tr>
                             <td><a href="{{ route('parties.show', $party) }}" class="record-code">{{ $party->party_code }}</a></td>
                             <td>
@@ -99,30 +101,41 @@
                             <td class="numeric">{{ $party->mobile }}</td>
                             <td class="text-right numeric">{{ number_format((float) $party->opening_receivable, 2) }}</td>
                             <td class="text-right numeric">{{ number_format((float) $party->opening_payable, 2) }}</td>
+                            <td class="text-right numeric" style="white-space: nowrap;">
+                                <strong style="color: {{ $currentBalance > 0.004 ? '#1d4ed8' : ($currentBalance < -0.004 ? '#b91c1c' : '#334155') }};">
+                                    {{ \App\Services\LedgerService::formatDrCr($currentBalance) }}
+                                </strong>
+                            </td>
                             <td>
                                 <span class="status-badge status-badge--{{ $party->status }}">
                                     <span class="status-badge-dot" aria-hidden="true"></span>
                                     {{ ucfirst($party->status) }}
                                 </span>
                             </td>
-                            <td>
-                                <div class="row-actions">
-                                    <a href="{{ route('parties.show', $party) }}" class="btn btn-sm btn-outline" aria-label="View {{ $party->party_name }}">View</a>
-                                    <a href="{{ route('parties.edit', $party) }}" class="btn btn-sm btn-outline" aria-label="Edit {{ $party->party_name }}">Edit</a>
-                                    <form id="delete-party-{{ $party->id }}" method="POST" action="{{ route('parties.destroy', $party) }}">
-                                        @csrf
-                                        @method('DELETE')
-                                        <button type="button" class="btn btn-sm btn-danger js-delete-record"
-                                                data-form="delete-party-{{ $party->id }}"
-                                                data-name="{{ $party->party_name }}"
-                                                aria-label="Delete {{ $party->party_name }}">Delete</button>
-                                    </form>
-                                </div>
+                            <td class="text-right" style="white-space: nowrap;">
+                                <details class="party-action-menu" style="position: relative; display: inline-block; text-align: left;">
+                                    <summary class="btn btn-sm btn-outline" style="list-style: none; cursor: pointer; display: inline-flex; align-items: center; gap: 4px;">
+                                        Actions <span aria-hidden="true" style="font-size: 10px;">&#9662;</span>
+                                    </summary>
+                                    <div style="position: absolute; right: 0; top: calc(100% + 4px); z-index: 30; min-width: 120px; background: #fff; border: 1px solid #cbd5e1; border-radius: 8px; box-shadow: 0 8px 20px rgba(15,23,42,0.12); padding: 4px; display: flex; flex-direction: column; gap: 2px;">
+                                        <a href="{{ route('parties.show', $party) }}" class="btn btn-sm btn-outline" style="border: 0; justify-content: flex-start; width: 100%;" aria-label="View {{ $party->party_name }}">View</a>
+                                        <a href="{{ route('parties.edit', $party) }}" class="btn btn-sm btn-outline" style="border: 0; justify-content: flex-start; width: 100%;" aria-label="Edit {{ $party->party_name }}">Edit</a>
+                                        <form id="delete-party-{{ $party->id }}" method="POST" action="{{ route('parties.destroy', $party) }}" style="margin: 0;">
+                                            @csrf
+                                            @method('DELETE')
+                                            <button type="button" class="btn btn-sm btn-danger js-delete-record"
+                                                    style="border: 0; background: transparent; color: #b91c1c; justify-content: flex-start; width: 100%;"
+                                                    data-form="delete-party-{{ $party->id }}"
+                                                    data-name="{{ $party->party_name }}"
+                                                    aria-label="Delete {{ $party->party_name }}">Delete</button>
+                                        </form>
+                                    </div>
+                                </details>
                             </td>
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="8" class="table-empty-cell">
+                            <td colspan="9" class="table-empty-cell">
                                 <x-admin.empty-state
                                     title="No parties found"
                                     :description="$hasFilters ? 'Try a different search term or reset the filters.' : 'Add your first customer or supplier to start managing contacts.'"

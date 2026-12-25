@@ -122,7 +122,8 @@
    -------------------------------------------------------------------------- */
 
 .party-table {
-    min-width: 1000px;
+    width: 100%;
+    min-width: 0;
 }
 
 .party-table tbody td {
@@ -142,7 +143,8 @@
 }
 
 .party-table .col-actions {
-    width: 200px;
+    width: 104px;
+    white-space: nowrap;
 }
 
 .record-name {

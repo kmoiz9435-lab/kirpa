@@ -7,6 +7,7 @@ use App\Http\Requests\UpdatePartyRequest;
 use App\Models\Party;
 use App\Models\Purchase;
 use App\Models\Sale;
+use App\Services\LedgerService;
 use App\Services\PartyLedgerService;
 use Illuminate\Contracts\View\View;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
@@ -18,8 +19,10 @@ class PartyController extends Controller
 {
     use AuthorizesRequests;
 
-    public function __construct(private readonly PartyLedgerService $ledger)
-    {
+    public function __construct(
+        private readonly PartyLedgerService $ledger,
+        private readonly LedgerService $accountingLedger,
+    ) {
     }
 
     public function index(Request $request): View
@@ -42,8 +45,15 @@ class PartyController extends Controller
             ->paginate((int) config('parties.per_page', 15))
             ->withQueryString();
 
+        $balances = [];
+        foreach ($parties as $party) {
+            $summary = $this->accountingLedger->summary($party);
+            $balances[$party->id] = (float) ($summary['net_balance'] ?? 0);
+        }
+
         return view('parties.index', [
             'parties' => $parties,
+            'balances' => $balances,
             'search' => $search,
             'partyType' => $type,
             'status' => $status,

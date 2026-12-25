@@ -115,7 +115,8 @@
    -------------------------------------------------------------------------- */
 
 .purchase-table {
-    min-width: 1060px;
+    width: 100%;
+    min-width: 0;
 }
 
 .purchase-table tbody td {
@@ -139,7 +140,8 @@
 }
 
 .purchase-table .col-actions {
-    width: 260px;
+    width: 104px;
+    white-space: nowrap;
 }
 
 .record-name {

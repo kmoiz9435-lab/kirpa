@@ -86,10 +86,9 @@
                         <th scope="col" class="text-right">Total</th>
                         <th scope="col" class="text-right">Paid</th>
                         <th scope="col" class="text-right">Due</th>
-                        <th scope="col">Payment Status</th>
                         <th scope="col">Purchase Status</th>
                         <th scope="col">Created By</th>
-                        <th scope="col" class="col-actions">Actions</th>
+                        <th scope="col" class="col-actions text-right">Actions</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -98,9 +97,6 @@
                             <td><a href="{{ route('purchases.show', $purchase) }}" class="record-code">{{ $purchase->invoice_number }}</a></td>
                             <td>
                                 <span class="record-name">{{ $purchase->party?->party_name ?? '—' }}</span>
-                                @if ($purchase->party?->party_code)
-                                    <span class="record-subtitle">{{ $purchase->party->party_code }}</span>
-                                @endif
                             </td>
                             <td class="numeric">
                                 {{ $purchase->purchase_date?->format('d M Y') }}
@@ -111,7 +107,6 @@
                             <td class="text-right numeric">{{ number_format((float) $purchase->grand_total, 2) }}</td>
                             <td class="text-right numeric">{{ number_format((float) $purchase->paid_amount, 2) }}</td>
                             <td class="text-right numeric">{{ number_format((float) $purchase->due_amount, 2) }}</td>
-                            <td><span class="pay-badge pay-badge--{{ $purchase->payment_status }}">{{ ucfirst($purchase->payment_status) }}</span></td>
                             <td>
                                 <span class="status-badge status-badge--{{ $purchase->status === 'confirmed' ? 'active' : 'inactive' }}">
                                     <span class="status-badge-dot" aria-hidden="true"></span>
@@ -121,20 +116,26 @@
                             <td>
                                 <span class="record-name">{{ $purchase->user?->name ?? '—' }}</span>
                             </td>
-                            <td>
-                                <div class="row-actions">
-                                    <a href="{{ route('purchases.show', $purchase) }}" class="btn btn-sm btn-outline">View</a>
-                                    @if (! $purchase->isCancelled())
-                                        <a href="{{ route('purchases.edit', $purchase) }}" class="btn btn-sm btn-outline">Edit</a>
-                                        <form id="cancel-purchase-{{ $purchase->id }}" method="POST" action="{{ route('purchases.cancel', $purchase) }}">
-                                            @csrf
-                                            <button type="button" class="btn btn-sm btn-danger js-cancel-purchase"
-                                                    data-form="cancel-purchase-{{ $purchase->id }}"
-                                                    data-invoice="{{ $purchase->invoice_number }}">Cancel</button>
-                                        </form>
-                                    @endif
-                                    <a href="{{ route('purchases.print', $purchase) }}" class="btn btn-sm btn-outline" target="_blank" rel="noopener">Print</a>
-                                </div>
+                            <td class="text-right" style="white-space: nowrap;">
+                                <details class="purchase-action-menu" style="position: relative; display: inline-block; text-align: left;">
+                                    <summary class="btn btn-sm btn-outline" style="list-style: none; cursor: pointer; display: inline-flex; align-items: center; gap: 4px;">
+                                        Actions <span aria-hidden="true" style="font-size: 10px;">&#9662;</span>
+                                    </summary>
+                                    <div style="position: absolute; right: 0; top: calc(100% + 4px); z-index: 30; min-width: 120px; background: #fff; border: 1px solid #cbd5e1; border-radius: 8px; box-shadow: 0 8px 20px rgba(15,23,42,0.12); padding: 4px; display: flex; flex-direction: column; gap: 2px;">
+                                        <a href="{{ route('purchases.show', $purchase) }}" class="btn btn-sm btn-outline" style="border: 0; justify-content: flex-start; width: 100%;">View</a>
+                                        @if (! $purchase->isCancelled())
+                                            <a href="{{ route('purchases.edit', $purchase) }}" class="btn btn-sm btn-outline" style="border: 0; justify-content: flex-start; width: 100%;">Edit</a>
+                                            <form id="cancel-purchase-{{ $purchase->id }}" method="POST" action="{{ route('purchases.cancel', $purchase) }}" style="margin: 0;">
+                                                @csrf
+                                                <button type="button" class="btn btn-sm btn-danger js-cancel-purchase"
+                                                        style="border: 0; background: transparent; color: #b91c1c; justify-content: flex-start; width: 100%;"
+                                                        data-form="cancel-purchase-{{ $purchase->id }}"
+                                                        data-invoice="{{ $purchase->invoice_number }}">Cancel</button>
+                                            </form>
+                                        @endif
+                                        <a href="{{ route('purchases.print', $purchase) }}" class="btn btn-sm btn-outline" style="border: 0; justify-content: flex-start; width: 100%;" target="_blank" rel="noopener">Print</a>
+                                    </div>
+                                </details>
                             </td>
                         </tr>
                     @empty
