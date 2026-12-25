@@ -94,7 +94,8 @@ class JournalService
                 if (! empty($line['party_id'])) {
                     $party = Party::query()->find((int) $line['party_id']);
                     if ($party) {
-                        $isSupplier = $party->party_type === Party::TYPE_SUPPLIER;
+                        $isSupplier = $party->party_type === Party::TYPE_SUPPLIER
+                            || ($party->party_type === Party::TYPE_BOTH && (float) $party->opening_payable > (float) $party->opening_receivable);
                         $book = $isSupplier ? LedgerService::BOOK_PAYABLE : LedgerService::BOOK_RECEIVABLE;
                         $isDebit = (float) $line['debit'] > 0;
                         $direction = $isSupplier

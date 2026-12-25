@@ -23,6 +23,7 @@ class StoreStockAdjustmentRequest extends FormRequest
     {
         return [
             'product_id' => ['required', 'integer', 'exists:products,id'],
+            'warehouse_id' => ['nullable', 'integer', 'exists:warehouses,id'],
             'adjustment_type' => ['required', Rule::in(['increase', 'decrease'])],
             'quantity' => ['required', 'numeric', 'min:0.001', 'max:999999'],
             'reason' => ['required', 'string', 'max:100'],

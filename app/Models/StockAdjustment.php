@@ -12,6 +12,7 @@ class StockAdjustment extends Model
 
     protected $fillable = [
         'product_id',
+        'warehouse_id',
         'adjustment_type',
         'quantity',
         'previous_quantity',

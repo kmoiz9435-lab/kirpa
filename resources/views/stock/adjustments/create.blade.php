@@ -24,17 +24,28 @@
                 @csrf
 
                 <div class="form-grid">
-                    <div class="form-field form-field--wide">
+                    <div class="form-field">
                         <label for="product_id" class="form-label">Product <span class="required" aria-hidden="true">*</span></label>
                         <select id="product_id" name="product_id" class="form-control js-adjust-product @error('product_id') is-invalid @enderror" required>
                             <option value="" disabled>Select product</option>
                             @foreach ($products as $option)
                                 <option value="{{ $option->id }}"
                                         data-quantity="{{ number_format((float) ($option->stock?->quantity ?? 0), 3, '.', '') }}"
+                                    data-warehouses='@json($option->warehouseStocks->pluck("quantity", "warehouse_id"))'
                                         @selected($product && $product->id === $option->id)>{{ $option->product_name }} ({{ $option->sku }})</option>
                             @endforeach
                         </select>
                         @error('product_id') <p class="form-error">{{ $message }}</p> @enderror
+                    </div>
+                    <div class="form-field">
+                        <label for="warehouse_id" class="form-label">Warehouse</label>
+                        <select id="warehouse_id" name="warehouse_id" class="form-control js-adjust-warehouse @error('warehouse_id') is-invalid @enderror">
+                            <option value="">All / General Stock</option>
+                            @foreach ($warehouses as $wh)
+                                <option value="{{ $wh->id }}" @selected((int) old('warehouse_id') === $wh->id)>{{ $wh->name }} ({{ $wh->code }})</option>
+                            @endforeach
+                        </select>
+                        @error('warehouse_id') <p class="form-error">{{ $message }}</p> @enderror
                     </div>
 
                     <div class="form-field">

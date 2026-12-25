@@ -35,10 +35,6 @@
                         <input type="text" id="location" name="location" class="form-control" value="{{ old('location') }}" maxlength="255" placeholder="Address / area">
                     </div>
                     <div class="form-field">
-                        <label for="phone" class="form-label">Phone</label>
-                        <input type="text" id="phone" name="phone" class="form-control" value="{{ old('phone') }}" maxlength="40">
-                    </div>
-                    <div class="form-field">
                         <label for="status" class="form-label">Status</label>
                         <select id="status" name="status" class="form-control">
                             <option value="active" @selected(old('status', 'active') === 'active')>Active</option>

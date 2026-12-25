@@ -34,6 +34,8 @@
                     <tr>
                         <th scope="col">Product</th>
                         <th scope="col">SKU</th>
+                        <th scope="col">From Warehouse</th>
+                        <th scope="col">To Warehouse</th>
                         <th scope="col">Unit</th>
                         <th scope="col" class="text-right">Quantity Transferred</th>
                     </tr>
@@ -43,6 +45,8 @@
                         <tr>
                             <td><a href="{{ route('stock.products.show', $item->product_id) }}" class="record-name">{{ $item->product?->product_name ?? '—' }}</a></td>
                             <td><code class="record-code">{{ $item->product?->sku ?? '—' }}</code></td>
+                            <td><span class="badge badge-subtle">{{ $transfer->fromWarehouse?->name ?? '—' }}</span></td>
+                            <td><span class="badge badge-subtle">{{ $transfer->toWarehouse?->name ?? '—' }}</span></td>
                             <td>{{ $item->product?->unit?->short_name ?? '—' }}</td>
                             <td class="text-right numeric"><strong>{{ number_format((float) $item->quantity, 3) }}</strong></td>
                         </tr>

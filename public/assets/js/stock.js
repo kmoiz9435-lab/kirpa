@@ -38,6 +38,7 @@
     }
 
     var productSelect = document.querySelector('.js-adjust-product');
+    var warehouseSelect = document.querySelector('.js-adjust-warehouse');
     var typeSelect = document.querySelector('.js-adjust-type');
     var quantityInput = document.querySelector('.js-adjust-quantity');
     var currentEl = document.querySelector('.js-current-quantity');
@@ -51,6 +52,12 @@
 
         var selected = productSelect.options[productSelect.selectedIndex];
         var current = selected && selected.dataset.quantity ? Number(selected.dataset.quantity) : 0;
+        if (warehouseSelect && warehouseSelect.value && selected && selected.dataset.warehouses) {
+            try {
+                var whMap = JSON.parse(selected.dataset.warehouses);
+                current = whMap[warehouseSelect.value] !== undefined ? Number(whMap[warehouseSelect.value]) : 0;
+            } catch (e) {}
+        }
         var amount = Number(quantityInput && quantityInput.value ? quantityInput.value : 0);
         var isIncrease = ! typeSelect || typeSelect.value === 'increase';
         var next = isIncrease ? current + amount : current - amount;
@@ -65,6 +72,7 @@
 
     if (productSelect) productSelect.addEventListener('change', recalculate);
     if (typeSelect) typeSelect.addEventListener('change', recalculate);
+    if (warehouseSelect) warehouseSelect.addEventListener('change', recalculate);
     if (quantityInput) quantityInput.addEventListener('input', recalculate);
     recalculate();
 
