@@ -457,8 +457,8 @@
             var conversion = 1;
             if (unitSelect && unitSelect.selectedIndex >= 0) {
                 var opt = unitSelect.options[unitSelect.selectedIndex];
-                if (opt && opt.dataset && opt.dataset.conversion) {
-                    conversion = Number(opt.dataset.conversion) || 1;
+                if (opt && opt.dataset) {
+                    conversion = Number(opt.dataset.factor || opt.dataset.conversion || 1) || 1;
                 }
             }
             grossEl.value = qty > 0 ? Math.round(qty * conversion * 1000) / 1000 : 0;
