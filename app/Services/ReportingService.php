@@ -871,9 +871,9 @@ class ReportingService
 
         $balanceType = $f['balance_type'] ?? request('balance_type');
         if ($balanceType === 'receivable') {
-            $rows = $rows->filter(fn ($r) => $r['receivable'] > 0)->values();
+            $rows = $rows->filter(fn ($r) => $r['net'] > 0)->values();
         } elseif ($balanceType === 'payable') {
-            $rows = $rows->filter(fn ($r) => $r['payable'] > 0)->values();
+            $rows = $rows->filter(fn ($r) => $r['net'] < 0)->values();
         }
 
         $summary = ['receivable' => round($rows->sum('receivable'), 2), 'payable' => round($rows->sum('payable'), 2)];
