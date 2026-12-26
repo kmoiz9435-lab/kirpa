@@ -29,6 +29,7 @@ class JournalService
             $credit = round((float) ($line['credit'] ?? 0), 2);
             $accountId = (int) ($line['chart_account_id'] ?? 0);
             $partyId = ! empty($line['party_id']) ? (int) $line['party_id'] : null;
+            $brokerId = ! empty($line['broker_id']) ? (int) $line['broker_id'] : null;
 
             if ($partyId && $accountId <= 0) {
                 $party = Party::query()->find($partyId);
@@ -38,6 +39,16 @@ class JournalService
                 $controlCode = $party->party_type === Party::TYPE_SUPPLIER ? '1300' : '1200';
                 $controlAccount = ChartOfAccount::query()->where('code', $controlCode)->first()
                     ?? ChartOfAccount::query()->whereIn('code', ['1200', '1300'])->first();
+                $accountId = (int) ($controlAccount?->id ?? 0);
+            }
+
+            if ($brokerId && $accountId <= 0) {
+                $broker = \App\Models\Broker::query()->find($brokerId);
+                if (! $broker) {
+                    throw ValidationException::withMessages(['lines' => 'Selected broker was not found.']);
+                }
+                $controlAccount = ChartOfAccount::query()->where('code', '1310')->first()
+                    ?? ChartOfAccount::query()->whereIn('code', ['1300', '1200'])->first();
                 $accountId = (int) ($controlAccount?->id ?? 0);
             }
 
@@ -56,6 +67,9 @@ class JournalService
                 ];
                 if ($partyId !== null) {
                     $row['party_id'] = $partyId;
+                }
+                if ($brokerId !== null) {
+                    $row['broker_id'] = $brokerId;
                 }
                 $valid[] = $row;
                 $totalDebit += $debit;
@@ -89,7 +103,23 @@ class JournalService
             ]);
 
             foreach ($valid as $line) {
+                $lineBrokerId = $line['broker_id'] ?? null;
+                unset($line['broker_id']);
                 $entry->lines()->create($line);
+
+                if ($lineBrokerId !== null) {
+                    $isDebit = (float) $line['debit'] > 0;
+                    \App\Models\BrokerLedgerAdjustment::create([
+                        'broker_id' => (int) $lineBrokerId,
+                        'direction' => $isDebit ? 'decrease' : 'increase',
+                        'amount' => $isDebit ? $line['debit'] : $line['credit'],
+                        'adjustment_date' => $data['entry_date'],
+                        'reason' => trim((string) ($line['description'] ?? '')) ?: $data['description'],
+                        'reference' => $entry->entry_number,
+                        'journal_entry_id' => $entry->id,
+                        'user_id' => $userId,
+                    ]);
+                }
 
                 if (! empty($line['party_id'])) {
                     $party = Party::query()->find((int) $line['party_id']);

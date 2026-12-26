@@ -236,7 +236,19 @@ class AccountingController extends Controller
         $this->authorize('manageJournal', Party::class);
 
         return view('accounting.journals.create', [
-            'accounts' => ChartOfAccount::query()->where('status', 'active')->orderBy('code')->get(),
+            'accounts' => ChartOfAccount::query()
+                ->where('status', 'active')
+                ->whereNotIn('code', ['1200', '1300'])
+                ->where(function ($q) {
+                    $q->where('name', 'not like', '%Inventory%')
+                      ->where('name', 'not like', '%Stock%')
+                      ->where('name', 'not like', '%Sales%')
+                      ->where('name', 'not like', '%Purchase%')
+                      ->where('name', 'not like', '%Cost of Goods%')
+                      ->where('name', 'not like', '%COGS%');
+                })
+                ->orderBy('code')
+                ->get(),
             'parties' => Party::query()->where('status', Party::STATUS_ACTIVE)->orderBy('party_name')->get(['id', 'party_name', 'party_code', 'party_type']),
             'suggestedNumber' => 'JRN-'.str_pad((string) (JournalEntry::query()->max('id') + 1), 5, '0', STR_PAD_LEFT),
         ]);
@@ -250,6 +262,15 @@ class AccountingController extends Controller
 
         $accounts = ChartOfAccount::query()
             ->where('status', 'active')
+            ->whereNotIn('code', ['1200', '1300'])
+            ->where(function ($q) {
+                $q->where('name', 'not like', '%Inventory%')
+                  ->where('name', 'not like', '%Stock%')
+                  ->where('name', 'not like', '%Sales%')
+                  ->where('name', 'not like', '%Purchase%')
+                  ->where('name', 'not like', '%Cost of Goods%')
+                  ->where('name', 'not like', '%COGS%');
+            })
             ->when($term !== '', function ($q) use ($term) {
                 $q->where(function ($sub) use ($term) {
                     $sub->where('code', 'like', '%'.$term.'%')
@@ -283,8 +304,26 @@ class AccountingController extends Controller
                 'group' => 'Parties',
             ]);
 
+        $brokers = \App\Models\Broker::query()
+            ->where('status', \App\Models\Broker::STATUS_ACTIVE)
+            ->when($term !== '', function ($q) use ($term) {
+                $q->where(function ($sub) use ($term) {
+                    $sub->where('broker_name', 'like', '%'.$term.'%')
+                        ->orWhere('broker_code', 'like', '%'.$term.'%')
+                        ->orWhere('mobile', 'like', '%'.$term.'%');
+                });
+            })
+            ->orderBy('broker_name')
+            ->limit(20)
+            ->get(['id', 'broker_name', 'broker_code'])
+            ->map(fn ($b) => [
+                'value' => 'broker:'.$b->id,
+                'label' => $b->broker_name.($b->broker_code ? ' ('.$b->broker_code.')' : '').' — Broker',
+                'group' => 'Brokers',
+            ]);
+
         return response()->json([
-            'results' => $accounts->concat($parties)->values(),
+            'results' => $accounts->concat($parties)->concat($brokers)->values(),
         ]);
     }
 

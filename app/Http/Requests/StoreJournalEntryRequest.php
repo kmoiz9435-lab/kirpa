@@ -21,6 +21,7 @@ class StoreJournalEntryRequest extends FormRequest
             'lines' => ['required', 'array', 'min:2'],
             'lines.*.chart_account_id' => ['nullable', 'integer', 'exists:chart_of_accounts,id'],
             'lines.*.party_id' => ['nullable', 'integer', 'exists:parties,id'],
+            'lines.*.broker_id' => ['nullable', 'integer', 'exists:brokers,id'],
             'lines.*.target' => ['nullable', 'string', 'max:40'],
             'lines.*.debit' => ['nullable', 'numeric', 'min:0', 'max:9999999999.99'],
             'lines.*.credit' => ['nullable', 'numeric', 'min:0', 'max:9999999999.99'],
@@ -46,6 +47,11 @@ class StoreJournalEntryRequest extends FormRequest
                 $line['party_id'] = null;
             } elseif (str_starts_with($target, 'party:')) {
                 $line['party_id'] = (int) substr($target, 6);
+                $line['chart_account_id'] = null;
+                $line['broker_id'] = null;
+            } elseif (str_starts_with($target, 'broker:')) {
+                $line['broker_id'] = (int) substr($target, 7);
+                $line['party_id'] = null;
                 $line['chart_account_id'] = null;
             }
             $normalized[$idx] = $line;
