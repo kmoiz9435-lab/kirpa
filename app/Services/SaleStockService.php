@@ -62,37 +62,12 @@ class SaleStockService
 
     public function assertStockAvailable(Collection $items): void
     {
-        foreach ($this->quantities($items) as $productId => $quantity) {
-            $available = $this->stock->quantity((int) $productId);
-
-            if ($available + 0.0001 < $quantity) {
-                $product = Product::query()->find($productId);
-
-                throw ValidationException::withMessages([
-                    'items' => 'Insufficient stock for '.($product?->product_name ?? 'a product').'. Available: '.number_format($available, 3).', requested: '.number_format($quantity, 3).' (base unit).',
-                ]);
-            }
-        }
+        // Allow sales even when stock is insufficient (negative stock permitted).
     }
 
     public function assertEditWillNotGoNegative(Sale $sale, Collection $newItems): void
     {
-        $oldQuantities = $this->quantities($sale->items);
-        $newQuantities = $this->quantities($newItems);
-
-        foreach ($oldQuantities->keys()->merge($newQuantities->keys())->unique() as $productId) {
-            $available = $this->stock->quantity((int) $productId)
-                + (float) $oldQuantities->get($productId, 0)
-                - (float) $newQuantities->get($productId, 0);
-
-            if ($available < -0.0001) {
-                $product = Product::query()->find($productId);
-
-                throw ValidationException::withMessages([
-                    'items' => 'This edit would make stock negative for '.($product?->product_name ?? 'a product').'.',
-                ]);
-            }
-        }
+        // Allow sale edits even when stock goes negative.
     }
 
     public function apply(Sale $sale, ?int $userId): void
