@@ -399,6 +399,7 @@ class SaleController extends Controller
             ->with([
                 'unit',
                 'stock',
+                'warehouseStocks',
                 'productUnits' => fn ($q) => $q->where('status', 'active')->with('unit'),
             ])
             ->orderBy('product_name')

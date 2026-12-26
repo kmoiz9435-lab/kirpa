@@ -401,6 +401,8 @@ class PurchaseController extends Controller
             ->where('status', Product::STATUS_ACTIVE)
             ->with([
                 'unit',
+                'stock',
+                'warehouseStocks',
                 'productUnits' => fn ($q) => $q->where('status', 'active')->with('unit'),
             ])
             ->orderBy('product_name')

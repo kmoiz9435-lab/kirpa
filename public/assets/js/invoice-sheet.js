@@ -826,6 +826,9 @@
             var usedMap = usedProductIdsExcept(row);
             var currentId = row.querySelector('.js-product-id')?.value || '';
 
+            var warehouseSelect = form.querySelector('select[name="warehouse_id"]');
+            var selectedWarehouseId = warehouseSelect ? String(warehouseSelect.value || '') : '';
+
             openSharedMenu({
                 input: searchInput,
                 selectedId: currentId,
@@ -833,8 +836,16 @@
                 autoHighlightFirst: (query || '').trim() !== '',
                 items: matches.map(function (p) {
                     var stockLabel = '';
-                    if (options.showStock && p.stock !== undefined && p.stock !== null) {
-                        stockLabel = 'Stock: ' + Number(p.stock).toFixed(2);
+                    if (options.showStock) {
+                        var displayStock = p.stock;
+                        if (selectedWarehouseId && p.warehouse_stocks && typeof p.warehouse_stocks === 'object') {
+                            displayStock = Object.prototype.hasOwnProperty.call(p.warehouse_stocks, selectedWarehouseId)
+                                ? p.warehouse_stocks[selectedWarehouseId]
+                                : 0;
+                        }
+                        if (displayStock !== undefined && displayStock !== null) {
+                            stockLabel = 'Stock: ' + Number(displayStock).toFixed(2);
+                        }
                     }
                     return {
                         id: p.id,

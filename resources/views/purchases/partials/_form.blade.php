@@ -41,6 +41,10 @@
             'sku' => $product->sku ?? '',
             'barcode' => $product->barcode ?? '',
             'price' => (float) $product->purchase_price,
+            'stock' => (float) ($product->stock?->quantity ?? 0),
+            'warehouse_stocks' => $product->warehouseStocks
+                ->mapWithKeys(fn ($ws) => [(string) $ws->warehouse_id => (float) $ws->quantity])
+                ->all(),
             'unit_id' => $product->unit_id ? (int) $product->unit_id : null,
             'unit_name' => $baseName,
             'unit_short' => $baseShort,

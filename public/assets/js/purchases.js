@@ -7,7 +7,7 @@
             formSelector: '.js-purchase-form',
             emptyPartyText: 'No matching supplier found',
             missingPartyMessage: 'Select a supplier from the search list.',
-            showStock: false
+            showStock: true
         });
         window.TradeAxisInvoiceSheet.initCancelModal('.js-cancel-purchase');
         window.TradeAxisInvoiceSheet.initAutoFilters('purchaseFilters');
