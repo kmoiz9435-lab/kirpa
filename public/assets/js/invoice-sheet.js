@@ -626,7 +626,8 @@
                 if (brokerHidden && brokerHidden.value) {
                     var cType = brokerTypeEl ? brokerTypeEl.value : 'percent';
                     var cRate = Number(brokerRateEl ? brokerRateEl.value : 0);
-                    if (cType === 'percent') commAmount = Math.round(grandTotal * cRate / 100 * 100) / 100;
+                    var commissionBase = Math.max(0, grandTotal - chargesTotal);
+                    if (cType === 'percent') commAmount = Math.round(commissionBase * cRate / 100 * 100) / 100;
                     else if (cType === 'fixed') commAmount = Math.round(cRate * 100) / 100;
                     else if (cType === 'per_unit') commAmount = Math.round(totalQty * cRate * 100) / 100;
                 }
