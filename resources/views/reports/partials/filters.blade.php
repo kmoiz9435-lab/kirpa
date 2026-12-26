@@ -42,6 +42,17 @@
             <input type="search" name="search" id="search" class="field-input" placeholder="Invoice, party, product…" value="{{ old('search', $filters['search'] ?? '') }}">
         </div>
 
+        @if (request()->route('report') === 'party-outstanding')
+            <div class="field field-balance-type">
+                <label class="field-label" for="balance_type">Type</label>
+                <select name="balance_type" id="balance_type" class="field-input" data-auto-submit>
+                    <option value="">All</option>
+                    <option value="receivable" @selected(($filters['balance_type'] ?? request('balance_type')) === 'receivable')>Receivable</option>
+                    <option value="payable" @selected(($filters['balance_type'] ?? request('balance_type')) === 'payable')>Payable</option>
+                </select>
+            </div>
+        @endif
+
         @if ($showParty ?? in_array($group ?? '', ['Sales', 'Purchases', 'Party', 'Cash'], true))
             @php
                 $partyOptions = $partyOptions ?? (in_array($group ?? '', ['Sales'], true) ? ($customers ?? []) : (in_array($group ?? '', ['Purchases'], true) ? ($suppliers ?? []) : ($parties ?? [])));

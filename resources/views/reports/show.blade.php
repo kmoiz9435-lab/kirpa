@@ -19,6 +19,7 @@
             <x-slot:actions>
                 <a href="{{ route('reports.index') }}" class="btn btn-outline">← All Reports</a>
                 <a href="{{ $exportUrl }}" class="btn btn-outline" data-no-print>Export CSV</a>
+                <a href="{{ route('reports.pdf', array_merge(['report' => request()->route('report')], request()->query())) }}" class="btn btn-outline" data-no-print>Download PDF</a>
                 <button type="button" class="btn btn-primary" onclick="window.print()" data-no-print>Print (A4)</button>
             </x-slot:actions>
         </x-admin.page-header>

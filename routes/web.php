@@ -198,6 +198,7 @@ Route::middleware('auth')->group(function () {
     Route::prefix('reports')->name('reports.')->group(function () {
         Route::get('/', [ReportController::class, 'index'])->name('index');
         Route::get('{report}/export', [ReportController::class, 'export'])->name('export');
+        Route::get('{report}/pdf', [ReportController::class, 'pdf'])->name('pdf');
         Route::get('{report}', [ReportController::class, 'show'])->name('show');
     });
 

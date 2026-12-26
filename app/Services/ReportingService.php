@@ -869,6 +869,13 @@ class ReportingService
             ];
         });
 
+        $balanceType = $f['balance_type'] ?? request('balance_type');
+        if ($balanceType === 'receivable') {
+            $rows = $rows->filter(fn ($r) => $r['receivable'] > 0)->values();
+        } elseif ($balanceType === 'payable') {
+            $rows = $rows->filter(fn ($r) => $r['payable'] > 0)->values();
+        }
+
         $summary = ['receivable' => round($rows->sum('receivable'), 2), 'payable' => round($rows->sum('payable'), 2)];
         $columns = ['party_code' => 'Code', 'name' => 'Party', 'party_type' => 'Type', 'opening_receivable' => 'Opening Debit (Dr)', 'opening_payable' => 'Opening Credit (Cr)', 'receivable' => 'Debit (Dr)', 'payable' => 'Credit (Cr)', 'net' => 'Net'];
 
