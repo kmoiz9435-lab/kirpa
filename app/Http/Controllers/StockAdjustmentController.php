@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Requests\StoreStockAdjustmentRequest;
 use App\Models\Product;
 use App\Models\StockAdjustment;
+use App\Models\Warehouse;
 use App\Services\StockService;
 use App\Services\StockAdjustmentService;
 use Illuminate\Contracts\View\View;
@@ -59,7 +60,8 @@ class StockAdjustmentController extends Controller
         $product = $productId ? Product::query()->with('stock')->find($productId) : null;
 
         return view('stock.adjustments.create', [
-            'products' => Product::query()->with('stock')->orderBy('product_name')->get(['id', 'product_name', 'sku']),
+            'products' => Product::query()->with(['stock', 'warehouseStocks'])->orderBy('product_name')->get(['id', 'product_name', 'sku']),
+            'warehouses' => Warehouse::query()->where('status', Warehouse::STATUS_ACTIVE)->orderBy('name')->get(['id', 'name', 'code']),
             'product' => $product,
             'currentQuantity' => $product ? $this->stock->quantity($product->id) : null,
         ]);

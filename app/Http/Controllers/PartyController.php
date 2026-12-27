@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\StorePartyRequest;
 use App\Http\Requests\UpdatePartyRequest;
+use App\Models\LedgerAdjustment;
 use App\Models\Party;
 use App\Models\Purchase;
 use App\Models\Sale;
@@ -127,10 +128,32 @@ class PartyController extends Controller
                 'due' => (float) $sale->due_amount,
             ]);
 
+        $adjustments = LedgerAdjustment::query()
+            ->where('party_id', $party->id)
+            ->latest('adjustment_date')
+            ->limit(10)
+            ->get()
+            ->map(function (LedgerAdjustment $adjustment) use ($party) {
+                $isDebit = ($adjustment->book === 'receivable' && $adjustment->direction === 'increase')
+                    || ($adjustment->book === 'payable' && $adjustment->direction === 'decrease');
+                $isJournal = str_starts_with((string) $adjustment->reference, 'JRN-');
+
+                return [
+                    'date' => $adjustment->adjustment_date,
+                    'type' => $isJournal ? 'Journal' : 'Adjustment',
+                    'invoice' => $adjustment->reference ?: 'ADJ-'.$adjustment->id,
+                    'url' => route('ledger.show', $party),
+                    'total' => (float) $adjustment->amount,
+                    'debit' => $isDebit ? (float) $adjustment->amount : null,
+                    'credit' => ! $isDebit ? (float) $adjustment->amount : null,
+                    'due' => null,
+                ];
+            });
+
         return view('parties.show', [
             'party' => $party,
-            'summary' => $this->ledger->summary($party),
-            'transactions' => $purchases->concat($sales)->sortByDesc('date')->take(10)->values(),
+            'summary' => $this->accountingLedger->summary($party),
+            'transactions' => $purchases->concat($sales)->concat($adjustments)->sortByDesc('date')->take(10)->values(),
         ]);
     }
 

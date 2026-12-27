@@ -184,7 +184,7 @@ class BrokerCommissionService
 
         $dealAmount = config('brokers.commission_basis', 'grand_total') === 'subtotal'
             ? (float) $doc->subtotal
-            : (float) $doc->grand_total;
+            : max(0.0, (float) $doc->grand_total - (float) ($doc->freight_charges ?? 0) - (float) ($doc->other_charges ?? 0));
         $dealQty = (float) $doc->items()->sum('quantity');
 
         $calc = $this->calculator->calculate($dealAmount, $dealQty, $type, $rate);

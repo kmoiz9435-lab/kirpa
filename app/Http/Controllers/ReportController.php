@@ -189,6 +189,37 @@ class ReportController extends Controller
         ]);
     }
 
+    public function pdf(Request $request, string $report): Response
+    {
+        $meta = self::REPORTS[$report] ?? null;
+
+        if (! $meta) {
+            abort(404);
+        }
+
+        $this->authorize($meta['ability'], $meta['model']);
+
+        $range = $this->reporting->resolveRange($request->query());
+        $filters = $this->filters($request, $range);
+
+        $data = $this->resolveReport($report, $filters, 1, 100000);
+        $columns = $data['columns'] ?? [];
+        $rows = $data['all_rows'] ?? $data['rows'] ?? [];
+        $summary = $data['summary'] ?? [];
+
+        $filename = $report.'-'.now()->format('Ymd-His').'.pdf';
+
+        $pdf = \Barryvdh\DomPDF\Facade\Pdf::loadView('reports.pdf', [
+            'title' => $meta['title'] ?? ucfirst(str_replace('-', ' ', $report)),
+            'columns' => $columns,
+            'rows' => $rows,
+            'summary' => $summary,
+            'range' => $range,
+        ])->setPaper('a4', 'landscape');
+
+        return $pdf->download($filename);
+    }
+
     /* ---------------------------------------------------------------------- */
 
     private function filters(Request $request, array $range): array

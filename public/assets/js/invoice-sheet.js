@@ -445,6 +445,25 @@
             });
         }
 
+        function autoFillGrossWeight(row) {
+            if (!row) return;
+            var qtyEl = row.querySelector('.js-qty');
+            var grossEl = row.querySelector('.js-gross-wt');
+            var unitSelect = row.querySelector('.js-unit-select');
+            if (!qtyEl || !grossEl) return;
+            if (grossEl.dataset.manualEdited === 'true') return;
+
+            var qty = Number(qtyEl.value || 0);
+            var conversion = 1;
+            if (unitSelect && unitSelect.selectedIndex >= 0) {
+                var opt = unitSelect.options[unitSelect.selectedIndex];
+                if (opt && opt.dataset) {
+                    conversion = Number(opt.dataset.factor || opt.dataset.conversion || 1) || 1;
+                }
+            }
+            grossEl.value = qty > 0 ? Math.round(qty * conversion * 1000) / 1000 : 0;
+        }
+
         function syncUnitName(row) {
             var unitSelect = row.querySelector('.js-unit-select');
             var unitNameInput = row.querySelector('.js-unit-name');
@@ -626,7 +645,8 @@
                 if (brokerHidden && brokerHidden.value) {
                     var cType = brokerTypeEl ? brokerTypeEl.value : 'percent';
                     var cRate = Number(brokerRateEl ? brokerRateEl.value : 0);
-                    if (cType === 'percent') commAmount = Math.round(grandTotal * cRate / 100 * 100) / 100;
+                    var commissionBase = Math.max(0, grandTotal - chargesTotal);
+                    if (cType === 'percent') commAmount = Math.round(commissionBase * cRate / 100 * 100) / 100;
                     else if (cType === 'fixed') commAmount = Math.round(cRate * 100) / 100;
                     else if (cType === 'per_unit') commAmount = Math.round(totalQty * cRate * 100) / 100;
                 }
@@ -806,6 +826,9 @@
             var usedMap = usedProductIdsExcept(row);
             var currentId = row.querySelector('.js-product-id')?.value || '';
 
+            var warehouseSelect = form.querySelector('select[name="warehouse_id"]');
+            var selectedWarehouseId = warehouseSelect ? String(warehouseSelect.value || '') : '';
+
             openSharedMenu({
                 input: searchInput,
                 selectedId: currentId,
@@ -813,8 +836,16 @@
                 autoHighlightFirst: (query || '').trim() !== '',
                 items: matches.map(function (p) {
                     var stockLabel = '';
-                    if (options.showStock && p.stock !== undefined && p.stock !== null) {
-                        stockLabel = 'Stock: ' + Number(p.stock).toFixed(2);
+                    if (options.showStock) {
+                        var displayStock = p.stock;
+                        if (selectedWarehouseId && p.warehouse_stocks && typeof p.warehouse_stocks === 'object') {
+                            displayStock = Object.prototype.hasOwnProperty.call(p.warehouse_stocks, selectedWarehouseId)
+                                ? p.warehouse_stocks[selectedWarehouseId]
+                                : 0;
+                        }
+                        if (displayStock !== undefined && displayStock !== null) {
+                            stockLabel = 'Stock: ' + Number(displayStock).toFixed(2);
+                        }
                     }
                     return {
                         id: p.id,
@@ -850,13 +881,22 @@
                 recalculate();
                 return;
             }
+            if (event.target.classList.contains('js-gross-wt')) {
+                event.target.dataset.manualEdited = event.target.value !== '' ? 'true' : 'false';
+            }
+            if (event.target.classList.contains('js-qty')) {
+                autoFillGrossWeight(event.target.closest('.js-item-row'));
+            }
             if (event.target.closest('.js-item-row')) recalculate();
         });
 
         tbody.addEventListener('change', function (event) {
             var row = event.target.closest('.js-item-row');
             if (!row) return;
-            if (event.target.classList.contains('js-unit-select')) syncUnitName(row);
+            if (event.target.classList.contains('js-unit-select')) {
+                syncUnitName(row);
+                autoFillGrossWeight(row);
+            }
             recalculate();
         });
 

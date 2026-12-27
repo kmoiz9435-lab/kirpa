@@ -182,9 +182,9 @@
                             <td class="numeric">{{ $transaction['date']?->format('d M Y') }}</td>
                             <td>{{ $transaction['type'] }}</td>
                             <td><a href="{{ $transaction['url'] }}" class="record-code">{{ $transaction['invoice'] }}</a></td>
-                            <td class="text-right numeric">{{ $transaction['type'] === 'Sale' ? number_format($transaction['total'], 2) : '—' }}</td>
-                            <td class="text-right numeric">{{ $transaction['type'] === 'Purchase' ? number_format($transaction['total'], 2) : '—' }}</td>
-                            <td class="text-right numeric">{{ number_format($transaction['due'], 2) }} due</td>
+                            <td class="text-right numeric">{{ ($transaction['debit'] ?? ($transaction['type'] === 'Sale' ? $transaction['total'] : null)) !== null ? number_format($transaction['debit'] ?? $transaction['total'], 2) : '—' }}</td>
+                            <td class="text-right numeric">{{ ($transaction['credit'] ?? ($transaction['type'] === 'Purchase' ? $transaction['total'] : null)) !== null ? number_format($transaction['credit'] ?? $transaction['total'], 2) : '—' }}</td>
+                            <td class="text-right numeric">{{ $transaction['due'] !== null ? number_format($transaction['due'], 2).' due' : '—' }}</td>
                         </tr>
                     @empty
                         <tr>
@@ -198,22 +198,6 @@
                     @endforelse
                 </tbody>
             </table>
-        </div>
-    </section>
-
-    <section class="card party-history-card" aria-label="Party ledger">
-        <div class="card-header">
-            <div class="card-header-text">
-                <h2 class="card-title">Party Ledger</h2>
-                <p class="card-subtitle">A clean foundation is in place for future ledger integration.</p>
-            </div>
-            <div class="card-actions"><span class="badge badge-pending">Not connected</span></div>
-        </div>
-        <div class="card-body">
-            <x-admin.empty-state
-                title="Ledger not connected yet"
-                description="Opening receivables and payables are stored separately today. The ledger will populate from real sales, purchase and payment records in a later step."
-            />
         </div>
     </section>
 @endsection

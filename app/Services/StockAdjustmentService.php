@@ -12,8 +12,10 @@ use Illuminate\Validation\ValidationException;
  */
 class StockAdjustmentService
 {
-    public function __construct(private readonly StockService $stock)
-    {
+    public function __construct(
+        private readonly StockService $stock,
+        private readonly WarehouseService $warehouses,
+    ) {
     }
 
     public function apply(StockAdjustment $adjustment, ?int $userId): StockAdjustment
@@ -36,6 +38,13 @@ class StockAdjustmentService
         }
 
         $method = $increase ? 'increase' : 'decrease';
+        if ($adjustment->warehouse_id) {
+            if ($increase) {
+                $this->warehouses->increaseWarehouseStock($adjustment->warehouse_id, $adjustment->product_id, $quantity);
+            } else {
+                $this->warehouses->decreaseWarehouseStock($adjustment->warehouse_id, $adjustment->product_id, $quantity);
+            }
+        }
         $this->stock->{$method}(
             $adjustment->product_id,
             $quantity,

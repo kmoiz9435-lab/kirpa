@@ -66,11 +66,10 @@ class StockService
     ): void {
         $stock = ProductStock::query()->where('product_id', $productId)->lockForUpdate()->first();
 
-        if (! $stock || (float) $stock->quantity + 0.0001 < $quantity) {
-            $product = Product::query()->find($productId);
-
-            throw ValidationException::withMessages([
-                'items' => 'Insufficient stock for '.($product?->product_name ?? 'a product').'. Available: '.($stock ? number_format((float) $stock->quantity, 3) : '0.000').'.',
+        if (! $stock) {
+            $stock = ProductStock::create([
+                'product_id' => $productId,
+                'quantity' => 0,
             ]);
         }
 
