@@ -66,7 +66,12 @@ class AccountingController extends Controller
     {
         $this->authorize('manageJournal', Party::class);
 
-        $accounts = ChartOfAccount::query()->orderBy('code')->get()
+        $systemCodes = ['1000', '1100', '1200', '1300', '1310', '1400', '2000', '2100', '3000', '3100', '3200', '4000', '4100', '4200', '5000'];
+
+        $accounts = ChartOfAccount::query()
+            ->whereNotIn('code', $systemCodes)
+            ->orderBy('code')
+            ->get()
             ->map(fn (ChartOfAccount $account) => [
                 'account' => $account,
                 'balance' => $this->journals->accountBalance($account->id),
