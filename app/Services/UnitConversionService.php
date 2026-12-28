@@ -67,6 +67,21 @@ class UnitConversionService
             if ($named) return round((float) $named->conversion_factor, 5);
         }
 
+        // global unit fallback: use explicit factor (> 1) or detect weight/pack size from unit name
+        $unit = Unit::query()->find($unitId);
+        if ($unit) {
+            if ($explicitFactor !== null && $explicitFactor > 0 && $explicitFactor != 1.0) {
+                return round($explicitFactor, 5);
+            }
+            $text = trim(($unit->unit_name ?? '') . ' ' . ($unit->short_name ?? ''));
+            if (preg_match('/(\d+(?:\.\d+)?)\s*(?:kg|kilo)/i', $text, $m)) {
+                return round((float) $m[1], 5);
+            }
+            if (preg_match('/(\d+(?:\.\d+)?)/', $text, $m)) {
+                return round((float) $m[1], 5);
+            }
+        }
+
         return 1.0; // unknown unit -> base, never silently lose stock
     }
 

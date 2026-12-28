@@ -4,11 +4,67 @@
     $discountType = (string) $value('discount_type', 'fixed');
     $brokerCommType = (string) $value('broker_commission_type', 'percent');
 
-    $productCatalogData = $products->map(function ($product) {
+    $allActiveUnits = \App\Models\Unit::query()
+        ->where('status', 'active')
+        ->orderBy('unit_name')
+        ->get(['id', 'unit_name', 'short_name']);
+
+    $productCatalogData = $products->map(function ($product) use ($allActiveUnits) {
         $baseName = $product->unit?->unit_name ?? 'Unit';
         $baseShort = $product->unit?->short_name ?? $baseName;
+        $baseShortUpper = strtoupper(trim($baseShort));
+        $baseNameUpper = strtoupper(trim($baseName));
 
-        $hasExtraUnits = collect($product->productUnits ?? [])->contains(fn ($extra) => ! $extra->is_base && (int) $extra->unit_id !== (int) $product->unit_id);
+        $extraUnits = collect($product->productUnits ?? [])->filter(
+            fn ($extra) => ! $extra->is_base && (int) $extra->unit_id !== (int) $product->unit_id
+        );
+        $extraByUnitId = $extraUnits->keyBy('unit_id');
+
+        $isRelatedUnit = function ($u) use ($baseShortUpper, $baseNameUpper) {
+            $uShort = strtoupper(trim((string) $u->short_name));
+            $uName = strtoupper(trim((string) $u->unit_name));
+
+            if ($baseShortUpper === 'KG' || $baseNameUpper === 'KILOGRAM') {
+                return str_contains($uShort, 'KG')
+                    || str_contains($uName, 'KG')
+                    || str_contains($uName, 'KILOGRAM')
+                    || str_contains($uShort, 'BAG')
+                    || str_contains($uName, 'BAG')
+                    || $uShort === 'GM'
+                    || str_contains($uName, 'GRAM');
+            }
+
+            if ($baseShortUpper === 'LTR' || $baseNameUpper === 'LITER') {
+                return str_contains($uShort, 'LTR') || str_contains($uName, 'LITER') || $uShort === 'ML';
+            }
+
+            if ($baseShortUpper === 'PCS' || $baseNameUpper === 'PIECES') {
+                return in_array($uShort, ['PCS', 'DOZ', 'PKT', 'BOX'], true)
+                    || str_contains($uName, 'PIECE');
+            }
+
+            return str_contains($uShort, $baseShortUpper) || str_contains($uName, $baseNameUpper);
+        };
+
+        $detectFactor = function ($u) use ($baseShortUpper) {
+            $text = trim(($u->unit_name ?? '') . ' ' . ($u->short_name ?? ''));
+            if ($baseShortUpper === 'KG' && preg_match('/(\d+(?:\.\d+)?)\s*(?:kg|kilo)/i', $text, $m)) {
+                return (float) $m[1];
+            }
+            if (preg_match('/(\d+(?:\.\d+)?)/', $text, $m)) {
+                return (float) $m[1];
+            }
+            return 1.0;
+        };
+
+        $relatedUnits = $allActiveUnits->filter(function ($u) use ($product, $extraByUnitId, $isRelatedUnit) {
+            if ((int) $u->id === (int) $product->unit_id) {
+                return false;
+            }
+            return $extraByUnitId->has($u->id) || $isRelatedUnit($u);
+        });
+
+        $hasExtraUnits = $relatedUnits->isNotEmpty();
         $units = [];
         if ($product->unit_id) {
             $units[] = [
@@ -20,15 +76,13 @@
             ];
         }
 
-        foreach (($product->productUnits ?? []) as $extra) {
-            if ($extra->is_base || (int) $extra->unit_id === (int) $product->unit_id) {
-                continue;
-            }
-            $uName = $extra->unit_name ?: ($extra->unit?->unit_name ?? 'Unit');
-            $uShort = $extra->unit_short_name ?: ($extra->unit?->short_name ?? $uName);
-            $factor = (float) $extra->conversion_factor;
+        foreach ($relatedUnits as $u) {
+            $extra = $extraByUnitId->get($u->id);
+            $uName = $extra?->unit_name ?: ($u->unit_name ?? 'Unit');
+            $uShort = $extra?->unit_short_name ?: ($u->short_name ?? $uName);
+            $factor = $extra ? (float) $extra->conversion_factor : $detectFactor($u);
             $units[] = [
-                'id' => (int) $extra->unit_id,
+                'id' => (int) $u->id,
                 'name' => $uName,
                 'short' => $factor > 0 && $factor !== 1.0 ? ($uShort . ' (' . rtrim(rtrim(number_format($factor, 3, '.', ''), '0'), '.') . ' ' . $baseShort . ')') : $uShort,
                 'factor' => $factor,
