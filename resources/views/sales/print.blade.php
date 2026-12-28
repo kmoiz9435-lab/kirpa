@@ -23,7 +23,7 @@
                     <p>Truck No: {{ $sale->truck_no }}</p>
                 @endif
                 @if ($sale->gari_name)
-                    <p>Gari Name: {{ $sale->gari_name }}</p>
+                    <p>Vehicle Name: {{ $sale->gari_name }}</p>
                 @endif
                 @if ($sale->due_date)
                     <p>Due Date: {{ $sale->due_date->format('d M Y') }}@if ($sale->credit_days !== null) ({{ $sale->credit_days }}d)@endif</p>

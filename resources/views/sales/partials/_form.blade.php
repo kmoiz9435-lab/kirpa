@@ -257,7 +257,7 @@
                     </div>
 
                     <div class="form-field">
-                        <label for="gari_name" class="form-label">Gari Name</label>
+                        <label for="gari_name" class="form-label">Vehicle / Gari Name</label>
                         <input type="text" id="gari_name" name="gari_name" maxlength="120"
                                class="form-control @error('gari_name') is-invalid @enderror"
                                value="{{ $value('gari_name') }}"

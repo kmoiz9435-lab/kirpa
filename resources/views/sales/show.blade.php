@@ -119,7 +119,7 @@
 
                     @if ($sale->gari_name)
                         <div>
-                            <dt>Gari Name</dt>
+                            <dt>Vehicle Name</dt>
                             <dd>{{ $sale->gari_name }}</dd>
                         </div>
                     @endif
