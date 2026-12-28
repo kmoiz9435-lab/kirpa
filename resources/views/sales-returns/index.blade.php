@@ -95,19 +95,24 @@
                                     {{ ucfirst($return->status) }}
                                 </span>
                             </td>
-                            <td>
-                                <div class="row-actions">
-                                    <a href="{{ route('sales-returns.show', $return) }}" class="btn btn-sm btn-outline">View</a>
-                                    @if (! $return->isCancelled())
-                                        <a href="{{ route('sales-returns.edit', $return) }}" class="btn btn-sm btn-outline">Edit</a>
-                                        <form method="POST" action="{{ route('sales-returns.cancel', $return) }}" id="cancel-return-{{ $return->id }}">
-                                            @csrf
-                                            <button type="button" class="btn btn-sm btn-danger js-cancel-return"
-                                                    data-form="cancel-return-{{ $return->id }}"
-                                                    data-number="{{ $return->return_number }}">Cancel</button>
-                                        </form>
-                                    @endif
-                                    <a href="{{ route('sales-returns.print', $return) }}" class="btn btn-sm btn-outline" target="_blank" rel="noopener">Print</a>
+                            <td class="col-actions">
+                                <div class="sale-action-dropdown">
+                                    <button type="button" class="btn btn-sm btn-outline sale-action-toggle js-action-toggle" aria-expanded="false">
+                                        Actions <span class="sale-action-caret">▾</span>
+                                    </button>
+                                    <div class="sale-action-menu">
+                                        <a href="{{ route('sales-returns.show', $return) }}" class="sale-action-item">View</a>
+                                        @if (! $return->isCancelled())
+                                            <a href="{{ route('sales-returns.edit', $return) }}" class="sale-action-item">Edit</a>
+                                            <form method="POST" action="{{ route('sales-returns.cancel', $return) }}" id="cancel-return-{{ $return->id }}" class="sale-action-form">
+                                                @csrf
+                                                <button type="button" class="sale-action-item sale-action-item--danger js-cancel-return"
+                                                        data-form="cancel-return-{{ $return->id }}"
+                                                        data-number="{{ $return->return_number }}">Cancel</button>
+                                            </form>
+                                        @endif
+                                        <a href="{{ route('sales-returns.print', $return) }}" class="sale-action-item" target="_blank" rel="noopener">Print</a>
+                                    </div>
                                 </div>
                             </td>
                         </tr>
@@ -134,5 +139,69 @@
 @endsection
 
 @push('scripts')
+    <style>
+        .sale-table-wrap .data-table th,
+        .sale-table-wrap .data-table td {
+            white-space: nowrap;
+            vertical-align: middle;
+            padding: 12px 24px;
+        }
+        .sale-table-wrap .data-table th.text-right,
+        .sale-table-wrap .data-table td.text-right {
+            padding-right: 36px;
+        }
+        .sale-table-wrap .data-table th.col-actions,
+        .sale-table-wrap .data-table td.col-actions {
+            text-align: right;
+            width: 1%;
+        }
+        .sale-table-wrap .data-table tbody tr:hover {
+            background-color: #f8fafc;
+        }
+        .sale-action-dropdown { position: relative; display: inline-block; }
+        .sale-action-toggle { display: inline-flex; align-items: center; gap: 6px; font-weight: 500; border-radius: 8px; }
+        .sale-action-caret { font-size: 10px; line-height: 1; }
+        .sale-action-menu {
+            display: none; position: absolute; right: 0; top: calc(100% + 4px); z-index: 50;
+            min-width: 140px; background: #fff; border: 1px solid #e2e8f0; border-radius: 10px;
+            box-shadow: 0 10px 25px rgba(15, 23, 42, 0.12); padding: 6px; text-align: left;
+        }
+        .sale-action-dropdown.is-open .sale-action-menu { display: block; }
+        .sale-action-form { margin: 0; }
+        .sale-action-item {
+            display: block; width: 100%; padding: 8px 12px; border: 0; background: transparent;
+            color: #0f172a; font-size: 14px; font-weight: 500; text-decoration: none; border-radius: 6px;
+            cursor: pointer; text-align: left;
+        }
+        .sale-action-item:hover { background: #f1f5f9; }
+        .sale-action-item--danger { color: #b91c1c; }
+        .sale-action-item--danger:hover { background: #fef2f2; }
+    </style>
     <script src="{{ asset('assets/js/returns.js') }}" defer></script>
+    <script>
+        document.addEventListener('click', function (e) {
+            var toggle = e.target.closest('.js-action-toggle');
+            if (toggle) {
+                var dropdown = toggle.closest('.sale-action-dropdown');
+                var wasOpen = dropdown.classList.contains('is-open');
+                document.querySelectorAll('.sale-action-dropdown.is-open').forEach(function (el) {
+                    el.classList.remove('is-open');
+                });
+                if (!wasOpen) dropdown.classList.add('is-open');
+                return;
+            }
+            if (!e.target.closest('.sale-action-menu')) {
+                document.querySelectorAll('.sale-action-dropdown.is-open').forEach(function (el) {
+                    el.classList.remove('is-open');
+                });
+            }
+        });
+        document.addEventListener('keydown', function (e) {
+            if (e.key === 'Escape') {
+                document.querySelectorAll('.sale-action-dropdown.is-open').forEach(function (el) {
+                    el.classList.remove('is-open');
+                });
+            }
+        });
+    </script>
 @endpush
