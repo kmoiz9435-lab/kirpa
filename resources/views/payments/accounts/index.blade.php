@@ -13,7 +13,7 @@
     <x-admin.page-header title="Cash and Bank Accounts" subtitle="Manage the accounts used by receipts and supplier payments.">
         <x-slot:actions>
             <a href="{{ route('payments.accounts.create') }}" class="btn btn-primary">Add Account</a>
-            <a href="{{ route('payments.dashboard') }}" class="btn btn-outline">Dashboard</a>
+            <a href="{{ route('accounting.dashboard') }}" class="btn btn-outline">Dashboard</a>
         </x-slot:actions>
     </x-admin.page-header>
 
