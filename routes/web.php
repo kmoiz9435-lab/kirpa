@@ -143,6 +143,8 @@ Route::middleware('auth')->group(function () {
         Route::get('outgoing/create', [PaymentController::class, 'paymentForm'])->name('outgoing.create');
         Route::post('outgoing', [PaymentController::class, 'makePayment'])->name('outgoing.store');
         Route::resource('accounts', CashAccountController::class)->except(['show']);
+        Route::get('accounts/{account}/ledger', [CashAccountController::class, 'ledger'])->name('accounts.ledger');
+        Route::patch('accounts/{account}/toggle', [CashAccountController::class, 'toggle'])->name('accounts.toggle');
     });
 
     Route::prefix('cheques')->name('cheques.')->group(function () {

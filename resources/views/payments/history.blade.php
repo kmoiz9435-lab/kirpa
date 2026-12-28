@@ -13,6 +13,7 @@
     <x-admin.page-header title="Payment History" subtitle="Every recorded receipt and supplier payment.">
         <x-slot:actions>
             <a href="{{ route('payments.receipts.create') }}" class="btn btn-primary">Receive Payment</a>
+            <a href="{{ route('payments.outgoing.create') }}" class="btn btn-outline">Make Payment</a>
             <a href="{{ route('payments.dashboard') }}" class="btn btn-outline">Dashboard</a>
         </x-slot:actions>
     </x-admin.page-header>

@@ -12,6 +12,7 @@ use App\Services\CashAccountService;
 use Illuminate\Contracts\View\View;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
@@ -83,6 +84,94 @@ class CashAccountController extends Controller
         DB::transaction(fn () => $account->delete());
 
         return redirect()->route('payments.accounts.index')->with('success', 'Cash/bank account was deleted.');
+    }
+
+    public function toggle(CashAccount $account): RedirectResponse
+    {
+        $newStatus = $account->status === 'active' ? 'inactive' : 'active';
+        $account->update(['status' => $newStatus]);
+
+        return redirect()->route('payments.accounts.index')->with(
+            'success',
+            'Account "' . $account->name . '" is now ' . $newStatus . '.'
+        );
+    }
+
+    public function ledger(CashAccount $account, Request $request): View
+    {
+        $from = $request->input('from');
+        $to = $request->input('to');
+
+        $rows = collect();
+
+        foreach (\App\Models\SalePayment::query()->where('account_id', $account->id)->with('party')->get() as $p) {
+            if (($p->status ?? 'active') === 'cancelled') continue;
+            $rows->push([
+                'date' => $p->payment_date?->format('Y-m-d') ?? $p->created_at->format('Y-m-d'),
+                'ref' => $p->receipt_number ?? $p->voucher_number ?? $p->payment_number ?? ('RCP-' . str_pad((string) $p->id, 5, '0', STR_PAD_LEFT)),
+                'type' => 'Receipt',
+                'party' => $p->party?->party_name ?? '—',
+                'notes' => $p->notes ?? '',
+                'in' => (float) $p->amount,
+                'out' => 0.0,
+            ]);
+        }
+
+        foreach (\App\Models\PurchasePayment::query()->where('account_id', $account->id)->with('party')->get() as $p) {
+            if (($p->status ?? 'active') === 'cancelled') continue;
+            $rows->push([
+                'date' => $p->payment_date?->format('Y-m-d') ?? $p->created_at->format('Y-m-d'),
+                'ref' => $p->payment_number ?? $p->voucher_number ?? ('PAY-' . str_pad((string) $p->id, 5, '0', STR_PAD_LEFT)),
+                'type' => 'Supplier Payment',
+                'party' => $p->party?->party_name ?? '—',
+                'notes' => $p->notes ?? '',
+                'in' => 0.0,
+                'out' => (float) $p->amount,
+            ]);
+        }
+
+        foreach (\App\Models\BrokerPayment::query()->where('account_id', $account->id)->with('broker')->get() as $p) {
+            if (($p->status ?? 'active') === 'cancelled') continue;
+            $rows->push([
+                'date' => $p->payment_date?->format('Y-m-d') ?? $p->created_at->format('Y-m-d'),
+                'ref' => $p->payment_number ?? $p->voucher_number ?? ('BRK-' . str_pad((string) $p->id, 5, '0', STR_PAD_LEFT)),
+                'type' => 'Broker Payout',
+                'party' => $p->broker?->broker_name ?? '—',
+                'notes' => $p->notes ?? '',
+                'in' => 0.0,
+                'out' => (float) $p->amount,
+            ]);
+        }
+
+        $rows = $rows->sortBy('date')->values();
+
+        if ($from) {
+            $rows = $rows->filter(fn ($r) => $r['date'] >= $from)->values();
+        }
+        if ($to) {
+            $rows = $rows->filter(fn ($r) => $r['date'] <= $to)->values();
+        }
+
+        $running = (float) $account->opening_balance;
+        $totalIn = 0.0;
+        $totalOut = 0.0;
+        $ledgerRows = $rows->map(function ($r) use (&$running, &$totalIn, &$totalOut) {
+            $running += $r['in'] - $r['out'];
+            $totalIn += $r['in'];
+            $totalOut += $r['out'];
+            $r['balance'] = $running;
+            return $r;
+        });
+
+        return view('payments.accounts.ledger', [
+            'account' => $account,
+            'rows' => $ledgerRows,
+            'from' => $from,
+            'to' => $to,
+            'totalIn' => $totalIn,
+            'totalOut' => $totalOut,
+            'closingBalance' => $running,
+        ]);
     }
 }
 

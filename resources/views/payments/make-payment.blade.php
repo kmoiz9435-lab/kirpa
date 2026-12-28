@@ -81,7 +81,7 @@
                                         <select id="account_id" name="account_id" class="form-control @error('account_id') is-invalid @enderror" required>
                                             <option value="" disabled>Select account</option>
                                             @foreach ($accounts as $account)
-                                                <option value="{{ $account->id }}" @selected(old('account_id') == $account->id)>{{ $account->account_name }} ({{ ucfirst($account->account_type) }})</option>
+                                                <option value="{{ $account->id }}" data-type="{{ strtolower($account->account_type) }}" @selected(old('account_id') == $account->id)>{{ $account->account_name }} ({{ ucfirst($account->account_type) }})</option>
                                             @endforeach
                                         </select>
                                         @error('account_id') <p class="form-error">{{ $message }}</p> @enderror
@@ -182,4 +182,35 @@
 
 @push('scripts')
     <script src="{{ asset('assets/js/payments.js') }}" defer></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            var methodEl = document.getElementById('method');
+            var accountEl = document.getElementById('account_id');
+            if (!methodEl || !accountEl) return;
+
+            function filterAccounts() {
+                var m = (methodEl.value || '').toLowerCase();
+                var targetType = m === 'cash' ? 'cash' : (m.indexOf('bank') !== -1 || m === 'online' ? 'bank' : '');
+                var firstVisible = null;
+                var selectedHidden = false;
+
+                Array.from(accountEl.options).forEach(function (opt) {
+                    if (!opt.value) return;
+                    var t = (opt.dataset.type || '').toLowerCase();
+                    var show = !targetType || t === targetType;
+                    opt.hidden = !show;
+                    opt.disabled = !show;
+                    if (show && !firstVisible) firstVisible = opt.value;
+                    if (!show && opt.selected) selectedHidden = true;
+                });
+
+                if (selectedHidden) {
+                    accountEl.value = firstVisible || '';
+                }
+            }
+
+            methodEl.addEventListener('change', filterAccounts);
+            filterAccounts();
+        });
+    </script>
 @endpush
