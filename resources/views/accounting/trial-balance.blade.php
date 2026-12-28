@@ -71,20 +71,86 @@
                     </tr>
                 </thead>
                 <tbody>
-                    @forelse ($trial['rows'] as $row)
-                        <tr>
-                            <td><code class="record-code">{{ $row['code'] }}</code></td>
-                            <td>
-                                <a href="{{ route('accounting.general-ledger', ['chart_account_id' => $row['account']->id]) }}" class="record-name">
-                                    {{ $row['name'] }}
-                                </a>
-                            </td>
-                            <td>{{ $row['type'] }}</td>
-                            <td class="text-right numeric">{{ number_format($row['debit'], 2) }}</td>
-                            <td class="text-right numeric">{{ number_format($row['credit'], 2) }}</td>
-                            <td class="text-right numeric"><strong>{{ $row['debit_balance'] > 0 ? number_format($row['debit_balance'], 2) : '—' }}</strong></td>
-                            <td class="text-right numeric"><strong>{{ $row['credit_balance'] > 0 ? number_format($row['credit_balance'], 2) : '—' }}</strong></td>
-                        </tr>
+                    @php
+                        $groupedRows = $trial['rows']->groupBy(function ($row) {
+                            $code = (string) $row['code'];
+                            $name = strtolower((string) $row['name']);
+                            $type = strtolower((string) $row['type']);
+
+                            if ($type === 'asset' && (
+                                str_starts_with($code, '10') ||
+                                str_starts_with($code, '11') ||
+                                str_contains($name, 'bank') ||
+                                str_contains($name, 'cash') ||
+                                str_contains($name, 'meezan') ||
+                                str_contains($name, 'hbl') ||
+                                str_contains($name, 'ubl') ||
+                                str_contains($name, 'mcb') ||
+                                str_contains($name, 'allied') ||
+                                str_contains($name, 'alfalah')
+                            )) {
+                                return 'Cash & Banks';
+                            }
+
+                            return match ($type) {
+                                'asset' => 'Assets & Receivables',
+                                'liability' => 'Liabilities & Payables',
+                                'equity' => 'Equity / Capital',
+                                'income' => 'Income / Sales',
+                                'expense' => 'Expenses & Purchases',
+                                default => 'Other Accounts',
+                            };
+                        });
+
+                        $groupOrder = [
+                            'Cash & Banks',
+                            'Assets & Receivables',
+                            'Liabilities & Payables',
+                            'Equity / Capital',
+                            'Income / Sales',
+                            'Expenses & Purchases',
+                            'Other Accounts',
+                        ];
+                    @endphp
+
+                    @forelse ($groupOrder as $groupName)
+                        @if ($groupedRows->has($groupName))
+                            @php
+                                $items = $groupedRows->get($groupName)->sortBy('name');
+                                $gDebit = (float) $items->sum('debit');
+                                $gCredit = (float) $items->sum('credit');
+                                $gDrBal = (float) $items->sum('debit_balance');
+                                $gCrBal = (float) $items->sum('credit_balance');
+                            @endphp
+                            <tr style="background: #f1f5f9;">
+                                <th colspan="7" style="padding: 8px 14px; font-size: 0.78rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: #0f172a; text-align: left; border-top: 2px solid #cbd5e1;">
+                                    {{ $groupName }}
+                                    <span style="font-weight: 500; color: #64748b; text-transform: none; margin-left: 6px;">({{ $items->count() }} {{ $items->count() === 1 ? 'account' : 'accounts' }})</span>
+                                </th>
+                            </tr>
+                            @foreach ($items as $row)
+                                <tr>
+                                    <td><code class="record-code">{{ $row['code'] }}</code></td>
+                                    <td>
+                                        <a href="{{ route('accounting.general-ledger', ['chart_account_id' => $row['account']->id]) }}" class="record-name">
+                                            {{ $row['name'] }}
+                                        </a>
+                                    </td>
+                                    <td>{{ $row['type'] }}</td>
+                                    <td class="text-right numeric">{{ number_format($row['debit'], 2) }}</td>
+                                    <td class="text-right numeric">{{ number_format($row['credit'], 2) }}</td>
+                                    <td class="text-right numeric"><strong>{{ $row['debit_balance'] > 0 ? number_format($row['debit_balance'], 2) : '—' }}</strong></td>
+                                    <td class="text-right numeric"><strong>{{ $row['credit_balance'] > 0 ? number_format($row['credit_balance'], 2) : '—' }}</strong></td>
+                                </tr>
+                            @endforeach
+                            <tr style="background: #f8fafc;">
+                                <td colspan="3" class="text-right" style="font-size: 0.78rem; font-weight: 600; color: #475569;">{{ $groupName }} Subtotal</td>
+                                <td class="text-right numeric" style="font-size: 0.78rem; font-weight: 600; color: #334155;">{{ number_format($gDebit, 2) }}</td>
+                                <td class="text-right numeric" style="font-size: 0.78rem; font-weight: 600; color: #334155;">{{ number_format($gCredit, 2) }}</td>
+                                <td class="text-right numeric" style="font-size: 0.78rem; font-weight: 700; color: #0f172a;">{{ $gDrBal > 0 ? number_format($gDrBal, 2) : '—' }}</td>
+                                <td class="text-right numeric" style="font-size: 0.78rem; font-weight: 700; color: #0f172a;">{{ $gCrBal > 0 ? number_format($gCrBal, 2) : '—' }}</td>
+                            </tr>
+                        @endif
                     @empty
                         <tr><td colspan="7" class="table-empty-cell">No accounts found.</td></tr>
                     @endforelse
