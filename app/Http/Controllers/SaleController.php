@@ -52,7 +52,7 @@ class SaleController extends Controller
             ->ofStatus($status)
             ->latest('sale_date')
             ->latest('id')
-            ->paginate((int) config('sales.per_page', 15))
+            ->paginate(15)
             ->withQueryString();
 
         return view('sales.index', [

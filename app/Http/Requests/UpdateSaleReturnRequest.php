@@ -17,6 +17,7 @@ class UpdateSaleReturnRequest extends FormRequest
     {
         return [
             'return_date' => ['required', 'date'],
+            'warehouse_id' => ['nullable', 'integer', 'exists:warehouses,id'],
             'reason' => ['required', 'string', 'max:120'],
             'settlement' => ['required', Rule::in([
                 SaleReturn::SETTLEMENT_INVOICE,

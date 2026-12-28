@@ -17,6 +17,7 @@ class StoreSaleReturnRequest extends FormRequest
     {
         return [
             'sale_id' => ['required', 'integer', 'exists:sales,id'],
+            'warehouse_id' => ['nullable', 'integer', 'exists:warehouses,id'],
             'return_date' => ['required', 'date'],
             'reason' => ['required', 'string', 'max:120'],
             'settlement' => ['required', Rule::in([

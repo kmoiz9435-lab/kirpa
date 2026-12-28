@@ -25,7 +25,7 @@
                 </div>
                 <div class="card-body">
                     <div class="form-grid">
-                        <div class="form-field form-field--wide">
+                        <div class="form-field">
                             <label for="invoiceSelect" class="form-label">{{ $invoiceLabel }} <span class="required" aria-hidden="true">*</span></label>
                             <select id="invoiceSelect" name="{{ $invoiceParam }}" class="form-control js-invoice-select @error($invoiceParam) is-invalid @enderror" required @disabled($isEdit)>
                                 <option value="">Select {{ strtolower($invoiceLabel) }}</option>
@@ -37,6 +37,22 @@
                             </select>
                             @error($invoiceParam) <p class="form-error">{{ $message }}</p> @enderror
                         </div>
+
+                        @if ($kind === 'sale')
+                            @php
+                                $warehouses = \App\Models\Warehouse::query()->where('status', 'active')->orderByDesc('is_default')->orderBy('name')->get(['id', 'name', 'is_default']);
+                                $selectedWarehouseId = (int) $value('warehouse_id', $invoice?->warehouse_id ?: ($warehouses->firstWhere('is_default', true)?->id ?? 0));
+                            @endphp
+                            <div class="form-field">
+                                <label for="warehouse_id" class="form-label">Warehouse</label>
+                                <select id="warehouse_id" name="warehouse_id" class="form-control @error('warehouse_id') is-invalid @enderror">
+                                    @foreach ($warehouses as $wh)
+                                        <option value="{{ $wh->id }}" @selected($selectedWarehouseId === (int) $wh->id)>{{ $wh->name }}</option>
+                                    @endforeach
+                                </select>
+                                @error('warehouse_id') <p class="form-error">{{ $message }}</p> @enderror
+                            </div>
+                        @endif
 
                         <div class="form-field">
                             <label for="return_number" class="form-label">Return number</label>

@@ -51,6 +51,7 @@ class SalesReturnService
                 'return_number' => SaleReturn::generateReturnNumber(),
                 'sale_id' => $sale->id,
                 'party_id' => $sale->party_id,
+                'warehouse_id' => ! empty($data['warehouse_id']) ? (int) $data['warehouse_id'] : $sale->warehouse_id,
                 'return_date' => $data['return_date'],
                 'reason' => $data['reason'],
                 'settlement' => $settlement,
@@ -102,6 +103,7 @@ class SalesReturnService
             $account = $this->assertSettlement($settlement, $data['account_id'] ?? null, $built['amount']);
 
             $return->update([
+                'warehouse_id' => ! empty($data['warehouse_id']) ? (int) $data['warehouse_id'] : $return->warehouse_id,
                 'return_date' => $data['return_date'],
                 'reason' => $data['reason'],
                 'settlement' => $settlement,
@@ -179,6 +181,7 @@ class SalesReturnService
             SalePayment::create([
                 'sale_id' => $sale->id,
                 'party_id' => $sale->party_id,
+                'warehouse_id' => ! empty($data['warehouse_id']) ? (int) $data['warehouse_id'] : $sale->warehouse_id,
                 'amount' => round((float) $return->adjustment_amount, 2),
                 'payment_date' => $return->return_date?->toDateString(),
                 'method' => 'credit_adjust',
@@ -192,6 +195,7 @@ class SalesReturnService
             SalePayment::create([
                 'sale_id' => $sale->id,
                 'party_id' => $sale->party_id,
+                'warehouse_id' => ! empty($data['warehouse_id']) ? (int) $data['warehouse_id'] : $sale->warehouse_id,
                 'amount' => -round((float) $return->return_amount, 2),
                 'payment_date' => $return->return_date?->toDateString(),
                 'method' => $return->settlement === SaleReturn::SETTLEMENT_BANK ? 'refund_bank' : 'refund_cash',
@@ -237,6 +241,7 @@ class SalesReturnService
             SalePayment::create([
                 'sale_id' => $sale->id,
                 'party_id' => $sale->party_id,
+                'warehouse_id' => ! empty($data['warehouse_id']) ? (int) $data['warehouse_id'] : $sale->warehouse_id,
                 'amount' => -round((float) $return->adjustment_amount, 2),
                 'payment_date' => now()->toDateString(),
                 'method' => 'credit_reverse',
@@ -250,6 +255,7 @@ class SalesReturnService
             SalePayment::create([
                 'sale_id' => $sale->id,
                 'party_id' => $sale->party_id,
+                'warehouse_id' => ! empty($data['warehouse_id']) ? (int) $data['warehouse_id'] : $sale->warehouse_id,
                 'amount' => round((float) $return->return_amount, 2),
                 'payment_date' => now()->toDateString(),
                 'method' => 'refund_reversal',

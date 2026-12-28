@@ -24,6 +24,7 @@ class SaleReturn extends Model
         'return_number',
         'sale_id',
         'party_id',
+        'warehouse_id',
         'return_date',
         'reason',
         'settlement',

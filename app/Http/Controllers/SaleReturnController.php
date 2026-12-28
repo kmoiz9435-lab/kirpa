@@ -39,7 +39,7 @@ class SaleReturnController extends Controller
             ->when(in_array($status, ['approved', 'cancelled'], true), fn ($query) => $query->where('status', $status))
             ->when($settlement !== '', fn ($query) => $query->where('settlement', $settlement))
             ->latest('return_date')->latest('id')
-            ->paginate((int) config('returns.per_page', 15))
+            ->paginate(15)
             ->withQueryString();
 
         return view('sales-returns.index', [

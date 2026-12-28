@@ -346,7 +346,7 @@ class ReportingService
         };
 
         $rows = $query->selectRaw('
-                COALESCE(SUM(sale_items.quantity),0) AS quantity,
+                COALESCE(SUM(COALESCE(sale_items.base_quantity, sale_items.quantity)),0) AS quantity,
                 COALESCE(SUM(sale_items.total + sale_items.discount),0) AS gross,
                 COALESCE(SUM(sale_items.discount),0) AS discount,
                 COALESCE(SUM(sale_items.total),0) AS grand_total')

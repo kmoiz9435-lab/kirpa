@@ -50,8 +50,8 @@
             </div>
         </form>
 
-        <div class="table-responsive">
-            <table class="data-table">
+        <div class="table-responsive sale-table-wrap" tabindex="0" id="saleOrderTableWrap">
+            <table class="data-table sale-orders-table">
                 <thead>
                     <tr>
                         <th scope="col">Order #</th>
@@ -86,6 +86,44 @@
                 </tbody>
             </table>
         </div>
-        @include('sales.partials.pagination', ['paginator' => $orders])
+        <div class="sale-table-footer">
+            {{ $orders->links('sales.partials.pagination') }}
+        </div>
     </section>
+
+    <style>
+        .sale-orders-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        .sale-orders-table th,
+        .sale-orders-table td {
+            white-space: nowrap;
+            vertical-align: middle;
+            padding: 12px 18px;
+        }
+        .sale-orders-table th.text-right,
+        .sale-orders-table td.text-right {
+            text-align: right;
+        }
+        .sale-orders-table th.col-actions,
+        .sale-orders-table td.col-actions {
+            text-align: right;
+            width: 1%;
+        }
+        .sale-orders-table tbody tr:hover {
+            background-color: #f8fafc;
+        }
+    </style>
+    <script>
+        document.addEventListener('keydown', function (e) {
+            if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+            var tag = (e.target && e.target.tagName) ? e.target.tagName.toLowerCase() : '';
+            if (tag === 'input' || tag === 'textarea' || tag === 'select' || (e.target && e.target.isContentEditable)) return;
+            var wrap = document.getElementById('saleOrderTableWrap');
+            if (!wrap) return;
+            wrap.scrollBy({ left: e.key === 'ArrowRight' ? 120 : -120, behavior: 'smooth' });
+            e.preventDefault();
+        });
+    </script>
 @endsection

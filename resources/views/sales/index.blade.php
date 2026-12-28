@@ -76,7 +76,7 @@
             </div>
         </form>
 
-        <div class="table-responsive sale-table-wrap">
+        <div class="table-responsive sale-table-wrap" tabindex="0" id="saleTableWrap">
             <table class="data-table sale-table">
                 <thead>
                     <tr>
@@ -124,18 +124,23 @@
                             </td>
                             <td><span class="record-name">{{ $sale->user?->name ?? "—" }}</span></td>
                             <td class="col-actions">
-                                <div class="row-actions">
-                                    <a href="{{ route('sales.show', $sale) }}" class="btn btn-sm btn-outline">View</a>
-                                    @if (! $sale->isCancelled())
-                                        <a href="{{ route('sales.edit', $sale) }}" class="btn btn-sm btn-outline">Edit</a>
-                                        <form id="cancel-sale-{{ $sale->id }}" method="POST" action="{{ route('sales.cancel', $sale) }}">
-                                            @csrf
-                                            <button type="button" class="btn btn-sm btn-danger js-cancel-sale"
-                                                    data-form="cancel-sale-{{ $sale->id }}"
-                                                    data-invoice="{{ $sale->invoice_number }}">Cancel</button>
-                                        </form>
-                                    @endif
-                                    <a href="{{ route('sales.print', $sale) }}" class="btn btn-sm btn-outline" target="_blank" rel="noopener">Print</a>
+                                <div class="sale-action-dropdown">
+                                    <button type="button" class="btn btn-sm btn-outline sale-action-toggle js-action-toggle" aria-expanded="false">
+                                        Actions <span class="sale-action-caret">▾</span>
+                                    </button>
+                                    <div class="sale-action-menu">
+                                        <a href="{{ route('sales.show', $sale) }}" class="sale-action-item">View</a>
+                                        @if (! $sale->isCancelled())
+                                            <a href="{{ route('sales.edit', $sale) }}" class="sale-action-item">Edit</a>
+                                            <form id="cancel-sale-{{ $sale->id }}" method="POST" action="{{ route('sales.cancel', $sale) }}" class="sale-action-form">
+                                                @csrf
+                                                <button type="button" class="sale-action-item sale-action-item--danger js-cancel-sale"
+                                                        data-form="cancel-sale-{{ $sale->id }}"
+                                                        data-invoice="{{ $sale->invoice_number }}">Cancel</button>
+                                            </form>
+                                        @endif
+                                        <a href="{{ route('sales.print', $sale) }}" class="sale-action-item" target="_blank" rel="noopener">Print</a>
+                                    </div>
                                 </div>
                             </td>
                         </tr>
@@ -213,5 +218,59 @@
 @endsection
 
 @push('scripts')
+    <style>
+        .sale-action-dropdown { position: relative; display: inline-block; }
+        .sale-action-toggle { display: inline-flex; align-items: center; gap: 6px; font-weight: 500; border-radius: 8px; }
+        .sale-action-caret { font-size: 10px; line-height: 1; }
+        .sale-action-menu {
+            display: none; position: absolute; right: 0; top: calc(100% + 4px); z-index: 50;
+            min-width: 140px; background: #fff; border: 1px solid #e2e8f0; border-radius: 10px;
+            box-shadow: 0 10px 25px rgba(15, 23, 42, 0.12); padding: 6px; text-align: left;
+        }
+        .sale-action-dropdown.is-open .sale-action-menu { display: block; }
+        .sale-action-form { margin: 0; }
+        .sale-action-item {
+            display: block; width: 100%; padding: 8px 12px; border: 0; background: transparent;
+            color: #0f172a; font-size: 14px; font-weight: 500; text-decoration: none; border-radius: 6px;
+            cursor: pointer; text-align: left;
+        }
+        .sale-action-item:hover { background: #f1f5f9; }
+        .sale-action-item--danger { color: #b91c1c; }
+        .sale-action-item--danger:hover { background: #fef2f2; }
+    </style>
     <script src="{{ asset('assets/js/sales.js') }}" defer></script>
+    <script>
+        document.addEventListener('click', function (e) {
+            var toggle = e.target.closest('.js-action-toggle');
+            if (toggle) {
+                var dropdown = toggle.closest('.sale-action-dropdown');
+                var wasOpen = dropdown.classList.contains('is-open');
+                document.querySelectorAll('.sale-action-dropdown.is-open').forEach(function (el) {
+                    el.classList.remove('is-open');
+                });
+                if (!wasOpen) dropdown.classList.add('is-open');
+                return;
+            }
+            if (!e.target.closest('.sale-action-menu')) {
+                document.querySelectorAll('.sale-action-dropdown.is-open').forEach(function (el) {
+                    el.classList.remove('is-open');
+                });
+            }
+        });
+        document.addEventListener('keydown', function (e) {
+            if (e.key === 'Escape') {
+                document.querySelectorAll('.sale-action-dropdown.is-open').forEach(function (el) {
+                    el.classList.remove('is-open');
+                });
+                return;
+            }
+            if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+            var tag = (e.target && e.target.tagName) ? e.target.tagName.toLowerCase() : '';
+            if (tag === 'input' || tag === 'textarea' || tag === 'select' || (e.target && e.target.isContentEditable)) return;
+            var wrap = document.getElementById('saleTableWrap');
+            if (!wrap) return;
+            wrap.scrollBy({ left: e.key === 'ArrowRight' ? 120 : -120, behavior: 'smooth' });
+            e.preventDefault();
+        });
+    </script>
 @endpush

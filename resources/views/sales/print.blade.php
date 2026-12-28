@@ -7,6 +7,11 @@
     <link rel="stylesheet" href="{{ asset('assets/css/sale-print.css') }}?v={{ filemtime(public_path('assets/css/sale-print.css')) }}">
 </head>
 <body>
+    <div class="invoice-actions no-print" style="display:flex; justify-content:flex-end; gap:8px; margin-bottom:12px;">
+        <button type="button" onclick="window.print()">Print / Save as PDF</button>
+        <a href="{{ route('sales.show', $sale) }}">Back to invoice</a>
+    </div>
+
     <div class="invoice-sheet">
         <header class="invoice-header">
             <x-company.header />
@@ -112,11 +117,6 @@
             <div><span>Customer acknowledgement</span><span class="invoice-signature"></span></div>
             <p class="invoice-footnote">Powered by ProWave Technologies &middot; +923259385085 &middot; {{ now()->format('d M Y H:i') }}</p>
         </footer>
-    </div>
-
-    <div class="invoice-actions no-print">
-        <button type="button" onclick="window.print()">Print / Save as PDF</button>
-        <a href="{{ route('sales.show', $sale) }}">Back to invoice</a>
     </div>
 </body>
 </html>
