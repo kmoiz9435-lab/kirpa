@@ -79,6 +79,7 @@ class SaleController extends Controller
             'discount_value' => 0,
             'freight_charges' => 0,
             'other_charges' => 0,
+            'packing_amount' => 0,
             'paid_amount' => 0,
             'status' => Sale::STATUS_CONFIRMED,
         ];
@@ -133,7 +134,8 @@ class SaleController extends Controller
             $validated['discount_value'] ?? 0,
             $validated['paid_amount'] ?? 0,
             $validated['freight_charges'] ?? 0,
-            $validated['other_charges'] ?? 0
+            $validated['other_charges'] ?? 0,
+            $validated['packing_amount'] ?? 0
         );
         $userId = $request->user()?->id;
         $schedule = PaymentReminderService::resolveSchedule(
@@ -152,6 +154,7 @@ class SaleController extends Controller
                 'warehouse_id' => $validated['warehouse_id'] ?? Warehouse::query()->where('is_default', true)->value('id'),
                 'sale_date' => $validated['sale_date'],
                 'truck_no' => filled($validated['truck_no'] ?? null) ? trim((string) $validated['truck_no']) : null,
+                'gari_name' => filled($validated['gari_name'] ?? null) ? trim((string) $validated['gari_name']) : null,
                 'credit_days' => $schedule['credit_days'],
                 'due_date' => $schedule['due_date'],
                 'subtotal' => $calculated['subtotal'],
@@ -160,6 +163,7 @@ class SaleController extends Controller
                 'discount_amount' => $calculated['discount_amount'],
                 'freight_charges' => $calculated['freight_charges'],
                 'other_charges' => $calculated['other_charges'],
+                'packing_amount' => $calculated['packing_amount'],
                 'grand_total' => $calculated['grand_total'],
                 'paid_amount' => $calculated['paid_amount'],
                 'due_amount' => $calculated['due_amount'],
@@ -237,7 +241,8 @@ class SaleController extends Controller
             $validated['discount_value'] ?? 0,
             $validated['paid_amount'] ?? 0,
             $validated['freight_charges'] ?? 0,
-            $validated['other_charges'] ?? 0
+            $validated['other_charges'] ?? 0,
+            $validated['packing_amount'] ?? 0
         );
         $userId = $request->user()?->id;
         $oldPaid = (float) $sale->paid_amount;
@@ -264,6 +269,7 @@ class SaleController extends Controller
                 'party_id' => $validated['party_id'],
                 'sale_date' => $validated['sale_date'],
                 'truck_no' => filled($validated['truck_no'] ?? null) ? trim((string) $validated['truck_no']) : null,
+                'gari_name' => filled($validated['gari_name'] ?? null) ? trim((string) $validated['gari_name']) : null,
                 'credit_days' => $schedule['credit_days'],
                 'due_date' => $schedule['due_date'],
                 'subtotal' => $calculated['subtotal'],
@@ -272,6 +278,7 @@ class SaleController extends Controller
                 'discount_amount' => $calculated['discount_amount'],
                 'freight_charges' => $calculated['freight_charges'],
                 'other_charges' => $calculated['other_charges'],
+                'packing_amount' => $calculated['packing_amount'],
                 'grand_total' => $calculated['grand_total'],
                 'paid_amount' => $calculated['paid_amount'],
                 'due_amount' => $calculated['due_amount'],

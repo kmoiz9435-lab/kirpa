@@ -22,6 +22,9 @@
                 @if ($sale->truck_no)
                     <p>Truck No: {{ $sale->truck_no }}</p>
                 @endif
+                @if ($sale->gari_name)
+                    <p>Gari Name: {{ $sale->gari_name }}</p>
+                @endif
                 @if ($sale->due_date)
                     <p>Due Date: {{ $sale->due_date->format('d M Y') }}@if ($sale->credit_days !== null) ({{ $sale->credit_days }}d)@endif</p>
                 @endif
@@ -99,6 +102,9 @@
             @endif
             @if ((float) ($sale->other_charges ?? 0) > 0)
                 <div><span>Other charges</span><span>{{ number_format((float) $sale->other_charges, 2) }}</span></div>
+            @endif
+            @if ((float) ($sale->packing_amount ?? 0) > 0)
+                <div><span>Packing amount</span><span>{{ number_format((float) $sale->packing_amount, 2) }}</span></div>
             @endif
             <div class="invoice-grand"><span>Grand total</span><span>{{ number_format((float) $sale->grand_total, 2) }}</span></div>
             <div><span>Paid amount</span><span>{{ number_format((float) $sale->paid_amount, 2) }}</span></div>

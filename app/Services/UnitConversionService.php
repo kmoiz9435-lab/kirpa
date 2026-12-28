@@ -74,9 +74,33 @@ class UnitConversionService
                 return round($explicitFactor, 5);
             }
             $text = trim(($unit->unit_name ?? '') . ' ' . ($unit->short_name ?? ''));
-            if (preg_match('/(\d+(?:\.\d+)?)\s*(?:kg|kilo)/i', $text, $m)) {
-                return round((float) $m[1], 5);
+            $baseShort = strtoupper(trim((string) ($product->unit?->short_name ?? '')));
+            $baseName = strtoupper(trim((string) ($product->unit?->unit_name ?? '')));
+            $uShort = strtoupper(trim((string) $unit->short_name));
+            $uName = strtoupper(trim((string) $unit->unit_name));
+            $isBaseTon = in_array($baseShort, ['TON', 'MT'], true) || $baseName === 'TON';
+
+            if ($isBaseTon) {
+                if (preg_match('/(\d+(?:\.\d+)?)\s*(?:kg|kilo)/i', $text, $m)) {
+                    return round((float) $m[1] / 1000.0, 5);
+                }
+                if ($uShort === 'KG' || $uName === 'KILOGRAM') {
+                    return 0.001;
+                }
+                if ($uShort === 'GM' || str_contains($uName, 'GRAM')) {
+                    return 0.000001;
+                }
             }
+
+            if ($baseShort === 'KG' || $baseName === 'KILOGRAM') {
+                if (preg_match('/(\d+(?:\.\d+)?)\s*(?:kg|kilo)/i', $text, $m)) {
+                    return round((float) $m[1], 5);
+                }
+                if ($uShort === 'TON' || $uShort === 'MT' || $uName === 'TON') {
+                    return 1000.0;
+                }
+            }
+
             if (preg_match('/(\d+(?:\.\d+)?)/', $text, $m)) {
                 return round((float) $m[1], 5);
             }

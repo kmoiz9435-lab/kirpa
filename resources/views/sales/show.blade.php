@@ -117,6 +117,13 @@
                         </div>
                     @endif
 
+                    @if ($sale->gari_name)
+                        <div>
+                            <dt>Gari Name</dt>
+                            <dd>{{ $sale->gari_name }}</dd>
+                        </div>
+                    @endif
+
                     @if ($sale->notes)
                         <div>
                             <dt>Notes</dt>
@@ -131,6 +138,9 @@
                 <div><dt>Discount</dt><dd>{{ number_format((float) $sale->discount_amount, 2) }}</dd></div>
                 <div><dt>Freight charges</dt><dd>{{ number_format((float) ($sale->freight_charges ?? 0), 2) }}</dd></div>
                 <div><dt>Other charges</dt><dd>{{ number_format((float) ($sale->other_charges ?? 0), 2) }}</dd></div>
+                @if ((float) ($sale->packing_amount ?? 0) > 0)
+                    <div><dt>Packing amount</dt><dd>{{ number_format((float) $sale->packing_amount, 2) }}</dd></div>
+                @endif
                 <div class="invoice-row-grand"><dt>Grand total</dt><dd>{{ number_format((float) $sale->grand_total, 2) }}</dd></div>
                 <div><dt>Paid amount</dt><dd>{{ number_format((float) $sale->paid_amount, 2) }}</dd></div>
                 <div><dt>Due amount</dt><dd>{{ number_format((float) $sale->due_amount, 2) }}</dd></div>

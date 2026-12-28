@@ -24,10 +24,13 @@
             $uShort = strtoupper(trim((string) $u->short_name));
             $uName = strtoupper(trim((string) $u->unit_name));
 
-            if ($baseShortUpper === 'KG' || $baseNameUpper === 'KILOGRAM') {
+            if (in_array($baseShortUpper, ['KG', 'TON', 'MT'], true) || in_array($baseNameUpper, ['KILOGRAM', 'TON'], true)) {
                 return str_contains($uShort, 'KG')
                     || str_contains($uName, 'KG')
                     || str_contains($uName, 'KILOGRAM')
+                    || str_contains($uShort, 'TON')
+                    || str_contains($uName, 'TON')
+                    || $uShort === 'MT'
                     || str_contains($uShort, 'BAG')
                     || str_contains($uName, 'BAG')
                     || $uShort === 'GM'
@@ -46,11 +49,33 @@
             return str_contains($uShort, $baseShortUpper) || str_contains($uName, $baseNameUpper);
         };
 
-        $detectFactor = function ($u) use ($baseShortUpper) {
+        $detectFactor = function ($u) use ($baseShortUpper, $baseNameUpper) {
             $text = trim(($u->unit_name ?? '') . ' ' . ($u->short_name ?? ''));
-            if ($baseShortUpper === 'KG' && preg_match('/(\d+(?:\.\d+)?)\s*(?:kg|kilo)/i', $text, $m)) {
-                return (float) $m[1];
+            $uShort = strtoupper(trim((string) $u->short_name));
+            $uName = strtoupper(trim((string) $u->unit_name));
+            $isBaseTon = in_array($baseShortUpper, ['TON', 'MT'], true) || $baseNameUpper === 'TON';
+
+            if ($isBaseTon) {
+                if (preg_match('/(\d+(?:\.\d+)?)\s*(?:kg|kilo)/i', $text, $m)) {
+                    return (float) $m[1] / 1000.0;
+                }
+                if ($uShort === 'KG' || $uName === 'KILOGRAM') {
+                    return 0.001;
+                }
+                if ($uShort === 'GM' || str_contains($uName, 'GRAM')) {
+                    return 0.000001;
+                }
             }
+
+            if ($baseShortUpper === 'KG' || $baseNameUpper === 'KILOGRAM') {
+                if (preg_match('/(\d+(?:\.\d+)?)\s*(?:kg|kilo)/i', $text, $m)) {
+                    return (float) $m[1];
+                }
+                if ($uShort === 'TON' || $uShort === 'MT' || $uName === 'TON') {
+                    return 1000.0;
+                }
+            }
+
             if (preg_match('/(\d+(?:\.\d+)?)/', $text, $m)) {
                 return (float) $m[1];
             }
@@ -232,6 +257,15 @@
                     </div>
 
                     <div class="form-field">
+                        <label for="gari_name" class="form-label">Gari Name</label>
+                        <input type="text" id="gari_name" name="gari_name" maxlength="120"
+                               class="form-control @error('gari_name') is-invalid @enderror"
+                               value="{{ $value('gari_name') }}"
+                               placeholder="e.g. Hino / Mazda">
+                        @error('gari_name') <p class="form-error">{{ $message }}</p> @enderror
+                    </div>
+
+                    <div class="form-field">
                         <label for="notes" class="form-label">Notes / Hawala</label>
                         <input type="text" id="notes" name="notes" maxlength="1000"
                                class="form-control @error('notes') is-invalid @enderror"
@@ -384,7 +418,7 @@
         <section class="card sale-totals-footer" aria-label="Sale totals">
             <div class="card-body card-body--compact">
                 <div class="sale-footer-layout">
-                    <div class="sale-footer-inputs">
+                    <div class="sale-footer-inputs" style="grid-template-columns: repeat(6, minmax(0, 1fr));">
                         <div class="form-field">
                             <label for="discount_type" class="form-label">Discount type</label>
                             <select id="discount_type" name="discount_type" class="form-control js-discount-type">
@@ -416,6 +450,13 @@
                                    value="{{ $value('other_charges', 0) }}" step="0.01" min="0" inputmode="decimal">
                             @error('other_charges') <p class="form-error">{{ $message }}</p> @enderror
                         </div>
+                        <div class="form-field">
+                            <label for="packing_amount" class="form-label">Packing amount</label>
+                            <input type="number" id="packing_amount" name="packing_amount"
+                                   class="form-control js-packing-amount @error('packing_amount') is-invalid @enderror"
+                                   value="{{ $value('packing_amount', 0) }}" step="0.01" min="0" inputmode="decimal">
+                            @error('packing_amount') <p class="form-error">{{ $message }}</p> @enderror
+                        </div>
 
                         <div class="form-field">
                             <label for="paid_amount" class="form-label">Paid amount (0 = credit)</label>
@@ -437,7 +478,7 @@
                         </div>
                         <div class="summary-chip">
                             <span>Charges</span>
-                            <strong id="summaryCharges">{{ number_format((float) $value('freight_charges', 0) + (float) $value('other_charges', 0), 2) }}</strong>
+                            <strong id="summaryCharges">{{ number_format((float) $value('freight_charges', 0) + (float) $value('other_charges', 0) + (float) $value('packing_amount', 0), 2) }}</strong>
                         </div>
                         <div class="summary-chip summary-chip--primary">
                             <span>Grand total</span>

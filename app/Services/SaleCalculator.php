@@ -16,6 +16,7 @@ class SaleCalculator
         mixed $paidAmount,
         mixed $freightCharges = 0,
         mixed $otherCharges = 0,
+        mixed $packingAmount = 0,
     ): array {
         $normalizedItems = [];
         $subtotal = 0.0;
@@ -90,7 +91,8 @@ class SaleCalculator
         $discountAmount = round(min($discountAmount, $subtotal), 2);
         $freight = round(max(0, (float) ($freightCharges ?? 0)), 2);
         $other = round(max(0, (float) ($otherCharges ?? 0)), 2);
-        $chargesTotal = round($freight + $other, 2);
+        $packing = round(max(0, (float) ($packingAmount ?? 0)), 2);
+        $chargesTotal = round($freight + $other + $packing, 2);
 
         $grandTotal = round(max(0, $subtotal - $discountAmount + $chargesTotal), 2);
         $paidAmount = round(max(0, (float) $paidAmount), 2);
@@ -114,6 +116,7 @@ class SaleCalculator
             'discount_amount' => $discountAmount,
             'freight_charges' => $freight,
             'other_charges' => $other,
+            'packing_amount' => $packing,
             'charges_total' => $chargesTotal,
             'grand_total' => $grandTotal,
             'paid_amount' => $paidAmount,

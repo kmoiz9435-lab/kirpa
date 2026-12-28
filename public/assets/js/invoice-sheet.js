@@ -609,6 +609,7 @@
             var discountValue = document.getElementById('discount_value');
             var freightInput = document.getElementById('freight_charges');
             var otherChargesInput = document.getElementById('other_charges');
+            var packingAmountInput = document.getElementById('packing_amount');
             var paidInput = document.getElementById('paid_amount');
 
             var type = discountType ? discountType.value : 'fixed';
@@ -618,7 +619,8 @@
                 : Math.min(value, subtotal);
             var freight = Math.max(0, Math.round(Number(freightInput ? freightInput.value : 0) * 100) / 100);
             var otherCharges = Math.max(0, Math.round(Number(otherChargesInput ? otherChargesInput.value : 0) * 100) / 100);
-            var chargesTotal = Math.round((freight + otherCharges) * 100) / 100;
+            var packingAmount = Math.max(0, Math.round(Number(packingAmountInput ? packingAmountInput.value : 0) * 100) / 100);
+            var chargesTotal = Math.round((freight + otherCharges + packingAmount) * 100) / 100;
             var grandTotal = Math.max(0, Math.round((subtotal - discountAmount + chargesTotal) * 100) / 100);
             var paid = Number(paidInput ? paidInput.value : 0);
             var due = Math.max(0, Math.round((grandTotal - paid) * 100) / 100);
@@ -1020,7 +1022,7 @@
             });
         }
 
-        ['discount_type', 'discount_value', 'freight_charges', 'other_charges', 'paid_amount', 'broker_commission_type', 'broker_commission_rate'].forEach(function (id) {
+        ['discount_type', 'discount_value', 'freight_charges', 'other_charges', 'packing_amount', 'paid_amount', 'broker_commission_type', 'broker_commission_rate'].forEach(function (id) {
             var element = document.getElementById(id);
             if (element) {
                 element.addEventListener('input', recalculate);
