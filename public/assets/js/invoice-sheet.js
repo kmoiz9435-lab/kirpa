@@ -1126,6 +1126,29 @@
             button.classList.add('is-loading');
             button.innerHTML = '<span class="spinner" aria-hidden="true"></span> Saving…';
         });
+
+        /* Move focus to next field on Enter instead of submitting (Purchase & Sale) */
+        form.addEventListener('keydown', function (event) {
+            if (event.key !== 'Enter' || event.defaultPrevented) return;
+            var target = event.target;
+            if (!target) return;
+            var tag = target.tagName;
+            if (tag === 'TEXTAREA' || tag === 'BUTTON' || (tag === 'INPUT' && (target.type === 'submit' || target.type === 'button' || target.type === 'checkbox'))) {
+                return;
+            }
+            event.preventDefault();
+            var focusables = Array.from(form.querySelectorAll('input:not([type="hidden"]):not([disabled]):not([readonly]), select:not([disabled]), textarea:not([disabled])'))
+                .filter(function (el) {
+                    return el.offsetParent !== null && !el.closest('[hidden]');
+                });
+            var idx = focusables.indexOf(target);
+            if (idx >= 0 && idx < focusables.length - 1) {
+                focusables[idx + 1].focus();
+                if (typeof focusables[idx + 1].select === 'function' && focusables[idx + 1].tagName === 'INPUT') {
+                    try { focusables[idx + 1].select(); } catch (e) {}
+                }
+            }
+        });
     }
 
     window.TradeAxisInvoiceSheet = {

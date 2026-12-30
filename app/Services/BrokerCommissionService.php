@@ -196,6 +196,13 @@ class BrokerCommissionService
             'broker_commission_amount' => $calc['commission_amount'],
         ])->save();
 
+        if ((float) $calc['commission_rate'] > 0) {
+            $broker->forceFill([
+                'commission_type' => $calc['commission_type'],
+                'default_commission_rate' => $calc['commission_rate'],
+            ])->save();
+        }
+
         $date = $sourceType === BrokerCommission::SOURCE_SALE
             ? ($doc->sale_date?->toDateString() ?? now()->toDateString())
             : ($doc->purchase_date?->toDateString() ?? now()->toDateString());

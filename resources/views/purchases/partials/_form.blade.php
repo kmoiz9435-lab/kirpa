@@ -2,7 +2,7 @@
     $isEdit = $purchase->exists;
     $value = fn (string $field, mixed $default = null) => old($field, $default ?? $purchase->{$field});
     $discountType = (string) $value('discount_type', 'fixed');
-    $brokerCommType = (string) $value('broker_commission_type', 'percent');
+    $brokerCommType = (string) $value('broker_commission_type', 'fixed');
 
     $productCatalogData = $products->map(function ($product) {
         $baseName = $product->unit?->unit_name ?? 'Unit';
@@ -204,8 +204,8 @@
                     <div class="form-field">
                         <label for="broker_commission_type" class="form-label">Commission type</label>
                         <select id="broker_commission_type" name="broker_commission_type" class="form-control js-broker-type @error('broker_commission_type') is-invalid @enderror">
+                            <option value="fixed" @selected($brokerCommType === 'fixed')>PKR (Fixed)</option>
                             <option value="percent" @selected($brokerCommType === 'percent')>Percentage (%)</option>
-                            <option value="fixed" @selected($brokerCommType === 'fixed')>Fixed amount</option>
                             <option value="per_unit" @selected($brokerCommType === 'per_unit')>Per unit</option>
                         </select>
                         @error('broker_commission_type') <p class="form-error">{{ $message }}</p> @enderror
