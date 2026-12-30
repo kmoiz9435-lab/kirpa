@@ -288,6 +288,7 @@
                             <li><a href="{{ route('reports.show', 'payment-dues') }}" class="nav-sublink {{ request()->is('reports/payment-dues') ? 'is-active' : '' }}">Payment Dues</a></li>
                             <li><a href="{{ route('reports.show', 'cheque-report') }}" class="nav-sublink {{ request()->is('reports/cheque-report') ? 'is-active' : '' }}">Cheque Report</a></li>
                             <li><a href="{{ route('reports.show', 'party-outstanding') }}" class="nav-sublink {{ request()->is('reports/party-outstanding') ? 'is-active' : '' }}">Party Outstanding</a></li>
+                            <li><a href="{{ route('reports.show', 'broker-ledger') }}" class="nav-sublink {{ request()->is('reports/broker-ledger') ? 'is-active' : '' }}">Broker Ledger</a></li>
                             <li><a href="{{ route('reports.show', 'profit-and-loss') }}" class="nav-sublink {{ request()->is('reports/profit-and-loss') ? 'is-active' : '' }}">Profit &amp; Loss</a></li>
                             <li><a href="{{ route('reports.show', 'trial-balance') }}" class="nav-sublink {{ request()->is('reports/trial-balance') ? 'is-active' : '' }}">Trial Balance</a></li>
                             <li><a href="{{ route('reports.show', 'todo-tasks') }}" class="nav-sublink {{ request()->is('reports/todo-tasks') ? 'is-active' : '' }}">To-Do Tasks</a></li>
