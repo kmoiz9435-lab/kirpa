@@ -123,15 +123,26 @@ class SaleStockService
                 continue;
             }
 
+            $base = $this->baseQuantity($item);
             $this->stock->increase(
                 $item->product_id,
-                $this->baseQuantity($item), // same base conversion; never double
+                $base, // same base conversion; never double
                 StockMovement::TYPE_SALE,
                 self::REF_REVERSAL,
                 $item->id,
                 'Reversal of sale '.$sale->invoice_number,
-                $userId
+                $userId,
+                $item->lot_id
             );
+
+            $whId = $sale->warehouse_id ?: Warehouse::query()->where('is_default', true)->value('id');
+            if ($whId) {
+                $ws = WarehouseStock::query()->firstOrCreate(
+                    ['warehouse_id' => $whId, 'product_id' => $item->product_id, 'lot_id' => $item->lot_id],
+                    ['quantity' => 0]
+                );
+                $ws->increment('quantity', $base);
+            }
         }
     }
 

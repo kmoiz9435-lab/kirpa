@@ -111,15 +111,29 @@ class PurchaseStockService
                 continue;
             }
 
+            $base = $this->baseQuantity($item);
             $this->stock->decrease(
                 $item->product_id,
-                $this->baseQuantity($item), // same base conversion; purchase returns too; no double
+                $base, // same base conversion; purchase returns too; no double
                 StockMovement::TYPE_PURCHASE,
                 self::REF_REVERSAL,
                 $item->id,
                 'Reversal of purchase '.$invoiceNumber,
-                $userId
+                $userId,
+                $item->lot_id
             );
+
+            $whId = $warehouseId ?: Warehouse::query()->where('is_default', true)->value('id');
+            if ($whId) {
+                $ws = WarehouseStock::query()
+                    ->where('warehouse_id', $whId)
+                    ->where('product_id', $item->product_id)
+                    ->when($item->lot_id !== null, fn ($q) => $q->where('lot_id', $item->lot_id), fn ($q) => $q->whereNull('lot_id'))
+                    ->first();
+                if ($ws) {
+                    $ws->update(['quantity' => max(0, round((float) $ws->quantity - $base, 3))]);
+                }
+            }
         }
     }
 

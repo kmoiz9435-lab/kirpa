@@ -50,4 +50,9 @@ class PurchaseItem extends Model
     {
         return $this->belongsTo(Product::class);
     }
+
+    public function lot(): BelongsTo
+    {
+        return $this->belongsTo(ProductLot::class, 'lot_id');
+    }
 }

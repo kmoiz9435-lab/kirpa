@@ -42,6 +42,7 @@
                name="items[{{ $index }}][lot_number]"
                class="form-control excel-input js-lot-input"
                list="purchase-lots-datalist"
+               autocomplete="off"
                value="{{ old("items.$index.lot_number", data_get($item ?? [], 'lot_number') ?? data_get($item ?? [], 'lot.lot_number') ?? '') }}"
                placeholder="Lot # (optional)"
                aria-label="Lot Number">

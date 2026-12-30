@@ -1756,15 +1756,13 @@ class ReportingService
             ->get();
 
         $inByProduct = DB::table('stock_movements')
-            ->where('quantity', '>', 0)
             ->groupBy('product_id')
-            ->selectRaw('product_id, SUM(quantity) as qty')
+            ->selectRaw("product_id, SUM(CASE WHEN reference_type != 'sale_reversal' AND quantity > 0 THEN quantity ELSE 0 END) + SUM(CASE WHEN reference_type = 'purchase_reversal' THEN quantity ELSE 0 END) as qty")
             ->pluck('qty', 'product_id');
 
         $outByProduct = DB::table('stock_movements')
-            ->where('quantity', '<', 0)
             ->groupBy('product_id')
-            ->selectRaw('product_id, SUM(-quantity) as qty')
+            ->selectRaw("product_id, SUM(CASE WHEN reference_type != 'purchase_reversal' AND quantity < 0 THEN -quantity ELSE 0 END) - SUM(CASE WHEN reference_type = 'sale_reversal' THEN quantity ELSE 0 END) as qty")
             ->pluck('qty', 'product_id');
 
         $lotsByProduct = WarehouseStock::query()
