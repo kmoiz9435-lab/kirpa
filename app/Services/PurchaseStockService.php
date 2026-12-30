@@ -84,13 +84,14 @@ class PurchaseStockService
                 self::REF_PURCHASE,
                 $item->id,
                 'Purchase '.$purchase->invoice_number,
-                $userId
+                $userId,
+                $item->lot_id
             );
 
             $whId = $purchase->warehouse_id ?: Warehouse::query()->where('is_default', true)->value('id');
             if ($whId) {
                 $ws = WarehouseStock::query()->firstOrCreate(
-                    ['warehouse_id' => $whId, 'product_id' => $item->product_id],
+                    ['warehouse_id' => $whId, 'product_id' => $item->product_id, 'lot_id' => $item->lot_id],
                     ['quantity' => 0]
                 );
                 $ws->increment('quantity', $base);

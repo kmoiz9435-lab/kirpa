@@ -38,6 +38,15 @@
         </div>
     </td>
     <td>
+        <input type="text"
+               name="items[{{ $index }}][lot_number]"
+               class="form-control excel-input js-lot-input"
+               list="purchase-lots-datalist"
+               value="{{ old("items.$index.lot_number", data_get($item ?? [], 'lot_number') ?? data_get($item ?? [], 'lot.lot_number') ?? '') }}"
+               placeholder="Lot # (optional)"
+               aria-label="Lot Number">
+    </td>
+    <td>
         <select name="items[{{ $index }}][unit_id]"
                 class="form-control excel-input js-unit-select"
                 aria-label="Unit">

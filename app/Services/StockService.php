@@ -34,7 +34,8 @@ class StockService
         string $referenceType,
         int $referenceId,
         string $note,
-        ?int $userId
+        ?int $userId,
+        ?int $lotId = null
     ): void {
         $stock = ProductStock::query()->firstOrCreate(
             ['product_id' => $productId],
@@ -44,6 +45,7 @@ class StockService
 
         StockMovement::create([
             'product_id' => $productId,
+            'lot_id' => $lotId,
             'type' => $movementType,
             'quantity' => $quantity,
             'balance_after' => round($this->quantity($productId), 3),
@@ -62,7 +64,8 @@ class StockService
         string $referenceType,
         int $referenceId,
         string $note,
-        ?int $userId
+        ?int $userId,
+        ?int $lotId = null
     ): void {
         $stock = ProductStock::query()->where('product_id', $productId)->lockForUpdate()->first();
 
@@ -77,6 +80,7 @@ class StockService
 
         StockMovement::create([
             'product_id' => $productId,
+            'lot_id' => $lotId,
             'type' => $movementType,
             'quantity' => -$quantity,
             'balance_after' => round($this->quantity($productId), 3),

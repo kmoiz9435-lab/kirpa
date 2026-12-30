@@ -70,7 +70,7 @@ class ReturnStockService
 
             if ($whId) {
                 $ws = WarehouseStock::query()->firstOrCreate(
-                    ['warehouse_id' => $whId, 'product_id' => $item->product_id],
+                    ['warehouse_id' => $whId, 'product_id' => $item->product_id, 'lot_id' => $item->lot_id],
                     ['quantity' => 0]
                 );
                 $ws->increment('quantity', $baseQty);
@@ -98,6 +98,7 @@ class ReturnStockService
                 $ws = WarehouseStock::query()
                     ->where('warehouse_id', $whId)
                     ->where('product_id', $item->product_id)
+                    ->when($item->lot_id !== null, fn ($q) => $q->where('lot_id', $item->lot_id), fn ($q) => $q->whereNull('lot_id'))
                     ->first();
                 if ($ws) {
                     $ws->decrement('quantity', $baseQty);

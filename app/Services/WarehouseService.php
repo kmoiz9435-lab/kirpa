@@ -38,30 +38,41 @@ class WarehouseService
         return $warehouse;
     }
 
-    public function warehouseQuantity(int $warehouseId, int $productId): float
+    public function warehouseQuantity(int $warehouseId, int $productId, ?int $lotId = null): float
     {
-        return (float) (WarehouseStock::query()
+        $query = WarehouseStock::query()
             ->where('warehouse_id', $warehouseId)
-            ->where('product_id', $productId)
-            ->value('quantity') ?? 0);
+            ->where('product_id', $productId);
+
+        if ($lotId !== null) {
+            $query->where('lot_id', $lotId);
+        }
+
+        return (float) ($query->sum('quantity') ?? 0);
     }
 
-    public function increaseWarehouseStock(int $warehouseId, int $productId, float $quantity): void
+    public function increaseWarehouseStock(int $warehouseId, int $productId, float $quantity, ?int $lotId = null): void
     {
         $ws = WarehouseStock::query()->firstOrCreate(
-            ['warehouse_id' => $warehouseId, 'product_id' => $productId],
+            ['warehouse_id' => $warehouseId, 'product_id' => $productId, 'lot_id' => $lotId],
             ['quantity' => 0]
         );
         $ws->increment('quantity', $quantity);
     }
 
-    public function decreaseWarehouseStock(int $warehouseId, int $productId, float $quantity): void
+    public function decreaseWarehouseStock(int $warehouseId, int $productId, float $quantity, ?int $lotId = null): void
     {
-        $ws = WarehouseStock::query()
+        $query = WarehouseStock::query()
             ->where('warehouse_id', $warehouseId)
-            ->where('product_id', $productId)
-            ->lockForUpdate()
-            ->first();
+            ->where('product_id', $productId);
+
+        if ($lotId !== null) {
+            $query->where('lot_id', $lotId);
+        } else {
+            $query->whereNull('lot_id');
+        }
+
+        $ws = $query->lockForUpdate()->first();
 
         if (! $ws || (float) $ws->quantity + 0.0001 < $quantity) {
             $product = Product::query()->find($productId);
@@ -169,8 +180,9 @@ class WarehouseService
             ]);
 
             foreach ($items as $item) {
-                $this->decreaseWarehouseStock($fromWarehouse->id, $item['product_id'], $item['quantity']);
-                $this->increaseWarehouseStock($toWarehouse->id, $item['product_id'], $item['quantity']);
+                $lotId = isset($item['lot_id']) ? (int) $item['lot_id'] : null;
+                $this->decreaseWarehouseStock($fromWarehouse->id, $item['product_id'], $item['quantity'], $lotId);
+                $this->increaseWarehouseStock($toWarehouse->id, $item['product_id'], $item['quantity'], $lotId);
 
                 StockTransferItem::create([
                     'stock_transfer_id' => $transfer->id,

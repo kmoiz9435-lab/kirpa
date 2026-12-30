@@ -10,6 +10,7 @@ class SaleItem extends Model
     protected $fillable = [
         'sale_id',
         'product_id',
+        'lot_id',
         'quantity',
         'gross_weight',
         'tare_weight',

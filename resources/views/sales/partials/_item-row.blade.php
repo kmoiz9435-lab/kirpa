@@ -38,6 +38,29 @@
         </div>
     </td>
     <td>
+        @php
+            $rowLotId = old("items.$index.lot_id", data_get($item ?? [], 'lot_id'));
+            $availableLots = \App\Models\WarehouseStock::query()
+                ->with('lot')
+                ->whereNotNull('lot_id')
+                ->where('quantity', '>', 0)
+                ->when($rowProductId, fn ($q) => $q->where('product_id', $rowProductId))
+                ->get();
+        @endphp
+        <select name="items[{{ $index }}][lot_id]"
+                class="form-control excel-input js-lot-select"
+                aria-label="Lot Number">
+            <option value="">— No Lot —</option>
+            @foreach ($availableLots as $ws)
+                @if ($ws->lot)
+                    <option value="{{ $ws->lot_id }}" @selected((int) $rowLotId === (int) $ws->lot_id)>
+                        {{ $ws->lot->lot_number }} ({{ number_format((float) $ws->quantity, 3) }})
+                    </option>
+                @endif
+            @endforeach
+        </select>
+    </td>
+    <td>
         <select name="items[{{ $index }}][unit_id]"
                 class="form-control excel-input js-unit-select"
                 aria-label="Unit">

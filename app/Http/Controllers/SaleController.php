@@ -174,7 +174,11 @@ class SaleController extends Controller
                 'user_id' => $userId,
             ]);
 
-            foreach ($calculated['items'] as $item) {
+            foreach ($calculated['items'] as $idx => $item) {
+                $lotId = $validated['items'][$idx]['lot_id'] ?? null;
+                if ($lotId !== null && $lotId !== '') {
+                    $item['lot_id'] = (int) $lotId;
+                }
                 $sale->items()->create($item);
             }
 
@@ -261,7 +265,11 @@ class SaleController extends Controller
 
             $sale->items()->delete();
 
-            foreach ($calculated['items'] as $item) {
+            foreach ($calculated['items'] as $idx => $item) {
+                $lotId = $validated['items'][$idx]['lot_id'] ?? null;
+                if ($lotId !== null && $lotId !== '') {
+                    $item['lot_id'] = (int) $lotId;
+                }
                 $sale->items()->create($item);
             }
 

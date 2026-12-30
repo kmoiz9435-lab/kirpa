@@ -168,7 +168,15 @@ class PurchaseController extends Controller
                 'user_id' => $userId,
             ]);
 
-            foreach ($calculated['items'] as $item) {
+            foreach ($calculated['items'] as $idx => $item) {
+                $lotNumber = trim((string) ($validated['items'][$idx]['lot_number'] ?? ''));
+                if ($lotNumber !== '') {
+                    $lot = \App\Models\ProductLot::query()->firstOrCreate(
+                        ['product_id' => $item['product_id'], 'lot_number' => $lotNumber],
+                        ['purchase_price' => $item['purchase_price'] ?? null]
+                    );
+                    $item['lot_id'] = $lot->id;
+                }
                 $purchase->items()->create($item);
             }
 
@@ -258,7 +266,15 @@ class PurchaseController extends Controller
 
             $purchase->items()->delete();
 
-            foreach ($calculated['items'] as $item) {
+            foreach ($calculated['items'] as $idx => $item) {
+                $lotNumber = trim((string) ($validated['items'][$idx]['lot_number'] ?? ''));
+                if ($lotNumber !== '') {
+                    $lot = \App\Models\ProductLot::query()->firstOrCreate(
+                        ['product_id' => $item['product_id'], 'lot_number' => $lotNumber],
+                        ['purchase_price' => $item['purchase_price'] ?? null]
+                    );
+                    $item['lot_id'] = $lot->id;
+                }
                 $purchase->items()->create($item);
             }
 

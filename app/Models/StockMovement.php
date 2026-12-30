@@ -22,6 +22,7 @@ class StockMovement extends Model
 
     protected $fillable = [
         'product_id',
+        'lot_id',
         'type',
         'quantity',
         'balance_after',
@@ -41,6 +42,11 @@ class StockMovement extends Model
     public function product(): BelongsTo
     {
         return $this->belongsTo(Product::class);
+    }
+
+    public function lot(): BelongsTo
+    {
+        return $this->belongsTo(ProductLot::class, 'lot_id');
     }
 
     public function user(): BelongsTo

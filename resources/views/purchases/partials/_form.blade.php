@@ -266,9 +266,34 @@
             <div class="table-responsive excel-table-wrap">
                 <table class="data-table item-table excel-item-table">
                     <thead>
+                        <datalist id="purchase-lots-datalist"></datalist>
+                        <script>
+                            window.__purchaseLotsByProduct = @json(
+                                \App\Models\ProductLot::query()
+                                    ->orderBy('lot_number')
+                                    ->get(['product_id', 'lot_number'])
+                                    ->groupBy('product_id')
+                                    ->map(fn ($g) => $g->pluck('lot_number')->values())
+                            );
+                            document.addEventListener('focusin', function (e) {
+                                if (!e.target.classList || !e.target.classList.contains('js-lot-input')) return;
+                                var row = e.target.closest('tr');
+                                var pid = row ? (row.querySelector('.js-product-id')?.value || '') : '';
+                                var dl = document.getElementById('purchase-lots-datalist');
+                                if (!dl) return;
+                                dl.innerHTML = '';
+                                var lots = (window.__purchaseLotsByProduct && window.__purchaseLotsByProduct[pid]) || [];
+                                lots.forEach(function (lotNo) {
+                                    var opt = document.createElement('option');
+                                    opt.value = lotNo;
+                                    dl.appendChild(opt);
+                                });
+                            });
+                        </script>
                         <tr>
                             <th scope="col" class="col-rownum text-center">#</th>
                             <th scope="col" class="col-product">Product</th>
+                            <th scope="col" class="col-unit">Lot #</th>
                             <th scope="col" class="col-unit">Unit</th>
                             <th scope="col" class="col-qty">Quantity</th>
                             <th scope="col" class="col-qty">Gross Wt</th>

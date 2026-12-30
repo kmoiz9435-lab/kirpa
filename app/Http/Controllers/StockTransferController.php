@@ -73,6 +73,7 @@ class StockTransferController extends Controller
             'notes' => ['nullable', 'string', 'max:1000'],
             'items' => ['required', 'array', 'min:1'],
             'items.*.product_id' => ['nullable', 'integer', 'exists:products,id'],
+            'items.*.lot_id' => ['nullable', 'integer', 'exists:product_lots,id'],
             'items.*.quantity' => ['nullable', 'numeric', 'min:0'],
         ]);
 

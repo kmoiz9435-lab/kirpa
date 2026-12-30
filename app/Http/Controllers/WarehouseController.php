@@ -76,12 +76,33 @@ class WarehouseController extends Controller
     {
         $this->authorize('stockViewAny', Product::class);
 
-        $stocks = WarehouseStock::query()
-            ->with(['product.unit', 'product.category'])
+        $rawStocks = WarehouseStock::query()
+            ->with(['product.unit', 'product.category', 'lot'])
             ->where('warehouse_id', $warehouse->id)
             ->where('quantity', '>', 0)
-            ->orderByDesc('quantity')
-            ->paginate(20);
+            ->get();
+
+        $stocks = $rawStocks
+            ->groupBy('product_id')
+            ->map(function ($group) {
+                $first = $group->first();
+                $hasRealLots = $group->contains(fn ($ws) => $ws->lot !== null);
+                $lots = $hasRealLots
+                    ? $group->map(fn ($ws) => [
+                        'lot_number' => $ws->lot ? $ws->lot->lot_number : 'Without Lot',
+                        'quantity' => (float) $ws->quantity,
+                    ])->values()->all()
+                    : [];
+
+                return [
+                    'product_id' => $first->product_id,
+                    'product' => $first->product,
+                    'total_quantity' => (float) $group->sum('quantity'),
+                    'lots' => $lots,
+                ];
+            })
+            ->sortByDesc('total_quantity')
+            ->values();
 
         return view('warehouses.show', [
             'warehouse' => $warehouse,

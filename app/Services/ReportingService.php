@@ -336,8 +336,25 @@ class ReportingService
         $nameCols = match ($dimension) {
             'category' => ['categories.category_name as name'],
             'customer' => ['parties.party_name as name', 'parties.party_code as party_code'],
-            default => ['products.product_name as name', 'products.sku as sku', 'categories.category_name as category'],
+            default => ['products.id as product_id', 'products.product_name as name', 'products.sku as sku', 'categories.category_name as category'],
         };
+
+        $lotSalesByProduct = collect();
+        if ($dimension === 'product') {
+            $lotSalesByProduct = (clone $query)
+                ->leftJoin('product_lots', 'product_lots.id', '=', 'sale_items.lot_id')
+                ->selectRaw("
+                    sale_items.product_id,
+                    COALESCE(product_lots.lot_number, 'Without Lot') AS lot_number,
+                    COALESCE(SUM(COALESCE(sale_items.base_quantity, sale_items.quantity)),0) AS qty,
+                    COALESCE(SUM(sale_items.total + sale_items.discount),0) AS gross,
+                    COALESCE(SUM(sale_items.discount),0) AS discount,
+                    COALESCE(SUM(sale_items.total),0) AS grand_total
+                ")
+                ->groupBy('sale_items.product_id', DB::raw("COALESCE(product_lots.lot_number, 'Without Lot')"))
+                ->get()
+                ->groupBy('product_id');
+        }
 
         $group = match ($dimension) {
             'category' => ['categories.id', 'categories.category_name'],
@@ -355,7 +372,7 @@ class ReportingService
             ->orderByRaw('grand_total DESC')
             ->get();
 
-        $mapped = $rows->map(function ($r) {
+        $mapped = $rows->map(function ($r) use ($dimension, $lotSalesByProduct) {
             $out = [];
             foreach ((array) $r as $k => $v) $out[$k] = $v;
             $out['name'] = $r->name ?? null;
@@ -364,6 +381,20 @@ class ReportingService
             $out['discount'] = round((float) $r->discount, 2);
             $out['grand_total'] = round((float) $r->grand_total, 2);
             $out['subtotal'] = $out['gross'];
+            if ($dimension === 'product') {
+                $pid = $r->product_id ?? null;
+                $prodLots = ($pid && isset($lotSalesByProduct[$pid])) ? $lotSalesByProduct[$pid] : collect();
+                $hasRealLots = $prodLots->contains(fn ($l) => $l->lot_number !== 'Without Lot');
+                $out['lots'] = $hasRealLots
+                    ? $prodLots->map(fn ($l) => [
+                        'lot_number' => $l->lot_number,
+                        'qty' => round((float) $l->qty, 3),
+                        'subtotal' => round((float) $l->gross, 2),
+                        'discount' => round((float) $l->discount, 2),
+                        'grand_total' => round((float) $l->grand_total, 2),
+                    ])->values()->all()
+                    : [];
+            }
             return $out;
         });
 
@@ -374,7 +405,7 @@ class ReportingService
         $colMap = match ($dimension) {
             'category' => ['name' => 'Category', 'quantity' => 'Qty', 'subtotal' => 'Subtotal', 'discount' => 'Discount', 'grand_total' => 'Grand Total'],
             'customer' => ['name' => 'Customer', 'party_code' => 'Code', 'quantity' => 'Qty', 'subtotal' => 'Subtotal', 'discount' => 'Discount', 'grand_total' => 'Grand Total'],
-            default => ['name' => 'Product', 'sku' => 'SKU', 'category' => 'Category', 'quantity' => 'Qty', 'subtotal' => 'Subtotal', 'discount' => 'Discount', 'grand_total' => 'Grand Total'],
+            default => ['name' => 'Product', 'sku' => 'SKU', 'category' => 'Category', 'quantity' => 'Qty', 'subtotal' => 'Subtotal', 'discount' => 'Discount', 'grand_total' => 'Grand Total', 'lots' => 'Lots'],
         };
 
         return $this->finalizeCollection($mapped, $colMap);
@@ -1736,10 +1767,56 @@ class ReportingService
             ->selectRaw('product_id, SUM(-quantity) as qty')
             ->pluck('qty', 'product_id');
 
-        $rows = $products->map(function (Product $p) use ($inByProduct, $outByProduct) {
+        $lotsByProduct = WarehouseStock::query()
+            ->with('lot')
+            ->where('quantity', '>', 0)
+            ->get()
+            ->groupBy('product_id');
+
+        $lotMovements = DB::table('stock_movements')
+            ->whereNotNull('lot_id')
+            ->groupBy('product_id', 'lot_id')
+            ->selectRaw('product_id, lot_id, SUM(CASE WHEN quantity > 0 THEN quantity ELSE 0 END) as qty_in, SUM(CASE WHEN quantity < 0 THEN -quantity ELSE 0 END) as qty_out')
+            ->get()
+            ->groupBy('product_id');
+
+        $rows = $products->map(function (Product $p) use ($inByProduct, $outByProduct, $lotsByProduct, $lotMovements) {
             $current = (float) ($p->stock?->quantity ?? 0);
             $avgCost = $this->valuation->averageCost($p);
             $value = round($current * $avgCost, 2);
+
+            $movMap = ($lotMovements[$p->id] ?? collect())->keyBy('lot_id');
+            $prodWh = $lotsByProduct[$p->id] ?? collect();
+            $hasRealLots = $prodWh->contains(fn ($ws) => $ws->lot !== null);
+            $lotRows = $hasRealLots
+                ? $prodWh->groupBy('lot_id')
+                    ->map(function ($group, $lotId) use ($movMap, $avgCost) {
+                        $lot = $group->first()->lot;
+                        $curr = round((float) $group->sum('quantity'), 3);
+                        $mov = $lot ? ($movMap[$lotId] ?? null) : null;
+                        $lotPrice = ($lot && $lot->purchase_price !== null) ? (float) $lot->purchase_price : $avgCost;
+                        $qtyIn = round((float) ($mov->qty_in ?? 0), 3);
+                        $qtyOut = round((float) ($mov->qty_out ?? 0), 3);
+                        if ($lot && $qtyIn == 0.0 && $curr > 0) {
+                            $qtyIn = round((float) DB::table('purchase_items')
+                                ->join('purchases', 'purchases.id', '=', 'purchase_items.purchase_id')
+                                ->where('purchase_items.lot_id', $lotId)
+                                ->where('purchases.status', '!=', 'cancelled')
+                                ->sum(DB::raw('COALESCE(purchase_items.base_quantity, purchase_items.quantity)')), 3);
+                        }
+
+                        return [
+                            'lot_number' => $lot ? $lot->lot_number : 'Without Lot',
+                            'opening' => 0.0,
+                            'total_in' => $qtyIn,
+                            'total_out' => $qtyOut,
+                            'current_stock' => $curr,
+                            'stock_value' => round($curr * $lotPrice, 2),
+                        ];
+                    })
+                    ->values()
+                    ->all()
+                : [];
 
             return [
                 'sku' => $p->sku,
@@ -1751,12 +1828,14 @@ class ReportingService
                 'total_out' => round((float) ($outByProduct[$p->id] ?? 0), 3),
                 'current_stock' => round($current, 3),
                 'stock_value' => $value,
+                'lots' => $lotRows,
             ];
         });
 
         $columns = [
             'sku' => 'SKU',
             'product' => 'Product',
+            'lot' => 'Lot #',
             'category' => 'Category',
             'unit' => 'Unit',
             'opening' => 'Opening',
@@ -1764,6 +1843,7 @@ class ReportingService
             'total_out' => 'Total Out',
             'current_stock' => 'Current Stock',
             'stock_value' => 'Stock Value',
+            'lots' => 'Lots',
         ];
 
         $summary = [
@@ -1784,7 +1864,7 @@ class ReportingService
         $search = strtolower(trim((string) ($f['search'] ?? '')));
 
         $rows = WarehouseStock::query()
-            ->with(['warehouse', 'product.unit', 'product.category'])
+            ->with(['warehouse', 'product.unit', 'product.category', 'lot'])
             ->where('quantity', '>', 0)
             ->when(! empty($f['product_id']), fn ($q) => $q->where('product_id', $f['product_id']))
             ->when($search !== '', function ($q) use ($search) {
@@ -1792,15 +1872,41 @@ class ReportingService
                     ->orWhereHas('warehouse', fn ($wq) => $wq->where('name', 'like', '%'.$search.'%'));
             })
             ->get()
-            ->map(fn (WarehouseStock $ws) => [
-                'warehouse' => $ws->warehouse?->name ?? '—',
-                'code' => $ws->warehouse?->code ?? '—',
-                'sku' => $ws->product?->sku ?? '—',
-                'product' => $ws->product?->product_name ?? '—',
-                'category' => $ws->product?->category?->category_name ?? '—',
-                'unit' => $ws->product?->unit?->short_name ?? '—',
-                'quantity' => round((float) $ws->quantity, 3),
-            ]);
+            ->groupBy(fn (WarehouseStock $ws) => $ws->warehouse_id.'-'.$ws->product_id)
+            ->map(function ($group) {
+                $first = $group->first();
+                $product = $first->product;
+                $avgCost = $product ? $this->valuation->averageCost($product) : 0.0;
+
+                $hasRealLots = $group->contains(fn (WarehouseStock $ws) => $ws->lot !== null);
+                $lotRows = $hasRealLots
+                    ? $group->map(function (WarehouseStock $ws) use ($avgCost) {
+                        $curr = round((float) $ws->quantity, 3);
+                        $lotPrice = ($ws->lot && $ws->lot->purchase_price !== null) ? (float) $ws->lot->purchase_price : $avgCost;
+
+                        return [
+                            'lot_number' => $ws->lot ? $ws->lot->lot_number : 'Without Lot',
+                            'opening' => 0.0,
+                            'total_in' => $curr,
+                            'total_out' => 0.0,
+                            'current_stock' => $curr,
+                            'stock_value' => round($curr * $lotPrice, 2),
+                        ];
+                    })->values()->all()
+                    : [];
+
+                return [
+                    'warehouse' => $first->warehouse?->name ?? '—',
+                    'code' => $first->warehouse?->code ?? '—',
+                    'sku' => $product?->sku ?? '—',
+                    'product' => $product?->product_name ?? '—',
+                    'category' => $product?->category?->category_name ?? '—',
+                    'unit' => $product?->unit?->short_name ?? '—',
+                    'quantity' => round((float) $group->sum('quantity'), 3),
+                    'lots' => $lotRows,
+                ];
+            })
+            ->values();
 
         $columns = [
             'warehouse' => 'Warehouse',
@@ -1810,6 +1916,7 @@ class ReportingService
             'category' => 'Category',
             'unit' => 'Unit',
             'quantity' => 'Quantity',
+            'lots' => 'Lots',
         ];
 
         $summary = [

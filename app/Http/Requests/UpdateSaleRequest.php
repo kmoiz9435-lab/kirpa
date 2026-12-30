@@ -50,6 +50,7 @@ class UpdateSaleRequest extends FormRequest
                 'required', 'integer',
                 Rule::exists('products', 'id')->where('status', 'active'),
             ],
+            'items.*.lot_id' => ['nullable', 'integer', Rule::exists('product_lots', 'id')],
             'items.*.quantity' => ['required', 'numeric', 'min:0.001', 'max:999999'],
             'items.*.gross_weight' => ['nullable', 'numeric', 'min:0', 'max:999999'],
             'items.*.tare_weight' => ['nullable', 'numeric', 'min:0', 'max:999999'],

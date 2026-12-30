@@ -362,9 +362,50 @@
             <div class="table-responsive excel-table-wrap">
                 <table class="data-table item-table excel-item-table">
                     <thead>
+                        @php
+                            $saleLotsByProduct = \App\Models\WarehouseStock::query()
+                                ->with('lot')
+                                ->whereNotNull('lot_id')
+                                ->where('quantity', '>', 0)
+                                ->get()
+                                ->filter(fn ($ws) => $ws->lot !== null)
+                                ->groupBy('product_id')
+                                ->map(fn ($g) => $g->map(fn ($ws) => [
+                                    'id' => $ws->lot_id,
+                                    'label' => $ws->lot->lot_number.' ('.number_format((float) $ws->quantity, 3).')',
+                                ])->values());
+                        @endphp
+                        <script>
+                            window.__saleLotsByProduct = @json($saleLotsByProduct);
+                            function syncSaleRowLots(selectEl) {
+                                var row = selectEl.closest('tr');
+                                var pid = row ? (row.querySelector('.js-product-id')?.value || '') : '';
+                                var currentVal = selectEl.value;
+                                var lots = (window.__saleLotsByProduct && window.__saleLotsByProduct[pid]) || [];
+                                selectEl.innerHTML = '<option value="">— No Lot —</option>';
+                                lots.forEach(function (lot) {
+                                    var opt = document.createElement('option');
+                                    opt.value = lot.id;
+                                    opt.textContent = lot.label;
+                                    if (String(lot.id) === String(currentVal)) opt.selected = true;
+                                    selectEl.appendChild(opt);
+                                });
+                            }
+                            document.addEventListener('focusin', function (e) {
+                                if (e.target.classList && e.target.classList.contains('js-lot-select')) {
+                                    syncSaleRowLots(e.target);
+                                }
+                            });
+                            document.addEventListener('mousedown', function (e) {
+                                if (e.target.classList && e.target.classList.contains('js-lot-select')) {
+                                    syncSaleRowLots(e.target);
+                                }
+                            });
+                        </script>
                         <tr>
                             <th scope="col" class="col-rownum text-center">#</th>
                             <th scope="col" class="col-product">Product</th>
+                            <th scope="col" class="col-unit">Lot #</th>
                             <th scope="col" class="col-unit">Unit</th>
                             <th scope="col" class="col-qty">Quantity</th>
                             <th scope="col" class="col-qty">Gross Wt</th>

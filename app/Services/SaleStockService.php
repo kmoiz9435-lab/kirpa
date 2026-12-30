@@ -97,12 +97,17 @@ class SaleStockService
                 self::REF_SALE,
                 $item->id,
                 'Sale '.$sale->invoice_number,
-                $userId
+                $userId,
+                $item->lot_id
             );
 
             $whId = $sale->warehouse_id ?: Warehouse::query()->where('is_default', true)->value('id');
             if ($whId) {
-                $ws = WarehouseStock::query()->where('warehouse_id', $whId)->where('product_id', $item->product_id)->first();
+                $ws = WarehouseStock::query()
+                    ->where('warehouse_id', $whId)
+                    ->where('product_id', $item->product_id)
+                    ->when($item->lot_id !== null, fn ($q) => $q->where('lot_id', $item->lot_id), fn ($q) => $q->whereNull('lot_id'))
+                    ->first();
                 if ($ws) {
                     $newQty = max(0, round((float) $ws->quantity - $base, 3));
                     $ws->update(['quantity' => $newQty]);
