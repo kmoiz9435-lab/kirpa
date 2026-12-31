@@ -172,6 +172,7 @@ class WarehouseService
             ->filter(fn ($row) => ! empty($row['product_id']) && (float) ($row['quantity'] ?? 0) > 0)
             ->map(fn ($row) => [
                 'product_id' => (int) $row['product_id'],
+                'lot_id' => ! empty($row['lot_id']) ? (int) $row['lot_id'] : null,
                 'quantity' => round((float) $row['quantity'], 3),
             ])
             ->values();

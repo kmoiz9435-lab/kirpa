@@ -70,6 +70,7 @@
                             <tr>
                                 <th scope="col" style="width: 48px;">#</th>
                                 <th scope="col">Product <span class="required">*</span></th>
+                                <th scope="col" style="width: 200px;">Lot</th>
                                 <th scope="col" class="text-right" style="width: 150px;">Avail. in Source</th>
                                 <th scope="col" style="width: 180px;">Transfer Qty <span class="required">*</span></th>
                                 <th scope="col" style="width: 60px;">&nbsp;</th>
@@ -86,6 +87,11 @@
                                                 {{ $p->product_name }} ({{ $p->sku }})
                                             </option>
                                         @endforeach
+                                    </select>
+                                </td>
+                                <td>
+                                    <select name="items[0][lot_id]" class="form-control js-transfer-lot">
+                                        <option value="">Select lot</option>
                                     </select>
                                 </td>
                                 <td class="text-right numeric js-source-avail">—</td>
@@ -113,13 +119,47 @@
 <script>
 document.addEventListener('DOMContentLoaded', function () {
     const stockMap = @json($stockMap);
+    const lotStockMap = @json($lotStockMap);
     const fromSelect = document.getElementById('from_warehouse_id');
     const tbody = document.getElementById('transferRowsBody');
     const addBtn = document.getElementById('addTransferRowBtn');
     const templateRow = tbody.querySelector('.js-transfer-row').cloneNode(true);
 
+    function populateLots(row) {
+        const prodSel = row.querySelector('.js-transfer-product');
+        const lotSel = row.querySelector('.js-transfer-lot');
+        const whId = fromSelect.value;
+        const pId = prodSel.value;
+
+        lotSel.innerHTML = '';
+        if (!whId || !pId || !lotStockMap[whId] || !lotStockMap[whId][pId]) {
+            const opt = document.createElement('option');
+            opt.value = '';
+            opt.textContent = 'No stock / No lot';
+            lotSel.appendChild(opt);
+            refreshRowAvail(row);
+            return;
+        }
+
+        const lots = lotStockMap[whId][pId];
+        lots.forEach(item => {
+            const opt = document.createElement('option');
+            opt.value = item.lot_id !== null ? String(item.lot_id) : '';
+            opt.dataset.qty = item.quantity;
+            opt.textContent = item.lot_number + ' (' + parseFloat(item.quantity).toFixed(3) + ')';
+            lotSel.appendChild(opt);
+        });
+
+        // Auto-select first available lot
+        if (lots.length > 0) {
+            lotSel.selectedIndex = 0;
+        }
+        refreshRowAvail(row);
+    }
+
     function refreshRowAvail(row) {
         const sel = row.querySelector('.js-transfer-product');
+        const lotSel = row.querySelector('.js-transfer-lot');
         const cell = row.querySelector('.js-source-avail');
         const whId = fromSelect.value;
         const pId = sel.value;
@@ -127,7 +167,10 @@ document.addEventListener('DOMContentLoaded', function () {
             cell.textContent = '—';
             return;
         }
-        const avail = (stockMap[whId] && stockMap[whId][pId]) ? parseFloat(stockMap[whId][pId]) : 0;
+        const selectedLotOpt = lotSel.options[lotSel.selectedIndex];
+        const avail = selectedLotOpt && selectedLotOpt.dataset.qty !== undefined
+            ? parseFloat(selectedLotOpt.dataset.qty)
+            : ((stockMap[whId] && stockMap[whId][pId]) ? parseFloat(stockMap[whId][pId]) : 0);
         const unit = sel.options[sel.selectedIndex]?.dataset.unit || '';
         cell.textContent = avail.toFixed(3) + (unit ? ' ' + unit : '');
     }
@@ -142,7 +185,8 @@ document.addEventListener('DOMContentLoaded', function () {
     }
 
     function bindRow(row) {
-        row.querySelector('.js-transfer-product').addEventListener('change', () => refreshRowAvail(row));
+        row.querySelector('.js-transfer-product').addEventListener('change', () => populateLots(row));
+        row.querySelector('.js-transfer-lot').addEventListener('change', () => refreshRowAvail(row));
         row.querySelector('.js-remove-row').addEventListener('click', function () {
             if (tbody.querySelectorAll('.js-transfer-row').length > 1) {
                 row.remove();
@@ -152,14 +196,15 @@ document.addEventListener('DOMContentLoaded', function () {
     }
 
     fromSelect.addEventListener('change', () => {
-        tbody.querySelectorAll('.js-transfer-row').forEach(refreshRowAvail);
+        tbody.querySelectorAll('.js-transfer-row').forEach(populateLots);
     });
     tbody.querySelectorAll('.js-transfer-row').forEach(bindRow);
 
     addBtn.addEventListener('click', function () {
         const clone = templateRow.cloneNode(true);
         clone.querySelectorAll('input').forEach(i => i.value = '');
-        clone.querySelector('select').selectedIndex = 0;
+        clone.querySelectorAll('select').forEach(s => s.selectedIndex = 0);
+        clone.querySelector('.js-transfer-lot').innerHTML = '<option value="">Select lot</option>';
         clone.querySelector('.js-source-avail').textContent = '—';
         tbody.appendChild(clone);
         bindRow(clone);

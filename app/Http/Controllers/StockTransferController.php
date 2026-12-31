@@ -49,16 +49,28 @@ class StockTransferController extends Controller
         $warehouses = Warehouse::query()->active()->orderByDesc('is_default')->orderBy('name')->get();
         $products = Product::query()->with(['unit'])->orderBy('product_name')->get();
 
-        // Map of [warehouse_id][product_id] => quantity for live UI availability display
+        // Map of [warehouse_id][product_id] => total quantity, and [warehouse_id][product_id] => list of lots
         $stockMap = [];
-        foreach (WarehouseStock::query()->where('quantity', '>', 0)->get(['warehouse_id', 'product_id', 'quantity']) as $ws) {
-            $stockMap[$ws->warehouse_id][$ws->product_id] = (float) $ws->quantity;
+        $lotStockMap = [];
+        $warehouseStocks = WarehouseStock::query()
+            ->with('lot:id,lot_number')
+            ->where('quantity', '>', 0)
+            ->get(['warehouse_id', 'product_id', 'lot_id', 'quantity']);
+
+        foreach ($warehouseStocks as $ws) {
+            $stockMap[$ws->warehouse_id][$ws->product_id] = ($stockMap[$ws->warehouse_id][$ws->product_id] ?? 0) + (float) $ws->quantity;
+            $lotStockMap[$ws->warehouse_id][$ws->product_id][] = [
+                'lot_id' => $ws->lot_id,
+                'lot_number' => $ws->lot?->lot_number ?? 'No Lot',
+                'quantity' => (float) $ws->quantity,
+            ];
         }
 
         return view('stock.transfers.create', [
             'warehouses' => $warehouses,
             'products' => $products,
             'stockMap' => $stockMap,
+            'lotStockMap' => $lotStockMap,
         ]);
     }
 
