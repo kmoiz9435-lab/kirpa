@@ -96,6 +96,7 @@ class WarehouseService
             ->filter(fn ($row) => ! empty($row['product_id']) && (float) ($row['quantity'] ?? 0) > 0)
             ->map(fn ($row) => [
                 'product_id' => (int) $row['product_id'],
+                'lot_number' => isset($row['lot_number']) && trim((string) $row['lot_number']) !== '' ? trim((string) $row['lot_number']) : null,
                 'quantity' => round((float) $row['quantity'], 3),
                 'purchase_price' => isset($row['purchase_price']) && $row['purchase_price'] !== '' ? round((float) $row['purchase_price'], 2) : null,
                 'note' => isset($row['note']) && trim((string) $row['note']) !== '' ? trim((string) $row['note']) : null,
@@ -114,6 +115,22 @@ class WarehouseService
                 $product = Product::query()->findOrFail($row['product_id']);
                 $qty = $row['quantity'];
 
+                $lotId = null;
+                if ($row['lot_number'] !== null) {
+                    $lot = \App\Models\ProductLot::query()->firstOrCreate(
+                        [
+                            'product_id' => $product->id,
+                            'lot_number' => $row['lot_number'],
+                        ],
+                        [
+                            'purchase_price' => $row['purchase_price'] ?? $product->purchase_price,
+                            'notes' => $row['note'] ?? ($note ?: 'Opening stock — '.$warehouse->name),
+                            'status' => \App\Models\ProductLot::STATUS_ACTIVE,
+                        ]
+                    );
+                    $lotId = $lot->id;
+                }
+
                 $this->stock->increase(
                     $product->id,
                     $qty,
@@ -121,14 +138,15 @@ class WarehouseService
                     'warehouse_opening',
                     $warehouse->id,
                     $row['note'] ?? ($note ?: 'Opening stock — '.$warehouse->name),
-                    $userId
+                    $userId,
+                    $lotId
                 );
 
                 $product->increment('opening_stock', $qty);
                 if ($row['purchase_price'] !== null) {
                     $product->update(['purchase_price' => $row['purchase_price']]);
                 }
-                $this->increaseWarehouseStock($warehouse->id, $product->id, $qty);
+                $this->increaseWarehouseStock($warehouse->id, $product->id, $qty, $lotId);
                 $count++;
             }
 

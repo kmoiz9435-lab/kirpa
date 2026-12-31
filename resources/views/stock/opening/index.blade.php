@@ -56,6 +56,7 @@
                             <tr>
                                 <th scope="col" style="width: 48px;">#</th>
                                 <th scope="col">Product <span class="required">*</span></th>
+                                <th scope="col" style="width: 140px;">Lot No</th>
                                 <th scope="col" class="text-right" style="width: 130px;">Current Stock</th>
                                 <th scope="col" style="width: 150px;">Purchase Price</th>
                                 <th scope="col" style="width: 160px;">Opening Qty <span class="required">*</span></th>
@@ -75,6 +76,9 @@
                                             </option>
                                         @endforeach
                                     </select>
+                                </td>
+                                <td>
+                                    <input type="text" name="items[0][lot_number]" class="form-control" maxlength="80" placeholder="e.g. LOT-001">
                                 </td>
                                 <td class="text-right numeric js-current-stock">—</td>
                                 <td>
@@ -115,6 +119,7 @@
                     <tr>
                         <th scope="col">Date</th>
                         <th scope="col">Product</th>
+                        <th scope="col">Lot No</th>
                         <th scope="col" class="text-right">Quantity Added</th>
                         <th scope="col" class="text-right">Balance After</th>
                         <th scope="col">Note</th>
@@ -125,12 +130,13 @@
                         <tr>
                             <td class="numeric">{{ ($m->occurred_at ?? $m->created_at)?->format('d M Y H:i') }}</td>
                             <td>{{ $m->product?->product_name ?? '—' }}</td>
+                            <td>{{ $m->lot?->lot_number ?? '—' }}</td>
                             <td class="text-right numeric"><strong>+{{ number_format((float) $m->quantity, 3) }}</strong> {{ $m->product?->unit?->short_name }}</td>
                             <td class="text-right numeric">{{ number_format((float) $m->balance_after, 3) }}</td>
                             <td>{{ $m->note ?? '—' }}</td>
                         </tr>
                     @empty
-                        <tr><td colspan="5" class="table-empty-cell">No opening stock entries recorded yet.</td></tr>
+                        <tr><td colspan="6" class="table-empty-cell">No opening stock entries recorded yet.</td></tr>
                     @endforelse
                 </tbody>
             </table>

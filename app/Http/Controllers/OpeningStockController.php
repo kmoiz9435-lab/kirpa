@@ -28,7 +28,7 @@ class OpeningStockController extends Controller
         $products = Product::query()->with(['stock', 'unit', 'category'])->orderBy('product_name')->get();
 
         $recentOpenings = StockMovement::query()
-            ->with(['product.unit', 'user'])
+            ->with(['product.unit', 'user', 'lot'])
             ->where('type', StockMovement::TYPE_OPENING)
             ->where('quantity', '>', 0)
             ->latest('id')
@@ -52,6 +52,7 @@ class OpeningStockController extends Controller
             'note' => ['nullable', 'string', 'max:255'],
             'items' => ['required', 'array', 'min:1'],
             'items.*.product_id' => ['nullable', 'integer', 'exists:products,id'],
+            'items.*.lot_number' => ['nullable', 'string', 'max:80'],
             'items.*.quantity' => ['nullable', 'numeric', 'min:0'],
             'items.*.purchase_price' => ['nullable', 'numeric', 'min:0'],
             'items.*.note' => ['nullable', 'string', 'max:255'],
